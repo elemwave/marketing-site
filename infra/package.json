@@ -21,5 +21,10 @@
   "dependencies": {
     "aws-cdk-lib": "2.278.0",
     "constructs": "^10.8.1"
+  },
+  "overrides": {
+    "babel-plugin-istanbul": {
+      "test-exclude": "^8.0.0"
+    }
   }
 }

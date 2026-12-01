@@ -5,21 +5,10 @@
       "advisory": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
       "package": "minimatch",
       "nodes": [
-        "node_modules/minimatch",
-        "node_modules/test-exclude/node_modules/glob/node_modules/minimatch"
+        "node_modules/minimatch"
       ],
       "expires": "2026-12-23",
-      "reason": "Moderate. Fixed only in minimatch 11.0.1, a newer major. Reached only through jest 30.5.2's own dependencies: glob 13.0.7 (from @jest/reporters, jest-config and jest-runtime 30.5.2, which require glob ^13.0.6) requires minimatch ^10.2.2, and test-exclude 7.0.2 (from babel-plugin-istanbul 8.0.0, which requires test-exclude ^7.0.1) carries glob 10.5.0 with minimatch 9.0.9. As of 2026-12-01 the latest releases of jest (30.5.2), glob 13 (13.0.7, still minimatch ^10.2.2), test-exclude (8.0.0, still minimatch ^10.2.2) and babel-plugin-istanbul (8.0.2, still test-exclude ^7.0.1) do not accept minimatch 11. An override would force minimatch 11 and glob 14 under five consumers of jest's coverage instrumentation, so it is not a small, mechanical repair. Lift when jest's dependencies accept minimatch 11.0.1 or later."
-    },
-    {
-      "advisory": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
-      "package": "glob",
-      "nodes": [
-        "node_modules/glob",
-        "node_modules/test-exclude/node_modules/glob"
-      ],
-      "expires": "2026-12-23",
-      "reason": "Moderate. Fixed in glob 13.0.7 for the 9.x to 13.x lines and in 14.0.2 for 14.x. node_modules/glob is 13.0.7, outside the advisory's range: npm still lists that node under glob only because glob 13.0.7 requires minimatch ^10.2.2, which the GHSA-g3hv-75wg-m249 exception covers. The affected copy left is test-exclude 7.0.2's glob 10.5.0: test-exclude 7.x requires glob ^10.4.1, no 10.x release carries the fix, and babel-plugin-istanbul (8.0.0 to 8.0.2, required as ^8.0.0 by @jest/transform 30.5.2, the latest) requires test-exclude ^7.0.1, so test-exclude 8.0.0 (glob ^13.0.6) is not reachable. An override would move glob across three majors under jest's coverage instrumentation, so it is not a small, mechanical repair. Lift when babel-plugin-istanbul accepts test-exclude 8.0.0 or later, or a glob 10.x release carries the fix."
+      "reason": "Moderate. Fixed only in minimatch 11.0.1, a newer major. Reached only through jest 30.5.2's own dependencies: glob 13.0.7 (from @jest/reporters, jest-config and jest-runtime 30.5.2, which require glob ^13.0.6) and test-exclude 8.0.0 (taken by a scoped override under babel-plugin-istanbul 8.0.x, which asks for test-exclude ^7.0.1) both require minimatch ^10.2.2, so node_modules/minimatch is 10.2.6. As of 2026-12-01 the latest releases of jest (30.5.2), glob 13 (13.0.7), test-exclude (8.0.0) and babel-plugin-istanbul (8.0.2) do not accept minimatch 11. An override would force minimatch 11 and glob 14 under its test collection and coverage instrumentation, so it is not a small, mechanical repair. Lift when jest's dependencies accept minimatch 11.0.1 or later."
     }
   ]
 }
