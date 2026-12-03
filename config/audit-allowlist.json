@@ -18,6 +18,15 @@
       ],
       "expires": "2026-12-31",
       "reason": "Moderate. Fixed only in glob 14.0.6, a newer major; every 13.x from 13.0.5 is affected and 13.0.7 is the last 13.x release. Reached only through jest 30.5.2's own dependencies: @jest/reporters, jest-config and jest-runtime 30.5.2 require glob ^13.0.6, and test-exclude 8.0.0 (taken by a scoped override under babel-plugin-istanbul 8.0.0) requires glob ^13.0.6, so node_modules/glob is 13.0.7. As of 2026-12-03 the latest releases of jest (30.5.2) and test-exclude (8.0.0) do not accept glob 14. An override would force glob 14 under jest's test collection and coverage instrumentation, so it is not a small, mechanical repair. Lift when jest's dependencies accept glob 14.0.6 or later."
+    },
+    {
+      "advisory": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+      "package": "minimatch",
+      "nodes": [
+        "node_modules/minimatch"
+      ],
+      "expires": "2026-12-31",
+      "reason": "Moderate. Affects minimatch >=7.4.0 <=11.0.7, so the first release outside it is 11.0.8, a newer major. Reached only through jest 30.5.2's own dependencies: glob 13.0.7 (from @jest/reporters, jest-config and jest-runtime 30.5.2, which require glob ^13.0.6) and test-exclude 8.0.0 (taken by a scoped override under babel-plugin-istanbul 8.0.0) both require minimatch ^10.2.2, so node_modules/minimatch is 10.2.6. aws-cdk-lib's bundled copy is 11.0.9 and is not affected. As of 2026-12-03 the latest releases of jest (30.5.2), glob 13 (13.0.7) and test-exclude (8.0.0) do not accept minimatch 11. An override would force minimatch 11 and glob 14 under jest's test collection and coverage instrumentation, so it is not a small, mechanical repair. Lift when jest's dependencies accept minimatch 11.0.8 or later."
     }
   ]
 }
