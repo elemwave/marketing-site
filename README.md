@@ -424,4 +424,8 @@ These are deliberate deviations rather than gaps:
 Assessed on 2026-09-16 — see
 [docs/development-standards-assessment.md](./docs/development-standards-assessment.md).
 
+Requirements of the standards the site does not follow are recorded,
+with their reasons, in
+[docs/development-standards-deviations.md](./docs/development-standards-deviations.md).
+
 <!-- development-standards:end -->
