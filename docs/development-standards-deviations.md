@@ -31,3 +31,12 @@
 - **Dependencies and images are cached across jobs rather than reinstalled in each one** (Continuous integration › Workflows).
   Not brought to `CI`: each check job installs and pulls inside containers (`make ci-images deps deps-workspace`), and on `staging`'s CI run 47544327693 (revision `41a6470`) that step, "Prepare images and dependencies", took 28 s to 43 s per job, about 80 s of a run of about 14 minutes, because the jobs run in parallel (decided when card EWM-235 was promoted, 5 Dec 2026).
   Reopen when: that step takes more than a minute in a job, or CI time is raised as a problem. Start then from the npm cache-directory mount the installs gained with EWM-224 (`OVERBOARDS_PACKAGE_CACHE_DIR`).
+- **Object storage buckets have lifecycle rules** (Infrastructure and databases › Infrastructure and data retention).
+  Not brought to `SiteBucket`: it is unversioned, and every deploy rewrites it with `aws s3 sync --delete`, so no object outlives the deploy that replaced it and a rule would have nothing to expire (EWM-247, narrowed at promotion, 5 Dec 2026).
+  Reopen when: the bucket is versioned, or keeps objects across deploys.
+- **Log groups are created explicitly, with a retention period** (Observability › At O1).
+  Not brought to the Lambda functions CDK adds to the stacks for `autoDeleteObjects` and `crossRegionReferences`: they run only during a deploy, and they are CDK's own providers rather than functions the project writes (EWM-247, narrowed at promotion, 5 Dec 2026).
+  Reopen when: the stacks gain a function the project writes, or CDK offers a setting for those providers' log retention.
+- **Differences between environments are declared as capabilities, never as branches on the environment's name** (Infrastructure and databases › Infrastructure and data retention).
+  Brought to `infra/index.ts` only, where `siteEnvironment` declares access, search indexing and protection from deletion. Not brought to the two staging-only steps of `.github/workflows/deploy.yml` or to `readInputFromEnv` in `projects/marketing/scripts/check-live-publication.mjs`, which still test for `staging`: the workflow reads the staging credentials before synthesis, so it cannot ask `siteEnvironment` first, and the environment is one of the two names the workflow's branch `case` chooses, any other being refused by `siteEnvironment` (EWM-247, narrowed at promotion, 5 Dec 2026).
+  Reopen when: a third environment is added.
