@@ -117,6 +117,20 @@ async function expectNoDefiniteFailure(page: Page, covered: CoveredPage, width: 
   expect(violations, `${covered.name} at ${width} width:\n${violationSummary}`).toEqual([]);
 }
 
+async function expectNoSidewaysScroll(page: Page, covered: CoveredPage) {
+  await page.goto(covered.path);
+
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+
+  expect(
+    scrollWidth,
+    `${covered.name} at phone width is ${scrollWidth}px wide in a ${clientWidth}px window`,
+  ).toBeLessThanOrEqual(clientWidth);
+}
+
 test("the home page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
   await expectNoDefiniteFailure(page, HOME, "desktop");
 });
@@ -166,5 +180,27 @@ test.describe("at phone width", () => {
   });
   test("a path with no page at phone width has no definite accessibility failure at rest", async ({ page }) => {
     await expectNoDefiniteFailure(page, NO_PAGE, "phone");
+  });
+
+  test("the home page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, HOME);
+  });
+  test("the contact page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, CONTACT);
+  });
+  test("the partnerships page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, PARTNERSHIPS);
+  });
+  test("the team page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, TEAM);
+  });
+  test("the privacy policy page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, PRIVACY_POLICY);
+  });
+  test("the integrated policy page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, INTEGRATED_POLICY);
+  });
+  test("a path with no page does not scroll sideways at phone width", async ({ page }) => {
+    await expectNoSidewaysScroll(page, NO_PAGE);
   });
 });
