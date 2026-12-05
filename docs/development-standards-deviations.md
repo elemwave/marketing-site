@@ -17,3 +17,6 @@
 
   The repository is public, so every job runs on GitHub-hosted runners, which are fresh for every job; each job pinned to them says why beside its `runs-on` (Jose Diaz, at promotion, 5 Dec 2026).
   Reopen when: the repository becomes private, or it may otherwise select the internal runners.
+- **Where the release path can read approvals, it checks them too** (required from `R2`).
+  Not brought to marketing-site: the release path does not read approvals, because `main`'s protection, which binds every account, refuses an unapproved merge before it happens (card EWM-234, 5 Dec 2026).
+  Reopen when: `main`'s protection stops binding every account.
