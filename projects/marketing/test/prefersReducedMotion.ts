@@ -41,7 +41,7 @@ export function stubLivePrefersReducedMotion(): {
         listeners.add(listener);
       }
     },
-    removeEventListener: (type: string, listener: EventListenerOrEventListenerObject) => {
+    removeEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
       if (typeof listener === "function") {
         listeners.delete(listener);
       }

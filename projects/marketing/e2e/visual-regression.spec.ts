@@ -33,7 +33,7 @@ async function open(page: Page, path: string, height = 900) {
  * capture; the description and the rest of the section are left out, so an
  * ordinary content edit there does not fail the check.
  */
-async function headingClip(page: Page, section: Locator) {
+async function headingClip(section: Locator) {
   const heading = section.locator("h1, h2").first();
   const bar = heading.locator("xpath=following-sibling::div[1]");
   const margin = 24;
@@ -80,19 +80,19 @@ test.describe("shared chrome looks as approved", () => {
 test.describe("the shared section heading looks as approved in each background context", () => {
   test("on a light band", async ({ page }) => {
     await open(page, "/");
-    const clip = await headingClip(page, page.locator("#software"));
+    const clip = await headingClip(page.locator("#software"));
     await expect(page).toHaveScreenshot("section-heading-light-surface.png", { ...options, fullPage: true, clip });
   });
 
   test("on the dark certifications band", async ({ page }) => {
     await open(page, "/");
-    const clip = await headingClip(page, page.locator("#certifications"));
+    const clip = await headingClip(page.locator("#certifications"));
     await expect(page).toHaveScreenshot("section-heading-dark-band.png", { ...options, fullPage: true, clip });
   });
 
   test("as a legal page title", async ({ page }) => {
     await open(page, "/privacy-policy");
-    const clip = await headingClip(page, page.locator("main section").first());
+    const clip = await headingClip(page.locator("main section").first());
     await expect(page).toHaveScreenshot("section-heading-legal-h1.png", { ...options, fullPage: true, clip });
   });
 });
