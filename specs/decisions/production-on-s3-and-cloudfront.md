@@ -46,7 +46,11 @@ and the zone is still in Google's DNS rather than Route 53.
   dispatched against `staging` it publishes staging,
   against `main` it publishes production,
   and against any other branch it stops before doing anything.
-  The last CI job dispatches it for both branches with the verified commit.
+  On `staging`, the last CI job dispatches it with the verified commit.
+  On `main`, it dispatches it only while that commit is still the newest
+  commit of `main`, and otherwise ends green with a notice naming both
+  commits, so a re-run of an older CI run never moves production back.
+  A person's own run of the workflow still publishes any revision they name.
   On-demand use of the same workflow refuses an off-branch or unchecked named
   revision before it builds, and it runs that decision from the dispatched
   revision rather than from the named one, so an untrusted tree cannot replace

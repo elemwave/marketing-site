@@ -37,7 +37,9 @@ having seen it.
 - **The artefact's retention bounds on-demand republication.** It is kept
   for 7 days, matching the Playwright report the same job already uploads.
   Publishing a SHA whose artefact has expired fails; recreating it means
-  re-running CI for that SHA so the export checks run again.
+  re-running CI for that SHA so the export checks run again, and then running
+  Deploy by hand for that SHA, because the re-run does not republish a SHA
+  that is no longer the newest commit of `main`.
 - **Node stays on the deploy runner for infrastructure synthesis only.**
   `infra/` still runs `npm ci` and `npx cdk`; the site no longer needs a
   Node toolchain there.
