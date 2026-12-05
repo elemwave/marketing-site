@@ -8,7 +8,10 @@ chrome.
 Every page SHALL present the site header, then its own primary content as the
 single primary-content landmark, then the site footer, in that order, with
 nothing else wrapped around any of the three. This holds on every page,
-including the not-found page.
+including the not-found page and the page-level failure screen. The one
+exception is the last-resort failure screen, shown only when the site-wide frame
+itself has failed: it replaces the whole document and presents its own primary
+content as the single primary-content landmark, with no header and no footer.
 
 #### Scenario: Visitor loads any page
 - **WHEN** a visitor loads any page, including the not-found page
