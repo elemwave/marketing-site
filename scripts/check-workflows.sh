@@ -36,12 +36,11 @@ static_check_keeps() {
     esac
 }
 
+# actionlint reads no configuration file from the tree (its own -config-file is
+# pointed at an empty one), so no .github/actionlint.yaml or .yml can ignore a
+# finding for the workflows, as the shell analysis reads no .shellcheckrc.
 static_check_tool() {
-    if [ -f .github/actionlint.yaml ]; then
-        static_check_in_container actionlint -config-file .github/actionlint.yaml -- "$@"
-    else
-        static_check_in_container actionlint -- "$@"
-    fi
+    static_check_in_container actionlint -config-file /dev/null -- "$@"
 }
 
 static_check_lib="$(dirname -- "$0")/lib/static-check.sh"

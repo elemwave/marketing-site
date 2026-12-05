@@ -435,7 +435,9 @@ the line it excuses, with its reason beside it on the same line, and never an
 exception for a whole file or the repository: the shell analysis SHALL read no
 `.shellcheckrc`, so no rc file can excuse a rule, as actionlint's own
 ShellCheck run reads none. A finding of actionlint's own
-SHALL be fixed in the workflow, not excused. Both tools run in the tools
+SHALL be fixed in the workflow, not excused: the workflow lint SHALL read no
+actionlint configuration file from the tree, so no `.github/actionlint.yaml`
+or `.yml` can ignore a finding. Both tools run in the tools
 image, held to recorded versions; its two packages are installed when the
 image is built and kept by the build's layer cache, which the shared package
 cache requirement does not govern.
@@ -465,6 +467,11 @@ cache requirement does not govern.
 - **WHEN** a `.shellcheckrc` in the repository disables a rule and a script
   breaks that rule
 - **THEN** the shell analysis still reports it and exits 1
+
+#### Scenario: A finding ignored in an actionlint configuration file
+- **WHEN** an actionlint configuration file in `.github/` ignores a rule and a
+  workflow breaks that rule
+- **THEN** the workflow lint still reports it and exits 1
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 `make lint` SHALL NOT read `projects/marketing/playwright-report/` or
