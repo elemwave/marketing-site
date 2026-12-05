@@ -54,8 +54,6 @@ permissions:
 env:
   AWS_ACCOUNT_ID: "663038650422"
   AWS_REGION: eu-west-1
-  # CloudFront only accepts ACM certificates issued in us-east-1.
-  CERTIFICATE_REGION: us-east-1
   NODE_VERSION: "26"
   # The revision CI verified, not whatever the branch points at by the time the
   # dispatch is picked up.
@@ -285,14 +283,6 @@ jobs:
             aws s3 sync "s3://$SITE_BUCKET" "$published" --exclude "*" --include "*.html" --only-show-errors
           fi
           echo "PUBLISHED_EXPORT_DIRECTORY=$published" >> "$GITHUB_ENV"
-
-      # Idempotent: a bootstrapped environment is left untouched. Both regions
-      # are covered because the certificate stacks live in us-east-1, even
-      # though this workflow never deploys them.
-      - name: Bootstrap the CDK environments
-        if: *publish_only
-        working-directory: infra
-        run: npx cdk bootstrap "aws://${AWS_ACCOUNT_ID}/${AWS_REGION}" "aws://${AWS_ACCOUNT_ID}/${CERTIFICATE_REGION}"
 
       # Exclusively: the certificate stack the site stack depends on is an
       # operator's one-off, and CDK otherwise redeploys it first.
