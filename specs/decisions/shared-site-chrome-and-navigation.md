@@ -20,7 +20,7 @@ while `Header` owns its dark surface and glow containment.
 The navigation also has to fit at phone widths, and it does not.
 At 375px the header padding leaves 335px;
 the logo (~126px) and three entries alone need ~358px,
-so wrapping no longer produces a usable header — it produces a stack.
+so wrapping does not produce a usable header — it produces a stack.
 And the navigation is not finished growing.
 
 `specs/ui/style-guide.md` states that the site has no media queries
@@ -37,6 +37,9 @@ Every size on the site is a `clamp()`.
   moving it would be speculative.
   The rule is that `components/site/` holds what every page renders,
   and `components/<page>/` holds what one page renders.
+  Leaving the chrome in `components/home/` and importing it from other pages
+  is rejected: it would make the directory name a lie,
+  and every new page would inherit the confusion.
 
 - **Chrome is composed once, by the root and `(site)` layouts, not per
   page.**
@@ -103,6 +106,9 @@ Every size on the site is a `clamp()`.
   rather than from us.
   Matching it keeps the implemented site and the design file
   describing one thing.
+  Letting the navigation wrap on narrow viewports is rejected:
+  with three entries the header becomes a stack rather than a row,
+  and each further entry makes it worse.
 
 - **This is the only width breakpoint in our own layout,
   and it is recorded as an exception** in the style guide,
@@ -193,15 +199,10 @@ Every size on the site is a `clamp()`.
   which is weaker than a rule without one.
   Recording the exception explicitly, with its reasoning,
   is what keeps it from becoming a precedent.
+  This is reopened when a second layout breakpoint is proposed,
+  or the navigation needs a further width at which its form changes.
 - The header is not wholly static.
   The cost is bounded to its interactive islands,
   but the header does ship client JavaScript.
-
-## Alternatives considered
-
-- **Leaving chrome in `components/home/` and importing it from other pages.**
-  Rejected: it would make the directory name a lie,
-  and every new page would inherit the confusion.
-- **Letting the navigation wrap on narrow viewports.**
-  Rejected: with three entries the header becomes a stack rather than a row,
-  and each further entry makes it worse.
+  This is reopened when the header's client JavaScript takes the site
+  past a limit in `docs/performance-budget.md`.
