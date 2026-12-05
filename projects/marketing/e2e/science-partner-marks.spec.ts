@@ -230,3 +230,37 @@ for (const width of [1280, 393, 320]) {
     }
   });
 }
+
+// Each dot is a 24 by 24 target (WCAG 2.2's 2.5.8). axe's target-size rule
+// also passes undersized targets whose centres are 24px apart, so only the
+// layout box says whether a dot can be chosen anywhere in its 24px square.
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 375, height: 812 },
+] as const) {
+  test(`every science carousel dot is a 24px target that overlaps no neighbour's at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page
+      .getByRole("heading", { name: "Peer-Reviewed Publications" })
+      .scrollIntoViewIfNeeded();
+
+    const dots = page.getByRole("button", { name: /^Go to slide \d+$/ });
+    await expect(dots).toHaveCount(10);
+
+    const boxes = await Promise.all(
+      (await dots.all()).map((dot) => boxOf(dot)),
+    );
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeGreaterThanOrEqual(24);
+    }
+    for (let i = 1; i < boxes.length; i += 1) {
+      const left = boxes[i - 1];
+      const right = boxes[i];
+      expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 0.5);
+    }
+  });
+}
