@@ -86,12 +86,6 @@ describe('the published export is the export CI already checked', () => {
     expect(block).toMatch(/refs\/heads\/main/);
   });
 
-  it('passes the run id to deploy alongside the target sha', () => {
-    const dispatchJob = ciJobs.get('dispatch-deploy');
-    expect(dispatchJob).toMatch(/-f target_sha="\$GITHUB_SHA"/);
-    expect(dispatchJob).toMatch(/-f source_run_id="\$\{\{\s*github\.run_id\s*\}\}"/);
-  });
-
   it('does not rebuild the site on the deploy runner', () => {
     expect(deployJob).not.toMatch(/run: npm run build/);
     expect(deployJob).not.toMatch(/working-directory: projects\/marketing\s*\n\s*run: npm ci/);

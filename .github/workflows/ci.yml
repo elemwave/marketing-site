@@ -206,6 +206,10 @@ jobs:
   # `staging` publishes staging, `main` publishes production. Dispatched
   # against the pushed branch so the deploy's OIDC subject claim still matches
   # the branch-scoped trust policy of the deploy role.
+  # `main` publishes only its newest revision: a re-run of an older run on
+  # `main` ends green with a notice instead of moving production back, and a
+  # person publishes an older revision by running Deploy by hand. `staging`
+  # dispatches every verified revision, as it always has.
   dispatch-deploy:
     name: Dispatch deployment
     needs: [ci]
@@ -213,11 +217,39 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       actions: write
+      contents: read
     steps:
       - name: Dispatch the Deploy workflow
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            read_error=$(mktemp)
+            if ! newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha 2>"$read_error"); then
+              echo "::error::The newest revision of $GITHUB_REF_NAME could not be read, so Deploy was not dispatched: $(cat "$read_error")"
+              exit 1
+            fi
+            case "$newest" in
+              '' | null)
+                echo "::error::GitHub's answer named no newest revision of $GITHUB_REF_NAME, so Deploy was not dispatched."
+                exit 1
+                ;;
+            esac
+            case "$newest" in
+              *[!0-9a-f]*) valid=no ;;
+              *) valid=yes ;;
+            esac
+            if [ "$valid" = no ] || [ "${#newest}" -ne 40 ]; then
+              echo "::error::The newest revision of $GITHUB_REF_NAME that GitHub answered is not a full revision name: '$newest', so Deploy was not dispatched."
+              exit 1
+            fi
+            if [ "$newest" != "$GITHUB_SHA" ]; then
+              withheld="Deploy was not dispatched: $GITHUB_SHA is no longer the newest revision of $GITHUB_REF_NAME, which is $newest. To publish an older revision to production, a person runs the Deploy workflow by hand."
+              echo "::notice::$withheld"
+              echo "$withheld" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
           gh workflow run deploy.yml \
             --repo "$GITHUB_REPOSITORY" \
             --ref "$GITHUB_REF_NAME" \
