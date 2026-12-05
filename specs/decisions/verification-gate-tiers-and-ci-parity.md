@@ -31,6 +31,7 @@ and is matched by CI.
   its name, tier, lane, make target and any dependency.
   `make ci` runs it, `make ci-stages` lists it,
   `make ci-stage STAGE="…"` runs one entry of it,
+  `make cheap-tier` runs its prepare and cheap tiers,
   and `tools/ci-gate/tests/ci-parity.test.js` holds CI to it.
 - **Three tiers, lanes in parallel.**
   `prepare` makes the images and dependencies available,
@@ -54,6 +55,14 @@ and is matched by CI.
 - **One stage on its own is a diagnostic, never a verdict.**
   `make ci-stage` runs the prepare tier, the stage's dependency and the stage,
   and says so when it starts.
+- **The cheap tier on its own is a quick look, never a verdict.**
+  `make cheap-tier` runs the prepare tier, then the cheap tier,
+  and stops there, reporting every failure of a tier together as the gate does.
+  It is the project's cheap whole-project tier, which the README names
+  with its measured time bound,
+  because the development standards ask for one command that finds
+  whole-tree defects in minutes, without the suites, the export or a browser.
+  `make ci` keeps its one path, with no way to leave a tier out.
 - **POSIX `sh`.**
   The runner needs no language toolchain on the host,
   and runs inside the Node image where the tooling tests run.
