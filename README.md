@@ -340,19 +340,11 @@ so it never belongs in an `.env` file and is never committed.
 
 It is a Boards API token scoped to this one board,
 issued from **Manage tokens** by somebody with contributor or administrator
-authority on it, using the **Unattended contributor** shortcut, which grants
-exactly these fourteen capabilities:
-`board:read`, `card:read`, `card:create`, `card:update`,
-`comment:create`, `comment:update`, `comment:delete`, `attachment:read`,
-`attachment:create`, `attachment:delete`, `checklist:write`,
-`checklist:delete`, `time-entry:read` and `time-entry:write`.
-The canonical statement of that grant is `reference/target-and-board.md`
-in the Overboards repository, and this list must agree with it.
-
-Grant comparison: not yet recorded against the fourteen capabilities above.
-Compare the issued token's capabilities with that list,
-then replace this paragraph with who confirmed the match and on what date.
-Record a new comparison here whenever the token is reissued.
+authority on it, using the **Unattended contributor** shortcut.
+What that shortcut grants is stated once, in Overboards'
+`reference/target-and-board.md` § Board operations, and is not repeated here.
+`overboards-doctor` reads the issued token's capabilities against that grant
+and checks the board's shape.
 
 A token grants no more than its issuer holds on the board at the moment of the
 request, so removing or demoting that person stops every write with nothing
