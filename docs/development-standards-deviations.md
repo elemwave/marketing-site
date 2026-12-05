@@ -17,3 +17,12 @@
 
   The repository is public, so every job runs on GitHub-hosted runners, which are fresh for every job; each job pinned to them says why beside its `runs-on` (Jose Diaz, at promotion, 5 Dec 2026).
   Reopen when: the repository becomes private, or it may otherwise select the internal runners.
+- **A test run fails when a test did not really run or checked nothing, and on the test runner's own warnings** (development standards, "Testing").
+  Brought to marketing-site in part: the unit test run refuses a focused test and an assertion-free test, and the infrastructure test run refuses an assertion-free test. Not brought:
+  - Failing a run on a to-do test.
+  - Failing a run on a skip that gives no reason, beyond what the complexity lint's test rules already report.
+  - Refusing a focused test in the infrastructure test run.
+  - Failing the unit, infrastructure and browser test runs on the runner's own deprecations, notices and warnings.
+
+  No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity lint's test rules in `make shape-complexity`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
+  Reopen when: a focused, to-do or skipped test, or an unread runner deprecation, is found to have let a defect through.
