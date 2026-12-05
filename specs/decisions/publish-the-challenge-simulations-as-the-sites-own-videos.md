@@ -36,7 +36,8 @@ published file to the file it was made from.
   times heavier, cannot be paused through the media API and counts against
   the image budget; a `public/videos/` folder would need its own deploy step,
   cache policy and test, while `/images/` already carries the right policy for
-  long-lived media.
+  long-lived media. WebM beside it is reopened when a browser the site's
+  declared floors cover is reported unable to play the H.264 files.
 - **Fluid motion by motion-compensated interpolation; Radiated immunity at
   its source's pace, Conducted susceptibility at three times it.**
   Radiated immunity and Conducted susceptibility are interpolated to 30
@@ -59,7 +60,8 @@ published file to the file it was made from.
   (Radiated immunity's file holds 30 frames for each own picture;
   Conducted susceptibility's, at three times the pace, holds 10, so 9 of
   every 10 of its pictures are generated) and that moving field patterns can
-  smear.
+  smear. Interpolation is reopened when a smeared field pattern is reported to
+  misrepresent the simulation.
 - **Converted once, in a pinned image, and recorded.** The approved image
   registry holds no FFmpeg image, and the weights and `minterpolate`'s output
   depend on the FFmpeg and x264 versions, so the conversion ran in a one-off
@@ -204,3 +206,5 @@ published file to the file it was made from.
   scroll while it plays a real H.264 file — an approved challenge file did so
   too once the EW Workbench put a video item first in Our Solution — so a case
   that only needs another item, or only the request, serves the stand-in.
+  Playing the real files in every case is reopened when the pinned Playwright
+  image's browsers decode H.264 and its WebKit answers such a click.

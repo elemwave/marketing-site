@@ -26,6 +26,9 @@ Related precedent:
 ## Consequences
 
 The website stays static and collects no form data. The form account owner
-maintains validation, response access, deletion and delivery. Human QA must
-verify the hosted form's settings and wording before release. Changing the
-public form address requires rebuilding the site.
+maintains validation, response access, deletion and delivery; collecting
+requests on the site's own terms is reopened when Elemwave cannot read each
+response, or cannot delete it at twelve months. Human QA must verify the
+hosted form's settings and wording before release. Changing the public form
+address requires rebuilding the site; this is reopened when the address
+changes more than once in a year.

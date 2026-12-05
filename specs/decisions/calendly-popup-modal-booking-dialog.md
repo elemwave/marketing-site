@@ -69,9 +69,9 @@ rather than hold any booking state or verification step of its own.
 
 ## Consequences
 
-- The page carries a third-party iframe, though no third-party script, and only once the visitor opens the modal.
-- The booking surface does not follow `specs/ui/style-guide.md`: Calendly's grey scrim, no card or title, its own close icon and one request to `assets.calendly.com`.
-- Accessibility is narrower: focus trapping is accepted as lost, and Escape and the body scroll lock stay ours to maintain.
+- The page carries a third-party iframe, though no third-party script, and only once the visitor opens the modal. This is reopened when Calendly offers its scheduler without a frame of its own.
+- The booking surface does not follow `specs/ui/style-guide.md`: Calendly's grey scrim, no card or title, its own close icon and one request to `assets.calendly.com`. This is reopened when Calendly offers styling of its modal that can follow the style guide.
+- Accessibility is narrower: focus trapping is accepted as lost, and Escape and the body scroll lock stay ours to maintain. This is reopened when a keyboard or screen-reader defect in the booking dialog is reported, or Calendly's modal offers focus trapping of its own.
 - The panel's 680px cap has no prop, so `globals.css` must keep lifting it above 975px.
-- Changing the scheduling link means rebuilding, because `CALENDLY_URL` resolves during the build.
+- Changing the scheduling link means rebuilding, because `CALENDLY_URL` resolves during the build. This is reopened when the link changes more than once between two releases, which would make reading it outside the build worth its cost.
 - `CALENDLY_URL` must keep being read in the root layout, never in the client provider, and the site must keep holding no booking state of its own.

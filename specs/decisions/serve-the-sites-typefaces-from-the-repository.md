@@ -40,9 +40,11 @@ code.
 - A build whose layout names a typeface file that is missing fails and names
   the file, rather than publishing without it.
 - Updating a typeface means replacing its file and licence text by hand, and
-  the style guide's recorded package version with them.
+  the style guide's recorded package version with them. This is reopened when
+  a defect or licence notice is published for a held typeface file.
 - Only the Latin range is held, so a character outside it falls back to the
-  next typeface in the stack.
+  next typeface in the stack. This is reopened when the site's copy needs a
+  character outside the Latin range.
 - The two licence texts are one licence apart from their copyright lines, so
   the duplication gate leaves `app/fonts` out of its measure, as it does other
   verbatim third-party files.

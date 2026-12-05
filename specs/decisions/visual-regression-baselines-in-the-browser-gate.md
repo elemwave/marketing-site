@@ -34,6 +34,6 @@ check and review and were found by eye.
 ## Consequences
 
 - Baselines are committed beside the spec and come only from the pinned Playwright image, so a change in the shared chrome's appearance has to refresh them with `make e2e-update-visuals`.
-- The strict 50-pixel tolerance can fail on a deliberate visual change until the baselines are refreshed.
-- Only desktop Chromium is covered, so a browser-specific defect would not be caught here.
+- The strict 50-pixel tolerance can fail on a deliberate visual change until the baselines are refreshed. A looser tolerance is reopened when a deliberate visual change fails the comparison on two successive cards.
+- Only desktop Chromium is covered, so a browser-specific defect would not be caught here. Comparison in a further browser is reopened when a visual defect specific to another engine reaches staging or production.
 - The check adds a few seconds to the `Browser tests` stage, within its ceiling of about 2 minutes.
