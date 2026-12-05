@@ -1,322 +1,250 @@
 # Development standards assessment
 
-Assessed on 2026-09-16 against the standards published at
+Assessed on 2026-12-05 against the standards published at
 https://curipedia.aircury.net/development-standards
+
+- **Standards revision:** no revision could be read: `aircury/curipedia-docs` is not readable without credentials. The standards were fetched on 2026-12-05 at 16:09:30 UTC.
+- **Project revision:** `8f17f36ee1ca71148a8e26d35459ee785ec1d6db` on `staging`.
+  The four records this run writes are assessed as it leaves them: this document, the `README.md` section, [the deviations record](development-standards-deviations.md) and [the convergence plan](overboards-convergence-plan.md).
+
+Project type: static public site
 
 ## Position
 
-| Dimension                          | Code | Agreed | Observed | Outcome        |
-| :--------------------------------- | :--- | :----- | :------- | :------------- |
-| Code review                        | R    | R3     | R3       | Meets          |
-| Documentation and specifications   | D    | D2     | D2       | Meets          |
-| API contracts and interoperability | I    | —      | —        | Not applicable |
-| Test coverage                      | C    | C2     | C2       | Meets          |
-| E2E testing                        | E    | E2     | E2       | Meets          |
-| Static analysis                    | L    | L2     | L2       | Meets          |
-| Security                           | S    | S2     | S2       | Meets          |
-| Deployment                         | Y    | Y2     | Y2       | Meets          |
-| Observability                      | O    | O1     | O1       | Meets          |
-| Backups and recovery               | B    | —      | —        | Not applicable |
-| Performance                        | P    | P2     | P2       | Meets          |
-| Uptime commitment                  | U    | U1     | U1       | Meets          |
-| Support SLA                        | T    | T1     | T1       | Meets          |
-| Accessibility and browser support  | A    | A2     | A2       | Meets          |
+| Dimension | Code | Agreed | Observed | Outcome |
+| :--- | :--- | :--- | :--- | :--- |
+| Code review | R | R3 | R3, not enforced for administrators | Short |
+| Documentation and specifications | D | D2 | D1 | Short |
+| API contracts and interoperability | I | — | — | Not applicable |
+| Test coverage | C | C2 | C2 threshold; untested files not named | Short |
+| E2E testing | E | E2 | E2 | Meets |
+| Static analysis | L | L2 | L2 in part | Short |
+| Deployment | Y | Y2 | Y2 in part | Short |
+| Backups and recovery | B | — | — | Not applicable |
+| Security | S | S2 | Below S1: no secret scan | Short |
+| Observability | O | O1 | Not established | Unresolved |
+| Performance | P | P2 | P2 | Meets |
+| Uptime commitment | U | U1 | U1 | Meets |
+| Support SLA | T | T1 | T1 | Meets |
+| Accessibility and browser support | A | A2 | A2 in part | Short |
 
-## Agreed levels below the published minimum
+`U1` and `T1` sit below the static public site minimum (`U2`, `T2`).
+Each is a deviation, recorded with its reason and what reopens it in [the deviations record](development-standards-deviations.md).
+Every other agreed level is at or above that type's minimum.
 
-The agreed levels for `C`, `S`, `O`, `U` and `T` sit below the published
-minimum for a production product (`C3 S3 O2 U2 T2`).
-They are deliberate deviations, recorded in the `README.md` with the reason for
-each one, and they are not gaps.
-Every one of them is met at the level agreed, so none appears as a gap.
+`E` meets `E2`: CI runs the browser tests (`make e2e` in `.github/workflows/ci.yml`), and a failed test keeps its trace (`trace: "retain-on-failure"` in `projects/marketing/playwright.config.ts`).
+No clause up to `E2` asks that a page script error fail a browser test, so EWM-206, which adds that check, carries no gap.
 
 ## Gaps
 
-Every scored dimension meets its agreed level.
+### R — code review
 
-Remaining repository-requirement failures:
+- Agreed: R3. Observed: R3 for contributors; administrators can bypass it.
+- Evidence: `main` requires the `CI` check and one code-owner approval, dismisses stale approvals, and blocks force pushes and deletions. It does not enforce this for administrators (read on 30 Nov 2026, recorded on card EWM-201).
+  `staging`, where cards merge, has no protection (same reading; card EWM-20).
+  `.github/CODEOWNERS` holds a single catch-all rule. `.github/workflows/deploy.yml` with `scripts/verify-publishable-revision.sh` releases only a revision whose `CI` check passed; it reads check runs, not review approvals.
+- To close: protection on `main` that holds for administrators, and a release path that checks the approval where it can read it (EWM-234). Protection on `staging` (EWM-20).
 
-- There is no `.editorconfig` in the repository, and no checker verifies it.
-- The development image's `Dockerfile` sets no non-root `USER`, so the tools
-  run as root against the bind-mounted working tree and can leave root-owned
-  files in it.
+### D — documentation and specifications
 
-## Dimensions that meet the agreed level
+- Agreed: D2. Observed: D1.
+- Evidence: `README.md` covers requirements, first-time setup, the day-to-day commands, verification, the architecture, deployment and how to contribute.
+  Specifications live under `specs/features/<feature>/spec.md` and decision records under `specs/decisions/`; list those directories for what they hold.
+  `AGENTS.md` is present, and `FRAMEWORK.local.md` holds the project's own rules.
+- Short on these `D2` clauses:
+  - no CI check that the relative links in `README.md`, `docs/` and `specs/` resolve, with citations written as links;
+  - no size budget on the agent guidance checked in CI;
+  - no glossary of the product's terms at the repository root.
+  These three are proposed deviations, awaiting Jose Diaz's confirmation (see Unresolved).
+- Also short: the guidance's rules do not each state the failure they prevent, and the area notes under `docs/aircury/capabilities/` do not open by saying when to read them (EWM-238).
+- The at-every-level rules this dimension holds are under Repository-level requirements.
 
-### R — code review (R3)
+### C — test coverage
 
-- Agreed: R3. Observed: R3.
-- Evidence: `.github/CODEOWNERS` carries a single catch-all rule naming three
-  handles, each verified to resolve.
-  Branch protection on `main` requires the `CI` status check and one approving
-  review from a code owner, dismisses stale approvals, and blocks force pushes
-  and deletions.
-  `staging` requires no review: a repository ruleset lets only administrators
-  create, update, force-push to or delete it
-  ([Publish production from main on the staging design](specs/decisions/production-on-s3-and-cloudfront.md)).
-- `enforce_admins` is off, so this holds for contributors and not for the two
-  repository administrators.
+- Agreed: C2. Observed: the line threshold the agreed level asks for is enforced; untested files are counted, not named.
+- Evidence: `projects/marketing/vitest.config.mjs` reads its thresholds from `config/coverage-thresholds.json`, which holds the measurement and its date; `make test-app` re-measures them.
+  `tools/coverage-files-gate` enforces a percentage of files and names files only when that percentage is breached, with no exemption list.
+  `coverage.include` reaches `app/`, `components/` and `lib/` only.
+- To close: a gate that fails naming every source file with no covered line, unless an exemption gives its reason, over all the code (EWM-231).
 
-### D — documentation and specifications (D2)
+### L — static analysis
 
-- Agreed: D2. Observed: D2.
-- Evidence: `README.md` explains the requirements, first-time setup, the
-  day-to-day commands, the architecture, the deployment, and how to contribute.
-  `specs/features/` holds specifications for the home, contact, partnerships,
-  team and legal pages, for site chrome, document metadata, search visibility,
-  security headers and accessibility inspection, for workspace setup and app
-  packaging, and for staging and production deployment.
-  `specs/decisions/` holds six topic records.
-  `AGENTS.md` is present, and the project is worked by agents.
-- D3 is neither agreed nor claimed: no document names an owner or source of
-  truth, and the project keeps no improvement audit in `/IMPROVEMENTS.md` or on
-  a delivery board.
+- Agreed: L2. Observed: the no-errors gate is held; several `L2` rules are not.
+- Evidence: ESLint (`projects/marketing/eslint.config.mjs`, `tools/eslint.config.mjs`) and `tsc` with `strict` fail the CI `Lint` and `Type-check` jobs on any error.
+  Three shape gates run in `make ci` (file size, duplication and complexity), against `file-size-budgets.txt`, `duplication-budgets.json` and `projects/marketing/shape-lint-baseline.json`.
+- Short on:
+  - suppressions need no reason (EWM-228; EWM-211 makes an unused one fail);
+  - no check for unused declared packages (EWM-230);
+  - no type-aware rules against floating and misused promises (EWM-228);
+  - `infra/` and root `scripts/` are not linted (EWM-228);
+  - no format check (EWM-229).
+- The shape gates' own rules are under Repository-level requirements (EWM-227).
 
-### C — test coverage (C2)
+### Y — deployment
 
-- Agreed: C2 (50% of lines, 50% of files). Observed: C2.
-- Evidence: Vitest with the v8 provider covers the app; a listing of `*.test.*`
-  and `*.spec.*` files, excluding dependencies, is 64 files.
-  Measured on 2026-09-09: 83.72% of lines, 82.47% of statements, 73.68% of
-  functions, 83.33% of branches and 87.5% of files.
-  `config/coverage-thresholds.json` pins the enforced thresholds just under
-  each figure, with the measurement and its date beside them.
-- Two gates enforce it in CI: Vitest's own thresholds for lines, statements,
-  functions and branches, and `tools/coverage-files-gate` for the files half,
-  which Vitest cannot express.
-- The tests cover behaviour rather than markup: the booking dialog's escape
-  handling, scroll lock and restore, the provider's context and its refusal to
-  be used without one, and the software tabs. Each page section carries one
-  rendering assertion, so a component that throws is caught without asserting
-  presentational detail line by line.
+- Agreed: Y2. Observed: the `Y2` release path is in place; several `Y2` obligations are not met.
+- Evidence: `.github/workflows/ci.yml` job `dispatch-deploy` dispatches `.github/workflows/deploy.yml` for the verified revision once `CI` passes. Deploy publishes the export that CI checked (`specs/decisions/publish-the-checked-export.md`).
+  It stamps `version.json`, and its step "Observe the live environment" (`projects/marketing/scripts/check-live-publication.mjs`) reads it back from the live site.
+  Both environments are declared in `infra/index.ts`, and `README.md` § Deployment and `infra/README.md` document the procedure.
+- Short on:
+  - a newer staging publication cancels the one in progress, as `specs/decisions/production-on-s3-and-cloudfront.md` decides; this is a proposed deviation in [the deviations record](development-standards-deviations.md);
+  - an automatic release can deploy an ancestor of what production reports (EWM-203);
+  - open pages can mix releases, because no version-skew handling is configured (EWM-246);
+  - the live check proves neither that built assets are served nor every security header (EWM-246, EWM-214);
+  - a release keeps no required reason for a manual run and no infrastructure-tool events on failure (EWM-246, EWM-209).
 
-### E — E2E testing (E2)
+### S — security
 
-- Agreed: E2. Observed: E2.
-- Evidence: `projects/marketing/e2e/` holds `smoke.spec.ts` (the home page and
-  the site's one interactive path, opening the booking dialog) and one spec for
-  each of the other pages and behaviours, among them `partnerships.spec.ts`,
-  `security-headers.spec.ts` and `accessibility.spec.ts`.
-  The `Browser tests` CI job runs them in Playwright's official image, pinned to
-  the same version as `@playwright/test`.
-- The suite runs on a single worker against the built export served by
-  `npm run start:export`, which applies the same headers the CDN sends and starts
-  no file watcher. `make up-prod` runs the same command on the port `make up`
-  uses, so the production bundle and the dev server share one address.
+- Agreed: S2. Observed: below S1. CI runs no secret scan, which S1 requires.
+- Evidence: `make audit` runs `tools/audit-gate` for both ecosystems, in the CI `Audit` job, with exceptions as versioned data in `config/audit-allowlist.json`.
+  `config/security-headers.json` holds the content policy, which the CDN stack in `infra/index.ts` sends with HSTS, `nosniff`, the referrer policy and `frame-ancestors 'none'`. The policy is enforcing, and its `script-src` admits each inline script by hash (`tools/inline-script-hashes`), never `'unsafe-inline'`.
+  `projects/marketing/e2e/security-headers.spec.ts` drives the built site under that policy.
+  `style-src` keeps `'unsafe-inline'`, which the standards allow as a documented exception where the asset class cannot execute: CSS cannot.
+  Daily dependency updates come from the board's recurring card EWM-1; the repository cannot show Overboards' own configuration of it.
+- To close:
+  - a maintained secret scanner in CI over every tracked file (EWM-199);
+  - an audit that reached no advisory service is never a pass (EWM-202);
+  - each exception carries a start date and an expiry at most a month later, checked by the gate (EWM-248).
 
-### L — static analysis (L2)
+### A — accessibility and browser support
 
-- Agreed: L2. Observed: L2.
-- Evidence: the agreed level is recorded in the `README.md` commitment, and CI
-  permits no errors from ESLint or the TypeScript check over the app and the
-  infrastructure. The app's lint also fails on any warning
-  (`eslint --max-warnings 0 --no-warn-ignored`), so a suppression that
-  suppresses nothing fails it, while a file named to a narrowed lint that ESLint
-  does not read is not itself a warning.
-  Three shape gates hold the tree against recorded baselines: file size against
-  an 800-line ceiling (`file-size-budgets.txt`, empty), duplication as a
-  proportion per area (`duplication-budgets.json`), and complexity as counts per
-  file per rule (`shape-lint-baseline.json`, which records two rules for
-  `e2e/certifications-buttons.spec.ts`: `sonarjs/assertions-in-tests` and
-  `sonarjs/no-skipped-tests`, two each).
-- The app's compiler runs `strict` with `noImplicitOverride`,
-  `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `noUnusedLocals`,
-  `noUnusedParameters` and `noUncheckedSideEffectImports`
-  (`projects/marketing/tsconfig.json`). The app's lint states the standard's
-  three TypeScript rules in its own configuration rather than leaving them to
-  the presets: an explicit `any` and a type-only import without its `type`
-  marker are errors everywhere it reads, and a non-null assertion is an error in
-  `app/`, `components/` and `lib/`, test files excepted
-  (`projects/marketing/eslint.config.mjs`).
-- The complexity gate also records the `eslint-plugin-sonarjs` version it was
-  measured with (`shape-plugin-version.json`); `npm run lint` and the gate both
-  fail when the lock file resolves another version, so a plugin bump cannot be
-  verified by the lint pass alone.
-- Each gate offers check, report and update; the file size and complexity
-  gates also add the apply-drift verb, which `make shape-apply-drift` runs
-  for both and CI never does.
-- Duplication budgets are per area in `duplication-budgets.json`. CDK assertion
-  tests repeat their template shapes deliberately, which is why test areas carry
-  their own budgets. The infrastructure tests (`infra/test`) and the marketing
-  tests (`projects/marketing/test`) are each budgeted apart from their source.
-
-### S — security (S2)
-
-- Agreed: S2. Observed: S2.
-- Evidence: dependency updates come from a scheduled task rather than from
-  Renovate or Dependabot.
-  The delivery board named in `README.md § AI delivery board` carries the
-  recurring card `EWM-1`, "Recurrent: Update patch, minor and security
-  dependencies", which Overboards runs daily: it updates every declared
-  dependency within its compatibility family, audits each ecosystem, takes the
-  upgrade an open advisory requires, and files a card for each newer major.
-  Neither bot is configured, and GitHub's automated security fixes are off.
-  The `Audit` CI job runs `tools/audit-gate` over each ecosystem and fails on any
-  high or critical advisory in every installed dependency, development tooling
-  included; an audit that cannot be run is a failure rather than
-  a pass, and exceptions are versioned data in `config/audit-allowlist.json`
-  pinned to an advisory identifier with an expiry. The file holds a list per
-  scope, and a list may hold any number of exceptions, none included; read the
-  file for what is recorded at any moment. The gate reports an exception as
-  expired once its expiry passes, or as unused once a fixed copy ships.
-  `config/security-headers.json` is what the deployed site sends for the content
-  policy, sniffing and transport, read by the CDN stack in `infra/index.ts`.
-  Framing and referrer headers remain independently set. The policy is
-  enforcing, never report-only, and its `script-src` carries no `'unsafe-inline'`.
-- The static export inlines Next's RSC payload, and a static file behind
-  CloudFront cannot carry a per-response nonce, so `script-src` lists a
-  `sha256-` hash for each inline script, collected from the built HTML at synth
-  time.
-- `style-src` keeps `'unsafe-inline'`: the standards allow a documented
-  exception where the asset class cannot execute, and CSS cannot.
-- Known limitation: because the policy names a hash per inline script, it is
-  specific to one build's markup. A deployment updates the policy before the new
-  documents are uploaded, so for that window the CDN could answer the previous
-  build under the new policy. Production is public
-  (`specs/features/production-deployment/spec.md`,
-  `specs/features/search-visibility/spec.md`).
-  `infra/index.ts` `withPublishedHashes` and the deploy workflow's
-  "Download the page documents currently published" step keep the hashes of the
-  currently published documents in the new policy, which is the overlap the tree
-  already has for that window.
-
-### Y — deployment (Y2)
-
-- Agreed: Y2. Observed: Y2.
-- Evidence: `.github/workflows/deploy.yml` publishes the site, rebuilding
-  nothing: it downloads the export the dispatching CI run checked. It
-  is never triggered by a push: `ci.yml`'s `dispatch-deploy` job dispatches it
-  against `staging` or `main` once every check has passed. It authenticates
-  through OIDC with no stored AWS credentials, and the infrastructure is defined with CDK in `infra/`.
-  `infra/index.ts` selects production when `ENVIRONMENT` is `production`
-  (`www.elemwave.com`, public, search indexing allowed) and staging otherwise.
-  Production is specified in `specs/features/production-deployment/spec.md`.
-  The workflow writes `version.json` into the published export and has an
-  "Observe the live environment" step (`scripts/check-live-publication.mjs`)
-  that reads that document back from the live site and checks the revision.
-  Publication concurrency is `deploy-${{ github.ref_name }}`.
-  For staging, a "Verify required SSM parameters" step gates the basic-auth
-  parameters before deploy. Production takes no basic-auth parameters, so that
-  step does not run there.
-
-### O — observability (O1)
-
-- Agreed: O1. Observed: O1.
-- Evidence: CloudFront publishes `Requests`, `4xxErrorRate` and `5xxErrorRate`
-  for the staging distribution, and each returned fourteen daily datapoints when
-  checked on 2026-09-09 — production records errors and relevant operations.
-  CloudWatch retains them without configuration: one-minute data for fifteen
-  days, five-minute for sixty-three, one-hour for four hundred and fifty-five.
-- The site is a static export with no process of its own, so there is nothing to
-  start, stop or instrument beyond what the CDN reports.
-- This rests on AWS defaults rather than on anything this repository declares.
-  Nothing here would fail if the account stopped publishing them.
-- Per-URL detail is not available: the metrics are per-distribution, so a rise in
-  4xx is visible but the page causing it is not.
-
-### P — performance (P2)
-
-- Agreed: P2. Observed: P2.
-- Evidence: `projects/marketing/performance-budget.json` records the scenario,
-  three metrics and their numerical limits, with the measurement and its date
-  beside them.
-  `scripts/check-performance-budget.mjs` measures the export and fails the
-  `Performance budget` CI job when a limit is exceeded; its own tests run
-  alongside it.
-  [`docs/performance-budget.md`](performance-budget.md) documents the metrics and
-  what changing a limit means.
-- The budget covers image and total weight as well as JavaScript. Recorded on
-  2026-09-17 in `performance-budget.json`: the export is 7,268,475 bytes, of
-  which gzipped JavaScript is 207,200 bytes, so a JavaScript-only budget would pass regardless of what the
-  site actually weighs.
-
-### U — uptime commitment (U1)
-
-- Agreed: U1. Observed: U1.
-- Evidence: the `README.md` states that no availability target is guaranteed and
-  that availability is not measured.
-
-### T — support SLA (T1)
-
-- Agreed: T1. Observed: T1.
-- Evidence: the `README.md` names the Elemwave Web Marketing board as the
-  channel for reporting a problem, and states that no response time is
-  guaranteed.
-
-### A — accessibility and browser support (A2)
-
-- Agreed: A2. Observed: A2.
-- Evidence: `browserslist` in `projects/marketing/package.json` declares Chrome
-  and Edge 111, Firefox 128 and Safari 16.4, and the specs run across
-  `chromium`, `firefox`, `webkit` and `mobile-chromium`, with three exclusions
-  in `playwright.config.ts`: `accessibility.spec.ts` and
-  `visual-regression.spec.ts` run on `chromium` only, and `nav-drawer.spec.ts`
-  on `mobile-chromium` only.
-  [`docs/browser-support.md`](browser-support.md) records the list.
-- The declared list is wider than the tested set in one respect: it names version
-  floors, and the suite runs whichever version the pinned image ships. That
-  difference is recorded where the list is declared, as the standards require.
-- The standards' A2 now asks for an automated scan against the WCAG A and AA rules
-  up to 2.2, a visible focus indicator at every Tab stop, and no horizontal
-  scrolling at phone width (375 px). `e2e/accessibility.spec.ts` scans every
-  covered page at the desktop width and at 375 by 812 with `target-size`
-  (WCAG 2.2's 2.5.8) enabled by name on top of axe's default rule set, and fails
-  a page that scrolls sideways at 375 px; the home page's carousel dots are
-  accepted one element at a time until EWM-225 changes them. Still to do: a Tab
-  walk checking a visible focus indicator at every stop, and a test holding the
-  covered pages to the site's routes.
-
-## Repository requirements
-
-These requirements apply to every repository and are not scored as dimension
-levels.
-
-- `README.md` is present and explains installation, startup, the day-to-day
-  commands, the architecture, and how to contribute.
-- `Makefile` is present, and a bare `make` lists the targets with descriptions.
-  `make up` and `make init` exist.
-  `make ci`, `make ci-stage` and `make ci-stages` exist, so the project has a
-  single command that runs the checks and a diagnostic that reprints one stage.
-  `lint` accepts `FILES` and `test-infrastructure` accepts `PATHS`.
-  `make urls` reprints the published addresses without restarting.
-  A seed command is not required: the project loads no data.
-- The development container has no `USER`, so the tools run as root against the
-  bind-mounted working tree and can leave root-owned files in it.
-- `.editorconfig` is absent, and no checker verifies it.
-- The trunk is named `main`. `.github/workflows/ci.yml` and
-  `.github/workflows/deploy.yml` treat `main` as the default-branch trunk that
-  publishes production.
-- Commit subjects carry the card's public key as a leading bracketed prefix
-  (`[EWM-16] docs: …`), then a Conventional Commits subject, as
-  `FRAMEWORK.local.md` § Card commit subjects requires.
-- `.github/workflows/ci.yml` runs checks on pull requests and on push to
-  `staging` and `main`. `.github/workflows/deploy.yml` publishes.
-  Publication concurrency is `deploy-${{ github.ref_name }}`.
-  Runner selection is configurable through `ACTIONS_RUNNER_TARGET`: the
-  `runner-target` job ("Require runner target") in `ci.yml` resolves it via
-  `.github/actions/select-runner/action.yml`.
-  The repository is public, so the variable must stay `github-hosted` while it
-  is, and no self-hosted runner may be reachable from the repository: the
-  reason is in [`README.md` § Verification › Where CI runs](../README.md#where-ci-runs).
-- Staging is excluded from search engines: the distribution sends
-  `X-Robots-Tag: noindex, nofollow` and the whole environment is behind basic
-  auth.
-  Production is specified to be indexed
-  (`specs/features/search-visibility/spec.md`).
-  `projects/marketing/app/robots.ts` publishes a robots policy.
-- `.claude/skills` is a symlink to `../.agents/skills`.
+- Agreed: A2. Observed: the declared list and the scan are in place; several `A2` checks are not.
+- Evidence: `browserslist` in `projects/marketing/package.json` and [`docs/browser-support.md`](browser-support.md) declare the supported browsers and record where the list is wider than the tested set.
+  `projects/marketing/playwright.config.ts` runs `chromium`, `firefox`, `webkit` and `mobile-chromium`.
+  `projects/marketing/e2e/accessibility.spec.ts` scans a named page list with axe's default rules (`specs/decisions/automated-accessibility-inspection.md`).
+- Short on:
+  - the WCAG 2.2 rule axe leaves out, and the phone viewport with its sideways-scroll check (EWM-200);
+  - a check of the visible focus indicator, and a note beside the routes pointing at the checked-page list (EWM-243);
+  - light and dark modes: EWM-222 records the light-only look as a deviation.
 
 ## Not applicable
 
 - `I` — the site exposes no HTTP API.
-  It is a static export (`output: "export"`), and booking is handed to
-  Calendly's own popup modal (`specs/decisions/calendly-popup-modal-booking-dialog.md`);
-  no route handler remains in the tree.
+  `projects/marketing/next.config.ts` sets `output: "export"`, and `projects/marketing/app/` holds pages, `robots.ts`, `sitemap.ts` and `not-found.tsx`, with no route handler or server action.
+  The distribution allows only `GET`, `HEAD` and `OPTIONS` against a private bucket (`infra/index.ts`).
+  Booking and demo requests are handed to third parties (`specs/decisions/calendly-popup-modal-booking-dialog.md`, `specs/decisions/hosted-demo-request-form.md`).
 - `B` — the project retains no data of its own.
-  The site is not rebuilt at deployment: Deploy republishes the export CI
-  already checked, the staging bucket is declared with a destroy removal
-  policy and republished each time, and scheduling data is held by Calendly.
+  The site bucket is destroyed with its stack and republished from the repository on every deployment (`infra/index.ts`, `infra/README.md`). Scheduling data is held by Calendly.
 
 ## Unresolved
 
-None.
+- `O` — what production records exist is not established.
+  The repository declares no access logging on the distribution (`infra/index.ts`). Only the cloud account can show whether logging is enabled outside the CDK app, its retention, and what metrics CloudFront records.
+  Owed by Jose Diaz, from the cloud account. It blocks the `O` outcome.
+  The log groups the CDK custom resources create are not declared with a retention (EWM-247).
+- Proposed, awaiting Jose Diaz's confirmation, all in [the deviations record](development-standards-deviations.md):
+  - the three `D2` deviations;
+  - four more deviations, each with the reason its decision record or card gives: staging publications cancelling a superseded run, one deployment role for both environments, images pinned to a major, and no lockfile linter;
+  - the conditions proposed to reopen the `U1` and `T1` deviations.
+
+  Until he confirms them, `D` stays Short and each of these stays a proposed deviation.
+- Not assessed, because the evidence sits outside the repository:
+  - that every `CODEOWNERS` handle resolves;
+  - GitHub's full-SHA pin policy for actions;
+  - the content of release pull requests;
+  - the waits and same-day fixes of the daily dependency card;
+  - how the improvement audit on the board ranks its findings.
+  Owed by Jose Diaz, from the hosting service and the board.
+  It blocks those rows: each stays `Not assessed` in the table below until he supplies the reading.
+
+## Repository-level requirements
+
+76 of the 189 repository-checkable requirements are met, and 35 do not apply to a static public site.
+The table lists the other 78: those not met, those that could not be assessed, and those proposed as deviations.
+
+| Section | Requirement | Outcome | Evidence | Card |
+| :--- | :--- | :--- | :--- | :--- |
+| Developing with Overboards | Audit ranks by value, drops delivered items, notes discarded and deferred items with reasons; each finding records how work proceeds | Not assessed | The board's content is not in the repository | — |
+| Developing with Overboards | One finding at a time; no commit spans two | Not assessed | Needs mapping commits to cards on the board. Sampled subjects carry one card each | — |
+| How these standards are met | Stock tools first: no home-built reader, ratchet or staleness check | Not met | `projects/marketing/scripts/check-shape-lint.mjs` + `shape-baseline.mjs` + `shape-lint-baseline.json` (ESLint's own bulk suppressions exist). `scripts/check-file-size-budgets.sh` (instead of `max-lines`). `tools/coverage-files-gate/` (instead of Vitest `perFile`). `projects/marketing/scripts/shape-plugin-pin.mjs` | EWM-227 |
+| How these standards are met | Allowance lives where the tool reads it, with reason and lift condition beside it; a stale allowance fails | Not met | `projects/marketing/playwright.config.ts` `testIgnore` entries have no comment (the reasons are in `docs/browser-support.md`). `eslint-disable-next-line` in `projects/marketing/components/home/CertificationsSection.tsx`, `projects/marketing/components/home/ScienceSection.tsx` and `projects/marketing/components/partnerships/MarqueeLogo.tsx` gives no reason. | EWM-228, EWM-237 |
+| How these standards are met | A recorded limitation names the condition that shows it lifted | Not met | `docs/browser-support.md` § What the tests cover (version floors not tested, no lift condition). `specs/decisions/calendly-popup-modal-booking-dialog.md` § Consequences (focus trapping lost) | EWM-237 |
+| How these standards are met | A check that could not judge fails | Not met | Known for the audit gate. Other gates' behaviour on empty or unusable input not assessed | EWM-202 |
+| How these standards are met | A document states what is true now, never its editing history | Not met | Records narrate their own editing history, among them `specs/decisions/production-on-s3-and-cloudfront.md`, `specs/decisions/publish-the-checked-export.md`, `specs/decisions/shared-site-chrome-and-navigation.md` and `specs/ui/style-guide.md`. | EWM-237, EWM-217 |
+| Commitment levels per project | Decision not to meet a specific requirement recorded in the deviations doc | Not met | The three `D2` clauses and the four choices that decision records or cards make not to meet a requirement are recorded as proposed deviations. The light-only look, recorded by EWM-222 after the revision assessed, sits in the same record with no reopening condition. | EWM-222 |
+| README | Names the cheap whole-project tier command | Not met | No standalone cheap-tier target in `Makefile`. `README.md` § The full gate describes the tier but names no command for it | EWM-241 |
+| Containers | Identifiers computed per invocation, taken from the invoker under `sudo` | Not met | `export HOST_UID ?= $(shell id -u)` yields 0 under `sudo`. No `SUDO_UID`/`SUDO_GID` handling | EWM-240 |
+| `.editorconfig` | `.editorconfig` at root | Not met | Absent | EWM-212 |
+| `.editorconfig` | Pinned checker in CI, with baseline, documented disabled rules and generated trees excluded | Not met | No checker | EWM-212 |
+| Git and code review | Conventional commits, card reference at the front, English | Not met | Recent commits lack a card reference, e.g. 8f17f36 (`git log --no-merges --format=%s` filtered for subjects not starting with `[KEY-n] ` lists them). `FRAMEWORK.local.md` § Card commit subjects permits plain subjects | EWM-236 |
+| Git and code review | Release PR (staging → main) carries CI, approvals, release notes and release actions | Not assessed | The release PR body is written on GitHub by the merge stage; not in the repository | — |
+| Git and code review | No direct push to `main`; protection refuses push and merge, requiring CI and the approval | Not met | `main` requires the `CI` check and one code-owner approval but is not enforced for administrators (read on 30 Nov 2026, recorded on card EWM-201). | EWM-234 |
+| Git and code review | Approvals recorded through review; release path checks them where it can read them | Not met | Approvals are required on `main` (as above). `deploy.yml` permissions and `verify-publishable-revision.sh` read check runs, not reviews | EWM-234 |
+| Git and code review | Every `CODEOWNERS` handle verified to resolve | Not assessed | Needs GitHub | — |
+| Documentation and specifications | Feature spec uses RFC 2119 with WHEN/THEN scenarios and no implementation detail | Not met | RFC 2119 and scenarios are present. `specs/features/workspace-setup/spec.md` names `eslint.config.mjs` and `eslint-plugin-sonarjs` | EWM-237 |
+| Documentation and specifications | ADR named by slug, cited by root path, no index file | Not met | `specs/decisions/README.md` § Index. Slugs met | EWM-208 |
+| Documentation and specifications | ADR holds title, Context, Decision, Consequences only; no status or date | Not met | `specs/decisions/shared-site-chrome-and-navigation.md` § Alternatives considered | EWM-237 |
+| Documentation and specifications | An ADR accepting a trade-off names the measurable condition that forces the alternative | Not met | E.g. `calendly-popup-modal-booking-dialog.md` and `visual-regression-baselines-in-the-browser-gate.md` § Consequences: no condition. Only `record-unpublished-trusted-branch-revisions.md` and `shared-site-chrome-and-navigation.md` mention one | EWM-237 |
+| Documentation and specifications | Tool entry file loads `AGENTS.md` (symlink or import), not a copy | Not met | `CLAUDE.md` and `GEMINI.md` are copies of `AGENTS.md`, not loaders of it. | EWM-208 |
+| Documentation and specifications | Entries are structural: no task, date or person as subject; removed when stale | Not met | `FRAMEWORK.local.md` § An audit the card calls "discovery" still owes a Friction line takes a card's description as its subject | EWM-237 |
+| Test coverage | Gate fails naming every source file with no covered line, unless exempted with a reason; unloaded files count | Not met | `tools/coverage-files-gate/run.js` checks `filesPercent` and names files only on breach. No exemption list. `coverage.include` omits `infra/`, `tools/`, `projects/marketing/scripts/` and root `scripts/` | EWM-231 |
+| Static analysis | ShellCheck at `style`, pinned, scripts found from tracked files, one-rule suppressions with reasons | Not met | No ShellCheck stage | EWM-204 |
+| Static analysis | Workflows pass a pinned linter (actionlint) | Not met | None | EWM-204 |
+| Code shape | File length by a stock linter rule at a configured limit; tests exempt | Not met | `scripts/check-file-size-budgets.sh` (own script, `MEASURED_DIRS`), not `max-lines`. Tests exempt | EWM-227 |
+| Code shape | Function complexity by a stock rule at a limit written in configuration; tests measured | Not met | `sonarjs/cognitive-complexity` comes from `sonarjs.configs.recommended` at the plugin default; `eslint.shape.config.mjs` writes no limit. Tests are measured | EWM-227 |
+| Code shape | Existing findings held in the tool's own baseline or suppression file; count only falls | Not met | Own `shape-lint-baseline.json` with `check-shape-lint.mjs`, not ESLint bulk suppressions (the never-rises part holds) | EWM-227 |
+| Code shape | Gates (and linters, formatters) reach all code: infra, tests, gate scripts | Not met | The complexity pass runs in `projects/marketing` only. The file-size gate leaves out `tools/` and root `scripts/`. Duplication scans `projects/marketing` and `infra` only. Nothing lints `infra/` or root `scripts/*.mjs`. No formatter exists. | EWM-227, EWM-228, EWM-229 |
+| Code shape | Introducing a shape gate requires no application-code change | Not assessed | Historical; no gate introduction to examine | — |
+| Code shape | File-length and complexity rules run over a change's files | Not met | `make shape-size` and `make shape-complexity` have no narrowed form (`README.md` § Focused checks) | EWM-227 |
+| TypeScript projects | Linter plus `tsc` with `strict` | Not met | `strict` is set in both `tsconfig.json` files; `infra/` has no linter | EWM-228 |
+| TypeScript projects | Linter rejects explicit `any`, non-null `!`, and type imports without `type` | Not met | `eslint-config-next/typescript` (typescript-eslint recommended) rejects `any` only | EWM-211 |
+| TypeScript projects | Format check | Not met | No Prettier, Biome or equivalent in either manifest or the gate | EWM-229 |
+| Baselines and recorded figures | Baseline accepted only with a documented plan to zero and a target date | Not met | `projects/marketing/shape-lint-baseline.json`: no plan or date anywhere | EWM-227 |
+| Testing | Run fails on assertion-free, to-do or focused tests, undeclared skips, or no tests collected | Not met | `projects/marketing/vitest.config.mjs` sets no `expect.requireAssertions`, and `allowOnly` stays at its default under `make test-app`, which passes no `CI` variable. `infra/jest.config.js` has no equivalent. Playwright's `forbidOnly` applies under `make e2e`. | EWM-232 |
+| Testing | Run fails on the runner's deprecations and warnings | Not met | No setting in `vitest.config.mjs`, `infra/jest.config.js` or `playwright.config.ts` | EWM-232 |
+| Testing | Retries off, or `failOnFlakyTests` | Not met | `playwright.config.ts` `retries: process.env.CI ? 1 : 0`, no `failOnFlakyTests` | EWM-207 |
+| Testing | Whole suite in the PR gate needs a job time limit | Not met | No `timeout-minutes` in `ci.yml` | EWM-209 |
+| Continuous integration › Production build | Build fails on any unaccepted warning; accepted warnings recorded in the build tool's config with text, reason and lift condition | Not met | `projects/marketing/package.json` `scripts.build` is `next build && node scripts/coalesce-flight-scripts.mjs`, with no warning gate. `next.config.ts` has no accepted-warning configuration. The CDK synthesis does not fail on warnings | EWM-233 |
+| Continuous integration › The gate | Cheap tier runnable alone by one command (`make cheap-tier`) with a stated time bound, named in README as the cheap whole-project tier | Not met | `Makefile` has no such target. `README.md` § The full gate describes the tier only inside `make ci` | EWM-241 |
+| Continuous integration › The gate | Local gate applies deterministic formatters, names files changed; CI checks format strictly | Not met | No formatter is configured: nothing in `Makefile`, `scripts/lib/ci-stages.sh` or `projects/marketing/package.json` | EWM-229 |
+| Continuous integration › The gate | Every formatter runs on every invocation, infra included via a one-shot container | Not met | As above: no formatter set exists, and `infra/` joins none | EWM-229 |
+| Continuous integration › The gate | Project-written checks are tested red, green, and never passing on unusable tool/input | Not met | `tools/audit-gate` can pass when the audit reached no service (known defect) | EWM-202 |
+| Continuous integration › Workflows | Every job sets `timeout-minutes` | Not met | No `timeout-minutes` in `ci.yml` or `deploy.yml` | EWM-209 |
+| Continuous integration › Workflows | One aggregate job carries the verdict; merge and release wait on it; protection requires it by name | Not met | `ci.yml` job `CI` exists, and the release path waits on it (`dispatch-deploy` `needs: [ci]`, `verify-publishable-revision.sh` `check_name=CI`). `main` requires `CI`, but `staging`, where cards merge, has no protection (read on 30 Nov 2026, recorded on card EWM-201) | EWM-20 |
+| Continuous integration › Workflows | Top-level `concurrency` group of `github.workflow` + normalised branch + `github.event_name`, `cancel-in-progress: true` | Not met | `ci.yml` `concurrency.group` is `branch-${{ github.event_name }}-…`. It has no `github.workflow`, so a second push/pull-request workflow on the same branch would share the group | EWM-235 |
+| Continuous integration › Workflows | A deployment runs in its environment's own concurrency group that cancels nothing in progress | Deviation (proposed) | `.github/workflows/deploy.yml` `concurrency.cancel-in-progress` is true off `main`, as `specs/decisions/production-on-s3-and-cloudfront.md` decides. The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Continuous integration › Workflows | Dependencies and images cached across jobs, keyed on each lock file and its manifest | Not met | `ci.yml` has no cache step, and every check job runs `make ci-images deps deps-workspace` again. The manifest+lock fingerprint in `scripts/ensure-app-dependencies.sh` only helps a persistent runner's volume. `deploy.yml` `setup-node` `cache-dependency-path` names `infra/package-lock.json` only | EWM-235 |
+| Continuous integration › Workflows | No automatic run on draft PRs; `ready_for_review` and `converted_to_draft` types; condition on the first job | Not met | `ci.yml` `types` lacks both. `runner-target` `if` tests only `closed` | EWM-235 |
+| Continuous integration › Runners | A `workflow_dispatch` workflow offers an unticked "GitHub-hosted for this run" checkbox | Not met | `deploy.yml` `on.workflow_dispatch.inputs` has none (and Deploy does not read the variable at all) | EWM-239 |
+| Continuous integration › Runners | Every job follows the selected target, deployments included; only `runner-target` and outside-network jobs pin hosted runners, each with a comment saying why | Not met | `deploy.yml` job `deploy` and `ci.yml` jobs `dispatch-deploy`, `record-unpublished` and `runner-target` use `runs-on: ubuntu-24.04` with no such comment. `.github/actions/select-runner/action.yml` notes that `deploy.yml` "runs on a fixed hosted runner" | EWM-239 |
+| Continuous integration › Runners | Persistent runners: workspace cleaned before checkout; per-job Compose project names; volumes removed afterwards | Not met | No clean step before `actions/checkout` in `ci.yml`. `docker compose run` uses the default project name, and the `app_node_modules` volume (`docker-compose.yml`) persists by design | EWM-239 |
+| Continuous integration › Runners | Steps use only what every runner target guarantees; tooling in containers | Not met | The `ci.yml` check jobs run `aws ecr-public get-login-password` on the runner. The AWS CLI ships with the hosted image and is not among what internal runners guarantee (Docker, Compose) | EWM-239 |
+| Continuous integration › Runners | Capped-registry login through an OIDC login-only role, in a Docker configuration of the job's own; anonymous pull with a warning when no login is possible | Not met | `ci.yml` anchors `aws-credentials`/`ecr-public-login` log in to the shared Docker configuration (no `DOCKER_CONFIG`). No fallback exists: on a fork pull request the credentials step fails the job. The role's permissions are hand-maintained (`infra/README.md` "Check the CI images role"), so they are not in the repository | EWM-239 |
+| Continuous integration › Runners | CI runs the workflow linter over every workflow and GitHub's full-SHA pin policy | Not met | No actionlint in `Makefile`/`ci-stages.sh`. Actions are referenced by tag (`actions/checkout@v7`, `aws-actions/configure-aws-credentials@v6`, …) | EWM-204, EWM-205 |
+| Supply chain › CI | Every job declares least-privilege `permissions`, starting from `{}` | Not met | `ci.yml`: top-level `permissions: {}` and every job declares. `deploy.yml`: a workflow-level grant (`id-token: write`, `contents: read`, `actions: read`, `checks: read`), and job `deploy` declares none | EWM-244 |
+| Supply chain › CI | Checkouts set `persist-credentials: false` unless a listed exception gives the reason | Not met | No `actions/checkout` step in `ci.yml` or `deploy.yml` sets it, and no exception is listed | EWM-244 |
+| Supply chain › CI | A job that can obtain cloud credentials runs only after the action-pin checks have passed | Not assessed | The repository/organisation Actions pin policy is a hosting setting, not in the repository nor among the facts read on 30 Nov 2026 | — |
+| Supply chain › CI | Each environment's deployment assumes its own role; the production role trusts only the production branch; checks get read-only roles | Deviation (proposed) | One role (`github-action`) publishes both environments, as `specs/decisions/production-on-s3-and-cloudfront.md` decides. The check jobs use their own login-only role (`CI_IMAGES_ROLE_ARN`). The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Supply chain › CI | External actions pinned by full commit SHA with release comment; GitHub's pin policy on | Not met | Tag references throughout `ci.yml`/`deploy.yml` | EWM-205 |
+| Supply chain › CI | A release build holding credentials installs only lockfile entries with scripts withheld, fetches nothing else; work not needing credentials runs elsewhere | Not met | `deploy.yml` runs `npm ci` in `infra` without withheld install scripts (EWM-205), installs the live-check browser after "Assume the deployment role" (EWM-209), and installs it without a lockfile (EWM-249). | EWM-205, EWM-209, EWM-249 |
+| Supply chain › Dependencies | Every ecosystem's lockfile committed; every CI/release install is the frozen install | Not met | Both `package-lock.json` files are committed, and `npm ci` is used in `scripts/ensure-app-dependencies.sh` and the Deploy step "Install infrastructure dependencies". The Deploy step "Install the live-publication browser" runs `npm install --no-save --no-package-lock`. | EWM-249 |
+| Supply chain › Dependencies | A stock lockfile linter pinned to an exact version holds sources to the expected registry over HTTPS with integrity | Deviation (proposed) | No lockfile linter, as Jose Diaz decided on EWM-205 (30 Nov 2026). The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Supply chain › Dependencies | Install scripts only for a reviewed allow list, or withheld via committed `.npmrc` `ignore-scripts=true` plus `--ignore-scripts` | Not met | No `.npmrc` tracked beside either manifest. No `--ignore-scripts` on any `npm ci` | EWM-205 |
+| Supply chain › Dependencies | Third-party tools and images pinned to an exact version with a single version source read by automated updates | Not met | Node's major is stated in `Makefile`, `Dockerfile` and `deploy.yml` with no single source (EWM-245), and actions are pinned by tag (EWM-205). Pinning images to a major, as `specs/decisions/verification-gate-tiers-and-ci-parity.md` decides, is a proposed entry in [the deviations record](development-standards-deviations.md). | EWM-245, EWM-205 |
+| Supply chain › Dependencies | Automated updates respect the 3/7/7-day waits; a vulnerability fix the same day | Not assessed | Met through the board's recurring dependency card, which the repository cannot show | — |
+| Supply chain › Dependencies | One record of what is held below the newest stable release (version held, newest measured, reason, release condition, last checked) | Not met | No such record. `FRAMEWORK.local.md` § "A decision record can hold a dependency at its version" points at individual `specs/decisions/` records instead (e.g. `typescript` held on 6 in both manifests) | EWM-245 |
+| Supply chain › Dependencies | Majors only through a deliberate change; minors and patches auto-merge only behind required green CI | Not assessed | A process carried by the board's dependency card. `staging`, the integration branch, requires no check (read on 30 Nov 2026, recorded on card EWM-201) | — |
+| Infrastructure and databases › Infrastructure and data retention | Production stacks and data stores have deletion protection declared in IaC | Not met | `SiteStack` and `SiteCertificateStack` in `infra/index.ts` set no `terminationProtection`. `SiteBucket` has `RemovalPolicy.DESTROY` and `autoDeleteObjects: true`; its comment says every deployment republishes it | EWM-247 |
+| Infrastructure and databases › Infrastructure and data retention | Environment differences declared as capabilities, never branches on the environment name | Not met | `infra/index.ts` `siteEnvironment` declares capabilities (`access`, `searchIndexing`) and refuses unknown names. But `.github/workflows/deploy.yml` steps "Verify required SSM parameters" and "Read the staging credentials from Parameter Store" run on `env.ENVIRONMENT == 'staging'` rather than on the shared-credentials capability | EWM-247 |
+| Infrastructure and databases › Infrastructure and data retention | Object storage buckets have lifecycle rules | Not met | `SiteBucket` in `infra/index.ts` declares no `lifecycleRules` | EWM-247 |
+| Web crawlers | An environment not meant for indexing declares a no-crawl, no-index policy | Not met | Production is explicitly indexed (README § Deployment table; `specs/features/search-visibility/spec.md`), so this applies to staging. | EWM-242 |
+| Web crawlers | An environment not meant for indexing publishes no sitemap or URL listing | Not met | The staging export includes `sitemap.xml` (`projects/marketing/app/sitemap.ts`) and `robots.ts` names it. It is served behind shared Basic credentials | EWM-242 |
+| Security › At every level | An audit that could not run is never a pass; outages get bounded retries and are recorded as incomplete | Not met | `evaluateAuditReport` reads `report.vulnerabilities ?? {}`, so a JSON error report from npm passes with no findings. `runNpmAudit` in `tools/audit-gate/run.js` has no retry and no "incomplete" outcome | EWM-202 |
+| Security › At every level | Time-boxed exceptions as versioned data with a start date and an expiry no more than a month later; gate fails on malformed or expired entries | Not met | `config/audit-allowlist.json` entries are pinned by advisory and scope, and `assertWellFormedAllowance` and `evaluateAuditReport` fail on malformed, expired and unused entries. But no entry records a start date, and nothing checks the one-month ceiling (`REQUIRED_ALLOWANCE_FIELDS` has no start field) | EWM-248 |
+| Security › At every level | Maintained secret scanner in CI reads every tracked file; false positives in its allow list with reasons | Not met | No scanner in `.github/workflows/ci.yml`, `Makefile` or `scripts/lib/ci-stages.sh` | EWM-199 |
+
+Code behaviour, for a code review (not assessed in this run):
+
+- How these standards are met (1): each gate's behaviour on empty or unusable input, beyond the audit gate.
+- Git and code review (2): reversals of a decision record named in the change; approvals given through the review feature.
+- Documentation and specifications (2): a specification and a decision record corrected in the same change as the behaviour.
+- Test coverage (1): a new test proven by breaking and restoring the code it covers.
+- Baselines and recorded figures (3): a re-recording attributes its delta; reductions re-recorded as readily as rises; tool-version re-records in their own commit.
+- Testing (4): each behaviour tested once, at the lowest level that proves it; a regression test kept at the lowest reproducing level; the Calendly stand-in (`projects/marketing/test/calendly-mock.tsx`) has what it hides recorded or tested.
+- Architecture (18): time-dependent results testable at a chosen moment; operational versus programmer errors; no silent catch; safe user-facing messages. The rest need a server, a store, an outbound call or realtime, which the site has none of.
+- Authentication and sessions (8): not applicable, because the site has no sign-in.
+- Infrastructure and databases (3): not applicable, because the site has no database.
+- Security (7): a credential that reached the repository is rotated. The rest need a credentialed outbound call, a notification, a signed URL or an upload, which the site has none of.
+- Observability (1): logs hold no secrets or personal data. Only the cloud account can show this.
+- Deployment (1): a request the new release no longer recognises is answered as out of date.
+- Performance (1): not applicable, because the site has no API.
