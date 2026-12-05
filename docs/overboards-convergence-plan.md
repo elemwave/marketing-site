@@ -17,10 +17,10 @@ It holds no task of its own: every task is a card on the delivery board.
 - **Tests and coverage.** Untested files are not named (EWM-231). Test runs pass on focused, assertion-free and to-do tests (EWM-232). A retried pass hides a flaky test (EWM-207).
 - **Continuous integration.** Jobs have no time limit (EWM-209). CI runs on drafts and reinstalls in every job (EWM-235). Deploy ignores the runner target (EWM-239). No command runs the cheap tier alone (EWM-241). Production builds pass on warnings (EWM-233).
 - **Containers.** Under `sudo`, the identifiers the gate's containers run as are root's, not the invoker's, so they write root-owned files into the working tree (EWM-240).
-- **Supply chain.** Actions are pinned by tag, and install scripts run (EWM-205). Deploy grants permissions at workflow level and keeps the repository token (EWM-244). The release's browser install has no lockfile (EWM-249). Node's version has no single source, and no record lists dependencies held back (EWM-245).
+- **Supply chain.** Actions are pinned by tag, and install scripts run (EWM-205). Deploy grants permissions at workflow level and keeps the repository token (EWM-244). Node's version has no single source, and no record lists dependencies held back (EWM-245).
 - **Deployment.** An automatic release can move production back (EWM-203). The publication path has known defects (EWM-214). Open pages can mix releases, and the live check skips assets and most headers (EWM-246).
 - **Security.** A committed credential is not refused (EWM-199). An audit that reached no service can pass (EWM-202). Audit exceptions record no start date (EWM-248).
-- **Infrastructure and crawlers.** Production stacks have no deletion protection, and the site bucket and logs have no retention rules (EWM-247). Staging publishes an allow-all robots policy and a sitemap (EWM-242).
+- **Infrastructure.** Production stacks have no deletion protection, and the site bucket and logs have no retention rules (EWM-247).
 - **Accessibility.** The scan misses the phone viewport and a WCAG 2.2 rule (EWM-200). No test checks the visible focus indicator (EWM-243). The light-only look is recorded as a deviation (EWM-222).
 
 The open decisions that block an outcome are listed under "Unresolved" in [the assessment](development-standards-assessment.md).
