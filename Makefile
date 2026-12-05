@@ -119,9 +119,9 @@ test-app: ## App and tooling tests with the coverage gates (whole suite; coverag
 	$(repo-run) 'cd projects/marketing && npm run test:coverage'
 
 .PHONY: test-infrastructure
-test-infrastructure: ## Infrastructure tests (add PATHS=... to narrow)
+test-infrastructure: ## Infrastructure tests; the whole run applies the per-file coverage rule (add PATHS=... to narrow, without coverage)
 	$(repo-run) 'sh scripts/require-workspace-dependencies.sh infra'
-	$(repo-run) 'cd infra && npx jest $(PATHS)'
+	$(repo-run) 'cd infra && npx jest $(if $(PATHS),$(PATHS),--coverage)'
 
 # --- Docker ---
 
