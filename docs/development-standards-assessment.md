@@ -109,13 +109,23 @@ Remaining repository-requirement failures:
 - Agreed: L2. Observed: L2.
 - Evidence: the agreed level is recorded in the `README.md` commitment, and CI
   permits no errors from ESLint or the TypeScript check over the app and the
-  infrastructure.
+  infrastructure. The app's lint also fails on any warning
+  (`eslint --max-warnings 0`), so a suppression that suppresses nothing fails it.
   Three shape gates hold the tree against recorded baselines: file size against
   an 800-line ceiling (`file-size-budgets.txt`, empty), duplication as a
   proportion per area (`duplication-budgets.json`), and complexity as counts per
   file per rule (`shape-lint-baseline.json`, which records two rules for
   `e2e/certifications-buttons.spec.ts`: `sonarjs/assertions-in-tests` and
   `sonarjs/no-skipped-tests`, two each).
+- The app's compiler runs `strict` with `noImplicitOverride`,
+  `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `noUnusedLocals`,
+  `noUnusedParameters` and `noUncheckedSideEffectImports`
+  (`projects/marketing/tsconfig.json`). The app's lint states the standard's
+  three TypeScript rules in its own configuration rather than leaving them to
+  the presets: an explicit `any` and a type-only import without its `type`
+  marker are errors everywhere it reads, and a non-null assertion is an error in
+  `app/`, `components/` and `lib/`, test files excepted
+  (`projects/marketing/eslint.config.mjs`).
 - The complexity gate also records the `eslint-plugin-sonarjs` version it was
   measured with (`shape-plugin-version.json`); `npm run lint` and the gate both
   fail when the lock file resolves another version, so a plugin bump cannot be

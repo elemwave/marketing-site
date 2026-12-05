@@ -341,6 +341,43 @@ read before.
 - **THEN** every app source, test and configuration file it read before is
   still read
 
+### Requirement: The lint pass and the type check hold the app's code rules
+`make lint` SHALL fail on any finding over the app, warnings included, whether
+it reads the whole app or only the files `FILES` names. It SHALL reject an
+explicit `any` and a type-only import without its `type` marker anywhere it
+reads the app, and a non-null assertion in `app/`, `components/` and `lib/`,
+test files excepted. `make typecheck` SHALL check the app under `strict`,
+`noImplicitOverride`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`,
+`noUnusedLocals`, `noUnusedParameters` and `noUncheckedSideEffectImports`.
+
+#### Scenario: Product code asserts a value non-null
+- **WHEN** a file under `app/`, `components/` or `lib/` that is not a test file
+  holds a non-null assertion
+- **THEN** the lint pass fails, naming the file and the rule
+
+#### Scenario: A test asserts a value non-null
+- **WHEN** a unit test or browser spec holds a non-null assertion
+- **THEN** the lint pass reports no problem for it
+
+#### Scenario: A type is imported without its marker
+- **WHEN** an import the app uses only as a type lacks its `type` marker
+- **THEN** the lint pass fails, naming the file and the rule
+
+#### Scenario: A suppression suppresses nothing
+- **WHEN** an `eslint-disable` comment suppresses no finding
+- **THEN** the lint pass fails on the warning ESLint reports for it
+
+#### Scenario: A parameter is left unused
+- **WHEN** an app function declares a parameter it never reads and whose name
+  does not begin with `_`
+- **THEN** the type check fails, naming the file and the parameter
+
+#### Scenario: The development server is running
+- **WHEN** the type check runs while the development server has written its own
+  route validator under `.next/dev/types`
+- **THEN** that generated file is not checked, and the type check reads the
+  validator `next typegen` writes under `.next/types` instead
+
 ### Requirement: The complexity plugin's version is tied to its reading
 `eslint-plugin-sonarjs` is loaded only by the code-shape complexity pass, so
 the lint pass and the complexity pass must not be satisfiable out of step.
