@@ -150,6 +150,11 @@ Remaining repository-requirement failures:
   measured with (`shape-plugin-version.json`); `npm run lint` and the gate both
   fail when the lock file resolves another version, so a plugin bump cannot be
   verified by the lint pass alone.
+- `make lint` also runs knip's dependency checks over
+  `projects/marketing/package.json` and `infra/package.json`, so a declared
+  package nothing references, or an undeclared import, fails CI; the packages
+  knip cannot see referenced are excused in `projects/marketing/knip.jsonc`, each
+  with its reason, and an excuse matching nothing fails too.
 - Each gate offers check, report and update; the file size and complexity
   gates also add the apply-drift verb, which `make shape-apply-drift` runs
   for both and CI never does.
