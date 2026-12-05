@@ -291,6 +291,29 @@ path.
 - **THEN** the commit and its trailing release comment move together in the
   same change
 
+### Requirement: Workflow jobs hold only the token permissions they use, and no checkout keeps the token
+
+Every continuous integration and release workflow SHALL grant no token
+permission at workflow level (`permissions: {}`), and each of its jobs SHALL
+declare the permissions its own steps use. Every repository checkout SHALL
+leave no repository token in the working copy (`persist-credentials: false`),
+unless a later step in its job needs that token and the checkout is named,
+with the reason, beside the step and in the README's verification section.
+
+#### Scenario: A job is added to a workflow
+- **WHEN** a job is added to a workflow without its own permissions
+- **THEN** it holds no token permission, the identity token included
+
+#### Scenario: A step runs after a checkout
+- **WHEN** any step, a third-party action or an install script included, runs
+  after a checkout in the same job
+- **THEN** it finds no repository token stored in the working copy
+
+#### Scenario: Deploy verifies a revision after its checkout
+- **WHEN** Deploy's publication gate fetches the branch and the named revision
+  after a checkout that kept no token
+- **THEN** the fetches succeed, because the repository is public
+
 ### Requirement: The dependency audit judges every installed dependency
 
 The dependency audit SHALL judge every dependency a workspace installs,
