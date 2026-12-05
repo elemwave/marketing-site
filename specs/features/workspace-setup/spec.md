@@ -320,6 +320,10 @@ The dependency audit SHALL judge every dependency a workspace installs,
 development tooling included, and SHALL fail on any high or critical advisory
 not covered by a current exception recorded with a reason and an expiry.
 Development tooling runs on developer and CI machines, so it is not left out.
+An exception SHALL run at most one month from the day it is written or
+renewed, so the audit SHALL refuse an exception whose expiry is more than one
+calendar month after the day it runs: the same day of the following month, or
+that month's last day where it has no such day.
 
 #### Scenario: An advisory reaches only development tooling
 - **WHEN** a high or critical advisory affects a package installed only as a
@@ -335,6 +339,13 @@ Development tooling runs on developer and CI machines, so it is not left out.
 #### Scenario: An exception no longer applies
 - **WHEN** an exception has expired, or matches no advisory the audit reports
 - **THEN** the audit fails and names the exception
+
+#### Scenario: An exception expires more than a month ahead
+- **WHEN** an exception's expiry is later than one calendar month after the
+  day the audit runs
+- **THEN** the audit fails and names the exception and the one-month rule
+- **AND** an exception expiring exactly one calendar month after that day,
+  such as 28 February for an audit run on 31 January, is accepted
 
 #### Scenario: A recorded advisory is below the blocking threshold
 - **WHEN** an advisory below the high severity threshold is covered by a
