@@ -120,8 +120,8 @@ first.
 | `make lint FILES="a.tsx b.tsx"`                  | ESLint over the app                                | `FILES` names app files. The recipe expands `$(FILES)` unquoted, so a route-group path such as `app/(site)/(home)/page.tsx` is parsed as a subshell; run `docker compose run --rm app npm run lint -- 'app/(site)/(home)/page.tsx'` instead |
 | `make lint` (its `tools/` line alone)             | ESLint over `tools/`, with Node-tooling rules      | None: run `docker compose run --rm -v app_node_modules:/node_modules:ro app npm run lint:tools` alone to repeat just that check |
 | `make typecheck`                                 | TypeScript, app and infrastructure                 | None: the compiler checks whole projects          |
-| `make test-app`                                  | App and tooling tests with the coverage gates      | None: coverage is measured over the whole suite   |
-| `make test-infrastructure PATHS=test/x.test.ts`  | Infrastructure tests                               | `PATHS` names test files                          |
+| `make test-app`                                  | App and tooling tests; fails naming every untested product, site script, `tools/` or root script file, and holds the product code's coverage thresholds | None: coverage is measured over the whole suite   |
+| `make test-infrastructure PATHS=test/x.test.ts`  | Infrastructure tests; the whole run (no `PATHS`) fails naming every untested `infra/` file | `PATHS` names test files; a narrowed run collects no coverage and names no untested file |
 | `make shape-size`                                | File size against the 800-line ceiling             | None: the rule is over the whole tree             |
 | `make shape-duplication`                         | Duplication against the per-area budgets           | None: duplication is measured across the tree. Marketing `*.test.*` and `*.spec.*` files are budgeted in their own `projects/marketing/test` area, apart from `projects/marketing` |
 | `make shape-complexity`                          | Complexity against the recorded counts             | None: the baseline covers the whole tree          |
@@ -427,7 +427,7 @@ infra/       AWS CDK definitions for the staging and production environments
 docker/      nginx configuration
 specs/       Living specifications and style guide
 docs/        Framework capability docs and the project's supporting notes
-tools/       The CI, audit, coverage-files and deploy gates, the inline-script hashing helper and their lint configuration
+tools/       The CI, audit and deploy gates, the inline-script hashing helper and their lint configuration
 scripts/     Gate runners, the file-size and duplication checks, and their shared library
 config/      Recorded coverage thresholds, audit allowlist and security headers
 .overboards/ The delivery pipeline's settings for this project (red-run launchers)
