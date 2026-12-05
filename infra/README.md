@@ -310,7 +310,7 @@ After that, every push to `staging` or `main` publishes the matching
 environment once CI has passed: the final CI job dispatches the deploy workflow
 against the pushed branch with the commit it verified, on `staging` always and
 on `main` only while that commit is still the newest commit of `main`, so a
-re-run of an older CI run never moves production back. **Actions → Deploy → Run
+re-run of an older CI run that holds this check never moves production back. **Actions → Deploy → Run
 workflow** still republishes on demand from either branch, but only a named revision
 that is on that branch and whose required `CI` check passed. Any other named
 revision fails before the site is built. A deploy dispatched from any other
