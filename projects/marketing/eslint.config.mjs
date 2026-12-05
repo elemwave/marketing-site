@@ -28,7 +28,26 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // What the browser tests leave behind (EWM-186): ESLint does not read
+    // .gitignore, so a lint after `make e2e` would read the report's bundles.
+    "playwright-report/**",
+    "test-results/**",
   ]),
+  {
+    // The standard is stated here, not left to the presets: a later preset change must not drop it.
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/consistent-type-imports": "error",
+    },
+  },
+  {
+    // Product code asserts nothing non-null; tests and browser specs may.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-non-null-assertion": "error",
+    },
+  },
   {
     files: ["app/**/page.tsx", "app/not-found.tsx"],
     rules: {

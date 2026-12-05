@@ -7,19 +7,24 @@
 # The attribution and the comparison live in `scripts/lib/duplication-report.mjs`;
 # this script's whole job is to produce a report for it.
 #
-# It runs jscpd in a throwaway Node container so that the pinned version below
-# is the only one ever used and nothing is installed on the host or in the
-# application image. One run covers every scanned tree, so a clone that crosses
-# from one tree to another is counted rather than invisible to a per-tree run.
+# It runs the jscpd that the app workspace's lock file installed
+# (`projects/marketing`, a development dependency at an exact version), so the
+# measurement depends on the tree and not on the registry: the detector's
+# container has no network, and nothing is installed on the host or in the
+# application image. A stale or missing workspace install is refused before
+# anything is measured, as the other repository-level checks refuse it. One run
+# covers every scanned tree, so a clone that crosses from one tree to another is
+# counted rather than invisible to a per-tree run.
 #
 # Three parts of the invocation below are load-bearing. Change any of them and
 # every recorded percentage becomes a number produced by a different instrument:
 #
-#   * **The pinned jscpd version.** Not `@latest`. jscpd 4 and 5.0.12 disagree
-#     substantially on the same tree, so an unpinned version would fail this gate
-#     on a pull request that changed nothing, and the failure would look like the
-#     contributor's fault. A version bump is a deliberate act that re-records
-#     every budget and says so.
+#   * **The jscpd version the lock file holds.** jscpd 4 and 5.0.12 disagree
+#     substantially on the same tree, so a moved version would fail this gate on
+#     a pull request that changed nothing, and the failure would look like the
+#     contributor's fault. The version moves only with
+#     `make shape-duplication-update` in the same change, which re-records every
+#     budget and says so (`specs/decisions/verification-gate-tiers-and-ci-parity.md`).
 #   * **`--absolute`.** jscpd strips the common path prefix without it, and the
 #     reporter cannot attribute a clone to an area from a stripped path. It
 #     refuses rather than guessing, but the flag is what makes that unnecessary.
@@ -30,9 +35,11 @@
 # The exclusions are part of the measurement too, not housekeeping. Without them
 # the figure is dominated by vendored and generated code — `node_modules`,
 # `vendor`, `.next`, `cdk.out` — and means nothing at all.
+# `app/fonts` holds third-party typeface files and their licence texts, kept
+# verbatim like `vendor`: the two families' licences are one licence text.
 #
 # The report is usually written to a temporary directory outside the working
-# tree, so it adds no generated directory to the bind mount, and the container
+# tree, so it adds no generated directory to the bind mount, and every container
 # runs as the invoking user so nothing it does leaves root-owned files there.
 # Not every daemon can see this process's `/tmp`, so the mount is probed before
 # it is relied on and falls back to an ignored workspace-local temporary parent.
@@ -48,10 +55,7 @@
 #   2  the report, the baseline, the tooling, or the invocation is unusable
 set -Eeuo pipefail
 
-# Pinned exactly. See the header: an unpinned version moves the numbers more
-# than a quarter of code changes do.
-readonly JSCPD_VERSION="5.4.3"
-readonly NODE_IMAGE="${DUPLICATION_NODE_IMAGE:-public.ecr.aws/docker/library/node:24-alpine}"
+readonly NODE_IMAGE="${DUPLICATION_NODE_IMAGE:-public.ecr.aws/docker/library/node:26-alpine}"
 
 # The setting the recorded percentages were measured with. Changing either value invalidates
 # every recorded percentage.
@@ -65,7 +69,7 @@ readonly SCANNED_PATHS=(
     infra
 )
 
-readonly IGNORE_PATTERN='**/node_modules/**,**/vendor/**,**/.next/**,**/.open-next/**,**/cdk.out/**,**/coverage/**,**/test-results/**,**/playwright-report/**,**/*.lock,**/package-lock.json,**/.git/**'
+readonly IGNORE_PATTERN='**/node_modules/**,**/vendor/**,**/app/fonts/**,**/.next/**,**/.open-next/**,**/cdk.out/**,**/coverage/**,**/test-results/**,**/playwright-report/**,**/*.lock,**/package-lock.json,**/.git/**'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -116,8 +120,24 @@ trap cleanup EXIT
 
 ensure_tool_image "$NODE_IMAGE" || exit 2
 
+# Who every container below runs as. Run through make, that is the identity the
+# Makefile exports (HOST_UID and HOST_GID): under `sudo`, the user who invoked
+# it rather than root, and on a worker's rootless engine the workspace owner.
+# Run on its own, the invoking user's own.
+container_user="${HOST_UID:-$(id -u)}:${HOST_GID:-$(id -g)}"
+
+# The detector comes from the app workspace's install, so a stale or missing
+# one is unusable tooling: refused before anything is measured, with the
+# guard's own message naming the workspace and the command that refreshes it.
+docker run --rm \
+    -u "$container_user" \
+    -v "$ROOT_DIR:/repo:ro" \
+    -w /repo \
+    "$NODE_IMAGE" \
+    sh scripts/require-workspace-dependencies.sh projects/marketing || exit 2
+
 # Whether the daemon can reach a directory bind-mounted from here, and whether a
-# container running as this user can then write into it.
+# container running as the containers' user can then write into it.
 #
 # `DOCKER_HOST` does not answer that. This script used to infer the answer from
 # it — anything other than unset or `unix://` meant a daemon with a filesystem
@@ -130,14 +150,14 @@ ensure_tool_image "$NODE_IMAGE" || exit 2
 # the fixture mount it needs; the report mount needs it for the same reason.
 #
 # Probing writes rather than reads because writing is what the gate does, and a
-# directory the daemon can read is not necessarily one this uid can write to.
+# directory the daemon can read is not necessarily one that user can write to.
 bind_mount_writable() {
     local dir="$1"
     local seen=""
 
     rm -f "$dir/.bind-probe"
     docker run --rm \
-        -u "$(id -u):$(id -g)" \
+        -u "$container_user" \
         -v "$dir:/probe" \
         "$NODE_IMAGE" \
         sh -c 'printf writable > /probe/.bind-probe' >/dev/null 2>&1 || return 1
@@ -149,7 +169,7 @@ bind_mount_writable() {
 }
 
 new_report_dir() {
-    REPORT_DIR="$(mktemp -d "$REPORT_PARENT/boards-duplication.XXXXXX")"
+    REPORT_DIR="$(mktemp -d "$REPORT_PARENT/duplication.XXXXXX")"
     # Remote Docker bind mounts may map the directory owner to nobody; the report
     # holds only generated duplication metrics, and the cleanup removes it.
     chmod 0777 "$REPORT_DIR"
@@ -191,16 +211,16 @@ if [[ "$MODE" == "update" ]]; then
 fi
 
 # Every clone jscpd can find in the scanned trees, reported as JSON with
-# absolute paths.
+# absolute paths, by the installed detector, with no network to fetch another.
 if ! docker run --rm \
-    -u "$(id -u):$(id -g)" \
+    --network none \
+    -u "$container_user" \
     -v "$ROOT_DIR:/repo:ro" \
     -v "$REPORT_DIR:/out" \
-    -e npm_config_cache=/tmp/.npm \
     -e HOME=/tmp \
     -w /repo \
     "$NODE_IMAGE" \
-    npx --yes "jscpd@$JSCPD_VERSION" \
+    /repo/projects/marketing/node_modules/.bin/jscpd \
     --min-lines "$MIN_LINES" \
     --min-tokens "$MIN_TOKENS" \
     --absolute \
@@ -224,7 +244,7 @@ fi
 # The reporter reads the tree to count each area's total lines, because the
 # jscpd report carries no per-file line counts of its own.
 docker run --rm \
-    -u "$(id -u):$(id -g)" \
+    -u "$container_user" \
     -v "$repo_mount" \
     -v "$REPORT_DIR:/out:ro" \
     -e HOME=/tmp \

@@ -36,6 +36,34 @@ invoking user before installing dependencies.
 - **AND** the app and infrastructure dependency directories remain
   writable by the invoking user
 
+### Requirement: Containers that mount the working tree run as the person who started make
+
+A `make` command SHALL run every container that mounts the working tree as the
+user and group the caller exported in `HOST_UID` and `HOST_GID`. Each one the
+caller did not export SHALL be the one `sudo` names as its invoker when `make`
+runs under `sudo`, and otherwise the invoking user's own.
+
+The only containers that run as root are the two repair steps whose purpose is
+to hand a root-owned directory back to that user (`node-modules-ownership` and
+`deps-workspace`): they run as root to change the owner, and what they leave
+behind belongs to `HOST_UID` and `HOST_GID`.
+
+#### Scenario: make runs under sudo
+- **WHEN** a user who is not root runs a `make` command under `sudo` without
+  exporting `HOST_UID` or `HOST_GID`
+- **THEN** its containers run as that user and group, not as root
+- **AND** the files they create in the working tree belong to that user
+
+#### Scenario: make runs without sudo
+- **WHEN** a `make` command runs without `sudo` and without `HOST_UID` or
+  `HOST_GID` exported
+- **THEN** its containers run as the invoking user's own user and group
+
+#### Scenario: The caller exports the identity
+- **WHEN** a `make` command runs with `HOST_UID` and `HOST_GID` exported,
+  under `sudo` or not
+- **THEN** its containers run as the exported user and group
+
 ### Requirement: App dependency preparation follows the declared dependencies
 
 The app dependency preparation command SHALL install the app's declared
@@ -86,11 +114,55 @@ and the infrastructure workspaces SHALL be judged independently.
 - **THEN** the affected workspace is installed again
 - **AND** the output states that installation ran
 
+### Requirement: Dependency installs reuse the worker's shared package cache
+
+On an Overboards worker that offers a shared package cache, every dependency
+installation the project runs SHALL keep the packages it downloads in a place
+of the project's own within that cache, and SHALL take a package the cache
+already holds from there instead of downloading it again. That covers the
+application and workspace installations and the volume a convergence red run
+fills. Whether the cache can be used SHALL be decided before installing, by
+trying to create and write the project's place in it. A cache that cannot be
+used SHALL be reported once and skipped, and SHALL never make an installation
+fail. Where no cache is offered, every installation SHALL behave as it did
+before.
+
+#### Scenario: A worker offers a cache that can be used
+- **WHEN** an installation runs on a worker whose cache can be written
+- **THEN** every package it downloads is kept in the project's place in that
+  cache
+- **AND** nothing of the cache is written inside the checkout
+
+#### Scenario: A second installation finds every package in the cache
+- **WHEN** dependencies the cache already holds are installed again into an
+  empty installation, with the package registry unreachable
+- **THEN** the installation succeeds from the cache alone
+
+#### Scenario: No cache is offered
+- **WHEN** no shared package cache is offered
+- **THEN** every installation runs as before, keeping nothing after it ends
+- **AND** nothing about a shared cache is reported
+
+#### Scenario: A cache that cannot be used
+- **WHEN** the offered cache cannot be created or written, or stopped being
+  writable since an earlier command used it
+- **THEN** one message names the cache and says it is not used, at most once
+  for each command however many installations it runs
+- **AND** every installation runs without the shared cache and succeeds as it
+  would have if none had been offered
+
+#### Scenario: A red run fills a fresh dependency volume
+- **WHEN** a convergence red run fills a fresh dependency volume on a worker
+  whose cache can be used
+- **THEN** the volume is filled from the shared cache
+- **AND** where the identity that fills the volume cannot write the cache, one
+  message says so and the volume is filled without it
+
 ### Requirement: Repository-level checks refuse a stale workspace install
 
 Each repository-level check that reads a workspace install, namely the
 infrastructure type-check, the app tests with coverage, the infrastructure
-tests and the dependency audit, SHALL refuse to run when the workspace it reads
+tests, the dependency audit and the duplication check, SHALL refuse to run when the workspace it reads
 is not known to match its declared dependencies. It SHALL fail before
 producing a result, name the out-of-date workspace and the command that
 refreshes it, and change nothing in the working tree. Checks that run inside
@@ -115,10 +187,109 @@ the application container are unaffected.
 - **WHEN** one workspace is current and the other is not
 - **THEN** only the out-of-date workspace is named
 
+#### Scenario: The duplication check meets a stale app install
+- **WHEN** the duplication check runs in any of its modes and the app
+  workspace's install is not known to match its declared dependencies
+- **THEN** it exits as unusable tooling before measuring anything
+- **AND** the message names `projects/marketing` and `make deps-workspace`
+
 #### Scenario: The full verification gate runs
 - **WHEN** the full gate runs
 - **THEN** it refreshes both installs first, so the refusal adds no step and no
   failure
+
+### Requirement: The duplication check measures with a detector installed from a lock file
+
+The duplication check SHALL run the detector the app workspace's lock file
+installs, at the exact version that workspace declares, in the same container
+image and with the repository mounted read-only. It SHALL fetch nothing from a
+package registry and SHALL run with no network access, so its result depends
+on the tree alone. The detector's version moves only together with
+re-recording the duplication budgets in the same change.
+
+#### Scenario: The check runs with the workspace installed
+- **WHEN** the workspace dependencies are installed and current and the
+  duplication check runs in its check, report or update mode
+- **THEN** it measures with the installed detector, with no network access
+- **AND** it fetches nothing from a package registry
+
+#### Scenario: The detector's version is read
+- **WHEN** the app workspace's declared development dependencies are read
+- **THEN** the detector appears at one exact version with no range
+- **AND** the app workspace's lock file records it and its whole dependency
+  tree
+
+#### Scenario: The same tree is measured before and after the detector moved into the lock file
+- **WHEN** the check runs on an unchanged tree
+- **THEN** every area's reported figure is the one it reported when the
+  detector was fetched on demand
+
+#### Scenario: Two checks run at once
+- **WHEN** two duplication checks run at once against the same tree
+- **THEN** both read the installed detector read-only and report the same
+  figures
+
+#### Scenario: The detector fails to run
+- **WHEN** the installed detector starts but fails or writes no report
+- **THEN** the check exits as unusable tooling and shows the detector's output
+
+### Requirement: Dependency installs run no package's install script
+
+Every install of the app and the infrastructure workspaces' dependencies, and
+the release job's install of the browser automation library for its
+live-publication check, SHALL run no package's install script. A locked package
+that proves to need its script SHALL be built by name where its install runs,
+and every other package's script SHALL stay withheld.
+
+#### Scenario: An app workspace install runs
+- **WHEN** the app workspace's dependencies are installed, by the application
+  container's preparation, the workspace preparation, the isolated test runs or
+  a direct clean install in that directory
+- **THEN** no package's install script runs
+
+#### Scenario: An infrastructure workspace install runs
+- **WHEN** the infrastructure workspace's dependencies are installed, including
+  the clean install in the release job
+- **THEN** no package's install script runs
+
+#### Scenario: The release installs the live-publication browser
+- **WHEN** the release job installs the browser automation library after it has
+  taken the cloud role
+- **THEN** that install runs no package's install script
+- **AND** the browser itself is installed by the step's explicit browser
+  install
+
+#### Scenario: A package that declares an install script is added later
+- **WHEN** a dependency update adds or updates a package that declares an
+  install script
+- **THEN** installing it runs no script
+
+#### Scenario: A locked package needs its install script
+- **WHEN** a locked package proves to need its install script to work
+- **THEN** that one package is built by name where its install runs
+- **AND** every other package's script stays withheld
+
+### Requirement: Every external workflow action is named by a commit
+
+Every continuous integration and release workflow SHALL name each action that
+lives outside the repository by its full forty-character commit, with the full
+release version (`vX.Y.Z`) that commit belongs to as a trailing comment on the
+same line. An action held inside the repository SHALL be referred to by its
+path.
+
+#### Scenario: A workflow refers to an external action
+- **WHEN** a workflow step uses an action that lives outside the repository
+- **THEN** the reference names a full commit, not a tag or a branch
+- **AND** the same line names the release that commit belongs to
+
+#### Scenario: A workflow refers to the repository's own action
+- **WHEN** a workflow step uses an action held inside the repository
+- **THEN** the reference is its path
+
+#### Scenario: An external action is updated
+- **WHEN** a dependency update moves an external action to a newer release
+- **THEN** the commit and its trailing release comment move together in the
+  same change
 
 ### Requirement: The dependency audit judges every installed dependency
 
@@ -151,6 +322,17 @@ Development tooling runs on developer and CI machines, so it is not left out.
 - **AND** an advisory below the threshold without an exception does not
   become a blocking finding
 
+#### Scenario: npm answers without an audit report
+- **WHEN** `npm audit --json` answers with anything other than one JSON object
+  holding a numeric `auditReportVersion` and an object `vulnerabilities`, such
+  as the error object npm prints when it cannot reach the advisory service
+- **THEN** the audit fails, saying it could not run and that nothing was
+  audited
+- **AND** the output shows what npm said, and says in plain words when the
+  advisory service could not be reached
+- **AND** the output names no recorded exception and gives no advice about
+  removing or extending one
+
 ### Requirement: The lint pass also covers the repository's own tooling
 `make lint` SHALL check every JavaScript source and test file under
 `tools/` against rules suited to plain Node.js tooling, in addition to
@@ -169,6 +351,66 @@ web-framework-specific rules.
 #### Scenario: tools/ holds only its own config
 - **WHEN** the lint pass runs and `tools/` holds no file but `eslint.config.mjs`
 - **THEN** the lint pass exits successfully and reports no problem
+
+### Requirement: The lint pass reads source, not what the browser tests leave behind
+`make lint` SHALL NOT read `projects/marketing/playwright-report/` or
+`projects/marketing/test-results/`, the output `make e2e` leaves in the
+checkout, and SHALL still read every source file of `projects/marketing` it
+read before.
+
+#### Scenario: Lint after the browser tests
+- **WHEN** `make e2e` has written `projects/marketing/playwright-report/` and
+  `projects/marketing/test-results/` and the tree is otherwise unchanged
+- **THEN** `make lint` reports no problem in either directory and passes as it
+  does on a fresh checkout
+
+#### Scenario: Source stays covered
+- **WHEN** the lint pass runs
+- **THEN** every app source, test and configuration file it read before is
+  still read
+
+### Requirement: The lint pass and the type check hold the app's code rules
+`make lint` SHALL fail on any finding over the app, warnings included, whether
+it reads the whole app or only the files `FILES` names. It SHALL reject an
+explicit `any` and a type-only import without its `type` marker anywhere it
+reads the app, and a non-null assertion in `app/`, `components/` and `lib/`,
+test files excepted. `make typecheck` SHALL check the app under `strict`,
+`noImplicitOverride`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`,
+`noUnusedLocals`, `noUnusedParameters` and `noUncheckedSideEffectImports`.
+
+#### Scenario: Product code asserts a value non-null
+- **WHEN** a file under `app/`, `components/` or `lib/` that is not a test file
+  holds a non-null assertion
+- **THEN** the lint pass fails, naming the file and the rule
+
+#### Scenario: A test asserts a value non-null
+- **WHEN** a unit test or browser spec holds a non-null assertion
+- **THEN** the lint pass reports no problem for it
+
+#### Scenario: A type is imported without its marker
+- **WHEN** an import the app uses only as a type lacks its `type` marker
+- **THEN** the lint pass fails, naming the file and the rule
+
+#### Scenario: A suppression suppresses nothing
+- **WHEN** an `eslint-disable` comment suppresses no finding
+- **THEN** the lint pass fails on the warning ESLint reports for it
+
+#### Scenario: A narrowed lint names a file the lint does not read
+- **WHEN** `FILES` names a file the lint ignores or has no configuration for,
+  such as `app/globals.css`, beside files it does read
+- **THEN** the lint pass reports no warning for the unread file, and still fails
+  on any finding in the files it reads
+
+#### Scenario: A parameter is left unused
+- **WHEN** an app function declares a parameter it never reads and whose name
+  does not begin with `_`
+- **THEN** the type check fails, naming the file and the parameter
+
+#### Scenario: The development server is running
+- **WHEN** the type check runs while the development server has written its own
+  route validator under `.next/dev/types`
+- **THEN** that generated file is not checked, and the type check reads the
+  validator `next typegen` writes under `.next/types` instead
 
 ### Requirement: The complexity plugin's version is tied to its reading
 `eslint-plugin-sonarjs` is loaded only by the code-shape complexity pass, so

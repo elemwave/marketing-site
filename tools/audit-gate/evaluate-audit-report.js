@@ -11,6 +11,59 @@ const ISO_CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const REQUIRED_ALLOWANCE_FIELDS = ['advisory', 'package', 'nodes', 'expires', 'reason'];
 
 /**
+ * What npm's answer says when the advisory service could not be reached: a
+ * network failure code, npm's own wording for a request that timed out or a
+ * connection that was dropped, or an HTTP status the service answers while it
+ * is down or overloaded.
+ */
+const UNREACHABLE_ADVISORY_SERVICE = new RegExp(
+  [
+    String.raw`\bE(?:429|500|502|503|504)\b`,
+    String.raw`\b(?:EAI_AGAIN|ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT|ERR_SOCKET_TIMEOUT)\b`,
+    String.raw`\b(?:429|500|502|503|504)\s+(?:Too Many Requests|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b`,
+    String.raw`temporary failure in name resolution|network is unreachable|connection (?:reset|timed out)`,
+    String.raw`network timeout at:|socket hang up`,
+  ].join('|'),
+  'i',
+);
+
+function isObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Only a complete report has been audited: one JSON object with a numeric
+ * `auditReportVersion` and an object `vulnerabilities`. npm also answers with
+ * JSON that is not one — when the advisory service cannot be reached, an
+ * object holding only `message` and `error` — and reading that as a report
+ * without findings would pass the gate, or call every recorded exception
+ * unused, with nothing audited. The rule is the shape, not the version.
+ *
+ * The error names nothing from the allowlist: with no report, nothing is
+ * known about whether an exception still applies.
+ */
+function assertCompleteAuditReport(report) {
+  if (isObject(report) && typeof report.auditReportVersion === 'number' && isObject(report.vulnerabilities)) {
+    return;
+  }
+
+  throw new Error(describeMissingAuditReport(JSON.stringify(report, null, 2)));
+}
+
+/**
+ * Why the gate could not run when npm gave no audit report, whatever it gave
+ * instead: nothing, text, or JSON that is not a report. `npmSaid` is npm's own
+ * output, shown as it is and read for nothing but an outage.
+ */
+export function describeMissingAuditReport(npmSaid) {
+  const outage = UNREACHABLE_ADVISORY_SERVICE.test(npmSaid)
+    ? ' The advisory service could not be reached, so this is an outage, not a clean audit; run the gate again once it can be reached.'
+    : '';
+
+  return `npm audit did not return an audit report, so nothing was audited.${outage}\nnpm said:\n${npmSaid}`;
+}
+
+/**
  * A malformed allowlist is a configuration mistake, not a vulnerability, so it
  * throws rather than being folded into the gate's findings.
  */
@@ -46,7 +99,7 @@ function assertWellFormedAllowance(allowance, index) {
 function collectFindings(report) {
   const findings = [];
 
-  for (const vulnerability of Object.values(report.vulnerabilities ?? {})) {
+  for (const vulnerability of Object.values(report.vulnerabilities)) {
     for (const via of vulnerability.via ?? []) {
       if (typeof via === 'string') {
         continue;
@@ -80,6 +133,7 @@ function coversEveryPath(allowance, finding) {
 }
 
 export function evaluateAuditReport({ report, allowances, today }) {
+  assertCompleteAuditReport(report);
   allowances.forEach(assertWellFormedAllowance);
 
   const findings = collectFindings(report);

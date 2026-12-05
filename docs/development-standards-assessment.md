@@ -48,9 +48,12 @@ Remaining repository-requirement failures:
 - Agreed: R3. Observed: R3.
 - Evidence: `.github/CODEOWNERS` carries a single catch-all rule naming three
   handles, each verified to resolve.
-  Branch protection on `main` and `staging` requires the `CI` status check and
-  one approving review from a code owner, dismisses stale approvals, and blocks
-  force pushes and deletions.
+  Branch protection on `main` requires the `CI` status check and one approving
+  review from a code owner, dismisses stale approvals, and blocks force pushes
+  and deletions.
+  `staging` requires no review: a repository ruleset lets only administrators
+  create, update, force-push to or delete it
+  ([Publish production from main on the staging design](specs/decisions/production-on-s3-and-cloudfront.md)).
 - `enforce_admins` is off, so this holds for contributors and not for the two
   repository administrators.
 
@@ -63,7 +66,7 @@ Remaining repository-requirement failures:
   team and legal pages, for site chrome, document metadata, search visibility,
   security headers and accessibility inspection, for workspace setup and app
   packaging, and for staging and production deployment.
-  `specs/decisions/` holds six topic records plus the directory index.
+  `specs/decisions/` holds six topic records.
   `AGENTS.md` is present, and the project is worked by agents.
 - D3 is neither agreed nor claimed: no document names an owner or source of
   truth, and the project keeps no improvement audit in `/IMPROVEMENTS.md` or on
@@ -106,13 +109,25 @@ Remaining repository-requirement failures:
 - Agreed: L2. Observed: L2.
 - Evidence: the agreed level is recorded in the `README.md` commitment, and CI
   permits no errors from ESLint or the TypeScript check over the app and the
-  infrastructure.
+  infrastructure. The app's lint also fails on any warning
+  (`eslint --max-warnings 0 --no-warn-ignored`), so a suppression that
+  suppresses nothing fails it, while a file named to a narrowed lint that ESLint
+  does not read is not itself a warning.
   Three shape gates hold the tree against recorded baselines: file size against
   an 800-line ceiling (`file-size-budgets.txt`, empty), duplication as a
   proportion per area (`duplication-budgets.json`), and complexity as counts per
   file per rule (`shape-lint-baseline.json`, which records two rules for
   `e2e/certifications-buttons.spec.ts`: `sonarjs/assertions-in-tests` and
   `sonarjs/no-skipped-tests`, two each).
+- The app's compiler runs `strict` with `noImplicitOverride`,
+  `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `noUnusedLocals`,
+  `noUnusedParameters` and `noUncheckedSideEffectImports`
+  (`projects/marketing/tsconfig.json`). The app's lint states the standard's
+  three TypeScript rules in its own configuration rather than leaving them to
+  the presets: an explicit `any` and a type-only import without its `type`
+  marker are errors everywhere it reads, and a non-null assertion is an error in
+  `app/`, `components/` and `lib/`, test files excepted
+  (`projects/marketing/eslint.config.mjs`).
 - The complexity gate also records the `eslint-plugin-sonarjs` version it was
   measured with (`shape-plugin-version.json`); `npm run lint` and the gate both
   fail when the lock file resolves another version, so a plugin bump cannot be
@@ -241,6 +256,15 @@ Remaining repository-requirement failures:
 - The declared list is wider than the tested set in one respect: it names version
   floors, and the suite runs whichever version the pinned image ships. That
   difference is recorded where the list is declared, as the standards require.
+- The standards' A2 now asks for an automated scan against the WCAG A and AA rules
+  up to 2.2, a visible focus indicator at every Tab stop, and no horizontal
+  scrolling at phone width (375 px). `e2e/accessibility.spec.ts` scans every
+  covered page at the desktop width and at 375 by 812 with `target-size`
+  (WCAG 2.2's 2.5.8) enabled by name on top of axe's default rule set, and fails
+  a page that scrolls sideways at 375 px; the home page's carousel dots are
+  accepted one element at a time until EWM-225 changes them. Still to do: a Tab
+  walk checking a visible focus indicator at every stop, and a test holding the
+  covered pages to the site's routes.
 
 ## Repository requirements
 
@@ -271,6 +295,9 @@ levels.
   Runner selection is configurable through `ACTIONS_RUNNER_TARGET`: the
   `runner-target` job ("Require runner target") in `ci.yml` resolves it via
   `.github/actions/select-runner/action.yml`.
+  The repository is public, so the variable must stay `github-hosted` while it
+  is, and no self-hosted runner may be reachable from the repository: the
+  reason is in [`README.md` § Verification › Where CI runs](../README.md#where-ci-runs).
 - Staging is excluded from search engines: the distribution sends
   `X-Robots-Tag: noindex, nofollow` and the whole environment is behind basic
   auth.

@@ -99,6 +99,14 @@ update back whatever the registry offers or a trial bump shows.
 The manifest carries no comment saying so, so a pinned exact version
 looks like any other until that search is made.
 
+**Link a decision record with a root-anchored path
+(`/specs/decisions/<name>.md`), whatever `docs/aircury/capabilities/decision-records.md` shows.**
+That framework-managed text still shows the repository-relative form, and
+`specs/decisions/README.md` is the rule this repository follows. It applies
+to anyone writing or amending a record, a spec or a style-guide line that
+links one: a link missing its leading slash resolves from the linking
+page's own folder and breaks.
+
 ## An audit the card calls "discovery" still owes a Friction line
 
 `npm audit` in `projects/marketing` and in `infra` has no narrower
@@ -149,6 +157,12 @@ the resolved absolute path is valid and `fast-glob` resolves the same
 pattern fine. `docker compose run app` reports "No test files found" for
 anything under `tools/` with no error, so the silence is easy to mistake for
 an empty suite rather than a mount mismatch.
+
+**A `tools/**` test that needs an npm package loads it with `createRequire`
+anchored on `projects/marketing/package.json`, and that workspace declares it.**
+`tools/` has no `node_modules`, so a bare `import` from a test there fails to
+resolve, and a package only reached through another dependency can vanish with
+it.
 
 ## A conflicting visual baseline is regenerated, never merged
 

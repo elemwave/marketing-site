@@ -74,12 +74,50 @@ After a manifest or lock file change run both. Each skips and says so when its
 install already matches, so running them every time is cheap.
 A repository-level check run against an out-of-date working-tree install
 fails before producing a result and names `make deps-workspace`.
+Dependency installs run no package's install script: each workspace's `.npmrc`
+sets `ignore-scripts=true`, and the release's browser install passes
+`--ignore-scripts`.
+The duplication detector is installed from the app workspace's lock file, so
+`make shape-duplication` needs no network once dependencies are installed.
+
+**On an Overboards worker the installs reuse the worker's shared package cache.**
+The worker names its root in `OVERBOARDS_PACKAGE_CACHE_DIR` (`/workspace/.cache`).
+Where it is set, every container that installs npm packages keeps npm's cache
+in `<root>/elemwave-marketing-npm` instead of a cache thrown away with the
+container: `make install`, `make deps`, `make deps-workspace` (and so
+`make init` and the gate's install stages) and a red-run launcher's volume fill.
+Every install passes `--prefer-offline`, so a package the cache holds is not
+fetched again, and a warm master carries the cache to the next run.
+`scripts/package-cache-dir.sh` decides once for each make command whether the
+directory can be created and written.
+A root that cannot be used is skipped with one line on standard error, and the
+installs go on with their own throwaway cache: a cache is never worth a failed
+run.
+Contributors' machines and hosted CI name no root, so nothing changes there.
+
+### Where CI runs
+
+This repository is public.
+The `ACTIONS_RUNNER_TARGET` repository variable chooses where CI's jobs run,
+and it must stay `github-hosted` for as long as the repository is public.
+While it is, no self-hosted runner may be registered on the repository,
+nor be reachable from it through an organisation runner group that allows
+public repositories.
+
+The variable alone cannot keep a self-hosted runner safe.
+A pull request, including one from a fork, runs its own copy of the workflow,
+so it can ask for a self-hosted runner whatever the variable says.
+A self-hosted runner reachable from a public repository would therefore run
+code from outside contributors on a machine that keeps state between jobs.
+`self-hosted` is still accepted by the runner selection
+(`.github/actions/select-runner/action.yml`), for a repository made private
+first.
 
 ### Focused checks
 
 | Command                                          | What it checks                                     | Narrowing                                         |
 | ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------- |
-| `make lint FILES="a.tsx b.tsx"`                  | ESLint over the app                                | `FILES` names app files. The recipe expands `$(FILES)` unquoted, so a route-group path such as `app/(home)/page.tsx` is parsed as a subshell; run `docker compose run --rm app npm run lint -- 'app/(home)/page.tsx'` instead |
+| `make lint FILES="a.tsx b.tsx"`                  | ESLint over the app                                | `FILES` names app files. The recipe expands `$(FILES)` unquoted, so a route-group path such as `app/(site)/(home)/page.tsx` is parsed as a subshell; run `docker compose run --rm app npm run lint -- 'app/(site)/(home)/page.tsx'` instead |
 | `make lint` (its `tools/` line alone)             | ESLint over `tools/`, with Node-tooling rules      | None: run `docker compose run --rm -v app_node_modules:/node_modules:ro app npm run lint:tools` alone to repeat just that check |
 | `make typecheck`                                 | TypeScript, app and infrastructure                 | None: the compiler checks whole projects          |
 | `make test-app`                                  | App and tooling tests with the coverage gates      | None: coverage is measured over the whole suite   |
@@ -109,7 +147,17 @@ the coverage gate.
 The Makefile assigns `HOST_UID` and `HOST_GID` with `?=`, so a value inherited
 from the calling shell's environment is respected: a worker whose own identity
 is `0` runs `make typecheck` and `make e2e` as that identity with no extra
-arguments. Only an unset variable falls back to the invoking user's uid and gid.
+arguments. Only an unset variable falls back: to the user and group who ran
+`sudo` when `make` runs under it (`SUDO_UID` and `SUDO_GID`, each on its own),
+otherwise to the invoking user's uid and gid, so `sudo make …` leaves no
+root-owned files in the checkout. The two repair steps that hand a root-owned
+directory back to that user (`node-modules-ownership` and `deps-workspace`) are
+the only containers that run as root, and they leave what they touch owned by
+that user.
+
+A checkout that an earlier `sudo make …` already left root-owned files in is not
+repaired by this: reclaim it once with `sudo chown -R "$(id -u):$(id -g)" .`,
+run from the checkout as the user who owns it.
 
 **To narrow a browser run, repeat `make e2e`'s `docker run` with the test file and `--project`,
 keeping its `-u $(HOST_UID):$(HOST_GID)`.**
@@ -200,6 +248,8 @@ as `deps-workspace` installs it, and the launcher mounts what the links point to
 Where the checkout holds only the empty mount point of the Compose volume,
 the launcher installs a volume from the package's lock file instead,
 which takes minutes the first time.
+That fill uses the worker's shared package cache too, once it has checked
+that its own identity can write it, and says in one line when it cannot.
 Browser tests under `projects/marketing/e2e` are end-to-end: the red run never runs them.
 
 ## Architecture
@@ -236,6 +286,21 @@ closed.
 A revision that fails CI is never published.
 `https://elemwave.com` is forwarded to `https://www.elemwave.com` by the domain registrar,
 outside this repository.
+
+The automatic publication to production never moves production back to an older revision:
+on `main`, CI dispatches Deploy only while the commit it verified is still the newest commit of `main`,
+and otherwise ends green with a notice naming both commits.
+A person goes back on purpose by opening **Actions → Deploy → Run workflow** on `main` and naming the revision in `target_sha`,
+and also naming that revision's CI run in `source_run_id` when the revision is not among the 50 most recent successful push runs of `CI`,
+because Deploy looks no further back than that and otherwise fails with "No checked run found".
+A revision's checked export is kept for 7 days and is recreated by re-running that revision's CI run,
+which for a revision that is no longer the newest of `main` publishes nothing by itself,
+so Deploy is then run by hand as above;
+start that re-run only when no newer `CI` run on `main` is in progress,
+because a re-run joins that branch's concurrency group and cancels the run in progress.
+A re-run executes the workflow file of its own commit, so the run of a revision from before `dispatch-deploy` gained this check
+still dispatches Deploy for its own revision when re-run, and publishes it;
+GitHub allows a re-run for 30 days, so for that long re-run such a run only when publishing that revision is the intention.
 
 The AWS resources are defined with CDK in [`infra/`](./infra);
 its [README](./infra/README.md) holds the one-off setup runbook.
@@ -292,6 +357,7 @@ from `staging` to `main`.
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The governing standards        | [`FRAMEWORK.md`](./FRAMEWORK.md), with project rules in [`FRAMEWORK.local.md`](./FRAMEWORK.local.md)                                                                                   |
 | The full verification gate     | `make ci` from the repository root. Every check must pass, not only the changed layer's. `make ci-stages` lists its stages; `make ci-stage STAGE="…"` re-runs one as a diagnostic, never a verdict                                                                                                |
+| The landing CI                 | `CI` ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) is this project's full verification on `main`: every push to `main` runs it, with no path filter, and its jobs run every stage `make ci` runs, as `tools/ci-gate/tests/ci-parity.test.js` holds it to. Production deployment starts only after `CI` has passed on `main`: the `dispatch-deploy` job of `main`'s `CI` run needs `CI` to have succeeded before it dispatches [Deploy](./.github/workflows/deploy.yml), which no push starts and which refuses a revision that has no successful `CI` check |
 | Targeted checks                | The focused checks under [Verification](#verification): `make lint FILES="…"`, `make typecheck`, `make test-app`, `make test-infrastructure PATHS=…`, the shape checks, `make audit`, and `make e2e` or `make performance-budget` after `make app-build` |
 | Where a systemic lesson lands  | `FRAMEWORK.local.md`, inside the section already covering the topic                                                                                                                   |
 | How the red run starts tests   | `.overboards/red-run.json` and `scripts/red-run/`, as [The convergence red run](#the-convergence-red-run) describes |
@@ -313,22 +379,16 @@ The token is operator configuration, not application configuration:
 export it in the environment the agent runs in.
 Nothing in the site or the infrastructure reads it,
 so it never belongs in an `.env` file and is never committed.
+This repository is public and GitHub's push protection is not known to catch
+this token: see [The repository is public](#the-repository-is-public).
 
 It is a Boards API token scoped to this one board,
 issued from **Manage tokens** by somebody with contributor or administrator
-authority on it, using the **Unattended contributor** shortcut, which grants
-exactly these fourteen capabilities:
-`board:read`, `card:read`, `card:create`, `card:update`,
-`comment:create`, `comment:update`, `comment:delete`, `attachment:read`,
-`attachment:create`, `attachment:delete`, `checklist:write`,
-`checklist:delete`, `time-entry:read` and `time-entry:write`.
-The canonical statement of that grant is `reference/target-and-board.md`
-in the Overboards repository, and this list must agree with it.
-
-Grant comparison: not yet recorded against the fourteen capabilities above.
-Compare the issued token's capabilities with that list,
-then replace this paragraph with who confirmed the match and on what date.
-Record a new comparison here whenever the token is reissued.
+authority on it, using the **Unattended contributor** shortcut.
+What that shortcut grants is stated once, in Overboards'
+`reference/target-and-board.md` § Board operations, and is not repeated here.
+`overboards-doctor` reads the issued token's capabilities against that grant
+and checks the board's shape.
 
 A token grants no more than its issuer holds on the board at the moment of the
 request, so removing or demoting that person stops every write with nothing
@@ -367,6 +427,10 @@ infra/       AWS CDK definitions for the staging and production environments
 docker/      nginx configuration
 specs/       Living specifications and style guide
 docs/        Framework capability docs and the project's supporting notes
+tools/       The CI, audit, coverage-files and deploy gates, the inline-script hashing helper and their lint configuration
+scripts/     Gate runners, the file-size and duplication checks, and their shared library
+config/      Recorded coverage thresholds, audit allowlist and security headers
+.overboards/ The delivery pipeline's settings for this project (red-run launchers)
 ```
 
 ## Support and availability
@@ -377,6 +441,39 @@ There are no defined maintenance windows, and availability is not measured.
 Report a problem with this project on the
 [Elemwave Web Marketing board](https://boards.aircury.net/b/elemwave-web-marketing).
 No response time is guaranteed.
+
+## The repository is public
+
+`elemwave/marketing-site` is a public repository.
+Every branch pushed to it, the `ai/*` card branches included, can be read by
+anybody the moment it is pushed, with its whole history,
+and so can every workflow log and every workflow artefact.
+There is no private period in which a mistake can be caught.
+
+GitHub's secret scanning and push protection are switched on for it:
+GitHub scans every push for the credential kinds it knows and refuses a push
+that holds most of them; for the rest it raises an alert only after the push,
+when the credential can already be read. It also raises an alert for a
+credential already in the repository.
+The development standards ask for a secret scan in CI from `S1`; this site takes
+push protection in its place, because for most kinds it refuses the push before
+the credential can be read, which a scan in CI after the push cannot do.
+
+**A refused push is fixed, never bypassed.**
+Take the credential out of the commit and replace the credential with a newly
+issued one. A refused push inside a pipeline run is that run's failure to fix,
+like any other.
+
+**A credential that reaches the repository is disclosed.**
+Revoke it first, whatever is done to the history afterwards:
+rewriting the history does not take back what was already readable.
+
+**The scan is a net, not a licence.**
+GitHub knows only some credential kinds, and does not refuse every one it knows.
+Two this project holds are not covered:
+the board token ([The token](#the-token)), whose format GitHub has not been
+checked to recognise, and the staging basic-auth username and password
+([`infra/README.md`](./infra/README.md)), which follow no known pattern.
 
 ## Contributing
 
@@ -423,5 +520,9 @@ These are deliberate deviations rather than gaps:
 
 Assessed on 2026-09-16 — see
 [docs/development-standards-assessment.md](./docs/development-standards-assessment.md).
+
+Requirements of the standards the site does not follow are recorded,
+with their reasons, in
+[docs/development-standards-deviations.md](./docs/development-standards-deviations.md).
 
 <!-- development-standards:end -->

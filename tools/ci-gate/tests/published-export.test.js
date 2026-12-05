@@ -71,7 +71,8 @@ describe('the published export is the export CI already checked', () => {
     expect(uploadIndex).toBeGreaterThan(budgetIndex);
 
     const block = around(appJob, 'checked-site-export-');
-    expect(block).toMatch(/uses: actions\/upload-artifact@v7/);
+    // By its major tag, or pinned to a commit with that major's release beside it.
+    expect(block).toMatch(/uses: actions\/upload-artifact@(?:v7\b|[0-9a-f]{40} # v7\.\d+\.\d+)/);
     expect(block).toMatch(/name: checked-site-export-\$\{\{\s*github\.sha\s*\}\}/);
     expect(block).toMatch(/path: projects\/marketing\/out/);
     expect(block).toMatch(/if-no-files-found: error/);
@@ -86,22 +87,18 @@ describe('the published export is the export CI already checked', () => {
     expect(block).toMatch(/refs\/heads\/main/);
   });
 
-  it('passes the run id to deploy alongside the target sha', () => {
-    const dispatchJob = ciJobs.get('dispatch-deploy');
-    expect(dispatchJob).toMatch(/-f target_sha="\$GITHUB_SHA"/);
-    expect(dispatchJob).toMatch(/-f source_run_id="\$\{\{\s*github\.run_id\s*\}\}"/);
-  });
-
   it('does not rebuild the site on the deploy runner', () => {
     expect(deployJob).not.toMatch(/run: npm run build/);
     expect(deployJob).not.toMatch(/working-directory: projects\/marketing\s*\n\s*run: npm ci/);
   });
 
   it('downloads the checked export by run id before stamping the revision and deploying', () => {
-    const downloadIndex = deployJob.indexOf('actions/download-artifact@v8');
+    const downloadIndex = deployJob.indexOf('actions/download-artifact@');
     expect(downloadIndex).toBeGreaterThanOrEqual(0);
 
-    const block = around(deployJob, 'actions/download-artifact@v8', 100, 400);
+    const block = around(deployJob, 'actions/download-artifact@', 100, 400);
+    // By its major tag, or pinned to a commit with that major's release beside it.
+    expect(block).toMatch(/actions\/download-artifact@(?:v8\b|[0-9a-f]{40} # v8\.\d+\.\d+)/);
     expect(block).toMatch(/run-id:/);
     expect(block).toMatch(/github-token: \$\{\{\s*github\.token\s*\}\}/);
     expect(block).toMatch(/name: checked-site-export-\$\{\{\s*env\.RELEASE_SHA\s*\}\}/);

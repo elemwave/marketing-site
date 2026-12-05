@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { synthesise } from './synthesise';
+import * as securityHeaders from '../../config/security-headers.json';
+import { staging, synthesise } from './synthesise';
 import { withPublishedHashes } from '../index';
 import { applyHashes, hashesForHtml } from '../../tools/inline-script-hashes';
 
@@ -92,5 +93,28 @@ describe('content security policy', () => {
         expect(applied).toContain("script-src 'self' 'sha256-X'");
         expect(applied).toContain("default-src 'self'");
         expect(applied).toContain("img-src 'self'");
+    });
+});
+
+describe('content security policy length', () => {
+    // Thirty distinct inline scripts: with the declared policy and the transport directives,
+    // the value the deployment would send is longer than CloudFront accepts.
+    const longList = Array.from({ length: 30 }, (_, index) => hashesForHtml(`<script>script${index}()</script>`)[0]);
+    const deployedValue = `${applyHashes(securityHeaders.documentContentSecurityPolicy, longList)}; ${securityHeaders.secureTransportDirectives}`;
+
+    it("refuses to describe the infrastructure when the content policy value is over the hosting provider's quota", () => {
+        expect(deployedValue.length).toBeGreaterThan(1783);
+
+        let refusal: string | undefined;
+        try {
+            synthesise(staging, longList);
+        } catch (error) {
+            refusal = (error as Error).message;
+        }
+
+        expect(refusal).toContain('at most 1783 characters');
+        expect(refusal).toContain(`${deployedValue.length} characters, ${deployedValue.length - 1783} over`);
+        expect(refusal).toContain('30 inline-script hashes');
+        expect(refusal).toContain('raised on request');
     });
 });

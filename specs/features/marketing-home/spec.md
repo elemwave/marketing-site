@@ -260,9 +260,12 @@ visitor chooses the item.
   respectively — as a video file the site itself serves, muted, starting again
   from its beginning each time it ends, with no control bar
 - **AND** Radiated immunity and Conducted susceptibility move fluidly, at 30
-  pictures per second, lasting as long as their simulations, with the
-  pictures between the simulation's own generated; Radiated emissions plays
-  at its own frame rate
+  pictures per second, with the pictures between the simulation's own
+  generated; Radiated immunity lasts as long as its simulation, and Conducted
+  susceptibility plays three times as fast as its simulation, one loop lasting
+  a third of its length (20⅓ seconds), every simulation picture still shown in
+  order, a third of a second apart; Radiated emissions plays at its own frame
+  rate
 - **AND** the video is shown whole, in its own shape, inside the same picture
   area every other item's picture fills, and no layout moves when the visitor
   switches between a video and a picture
@@ -873,9 +876,12 @@ so the visitor books the meeting without leaving the site.
 The site performs no email verification of its own.
 
 #### Scenario: Visitor opens the booking dialog
-- **WHEN** the visitor opens the booking dialog
+- **WHEN** the visitor opens the booking dialog from any booking call to
+  action
 - **THEN** the Calendly scheduler opens over the page
-  showing the Elemwave scheduling page
+  showing Jose Diaz's 30-minute meeting page at
+  `https://calendly.com/jose-aircury/30min`, requested over `https`
+- **AND** every booking call to action opens that same page
 
 #### Scenario: Visitor reopens the booking dialog
 - **WHEN** the visitor closes the dialog and opens it again
@@ -1078,6 +1084,40 @@ keeps the site header and footer and leads the visitor back to the home page.
 - **AND** the site header and the site footer are both present
 - **AND** a link returns the visitor to the home page
 - **AND** the browser tab names the page once, followed by the brand once
+
+### Requirement: A page that cannot be drawn shows the site's own failure screen
+
+When a part of the site fails while it is drawn in the browser, the visitor MUST
+see the site's own failure screen, in the not-found page's look, instead of the
+framework's default message. The screen MUST state that something went wrong as
+its primary heading, explain in one sentence that reloading usually helps, offer
+a control that reloads the page as a full page load, and lead back to the home
+page. It MUST NOT show anything of the failure (its message, its stack, the
+component involved, or markup it carries), MUST NOT publish the organisation
+record and MUST NOT declare a canonical address. The wording is a placeholder
+until Elemwave approves it.
+
+#### Scenario: A page's own content fails
+- **WHEN** a component of the page's own content fails while it is drawn
+- **THEN** the failure screen takes the page's place, between the site header
+  and the site footer, which stay and keep working
+- **AND** it states that something went wrong as its primary heading
+- **AND** one sentence says that reloading the page usually helps
+- **AND** a control reloads the page as a full page load
+- **AND** a link returns the visitor to the home page
+- **AND** nothing of the failure is shown
+- **AND** the browser tab keeps the failed page's own title
+
+#### Scenario: The site-wide frame fails
+- **WHEN** the part of the site that draws every page's frame fails, the
+  booking dialog's provider included
+- **THEN** a last-resort failure screen replaces the whole document, with no
+  site header and no site footer
+- **AND** it shows the same heading, sentence, reload control and link home
+- **AND** following the link home is a full page load
+- **AND** it is set in the visitor's own sans-serif typeface
+- **AND** the browser tab reads "Something went wrong | Elemwave"
+- **AND** nothing of the failure is shown
 
 ### Requirement: An image that fails to load still conveys its meaning
 

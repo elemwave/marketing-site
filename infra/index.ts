@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { Construct } from 'constructs';
 import * as securityHeaders from '../config/security-headers.json';
 import { sniffingAndTransportFromDeclaration } from './declared-security-headers';
-import { applyHashes, collectHashes } from '../tools/inline-script-hashes';
+import { collectHashes, contentPolicyLengthFailure, deployedContentSecurityPolicy } from '../tools/inline-script-hashes';
 import { App, CfnOutput, Duration, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
 import { Certificate, CertificateValidation, ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
@@ -195,6 +195,17 @@ export class SiteStack extends Stack {
 
         const { environment } = props;
 
+        // The value is checked here, where the published pages' hashes have been merged in,
+        // so a policy too long for CloudFront fails before anything is deployed.
+        const contentSecurityPolicy = deployedContentSecurityPolicy(securityHeaders, [...props.inlineScriptHashes]);
+        const lengthFailure = contentPolicyLengthFailure(
+            { deployedValue: contentSecurityPolicy },
+            props.inlineScriptHashes.length,
+        );
+        if (lengthFailure !== undefined) {
+            throw new Error(`${lengthFailure}\nNothing was deployed.`);
+        }
+
         const siteBucket = new Bucket(this, 'SiteBucket', {
             bucketName: props.siteBucketName,
             blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
@@ -225,7 +236,7 @@ export class SiteStack extends Stack {
                 : undefined,
             securityHeadersBehavior: {
                 contentSecurityPolicy: {
-                    contentSecurityPolicy: `${applyHashes(securityHeaders.documentContentSecurityPolicy, [...props.inlineScriptHashes])}; ${securityHeaders.secureTransportDirectives}`,
+                    contentSecurityPolicy,
                     override: true,
                 },
                 contentTypeOptions: { override: true },

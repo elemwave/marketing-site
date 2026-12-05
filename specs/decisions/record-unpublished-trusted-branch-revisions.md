@@ -26,7 +26,7 @@ environment selection is skipped, via a shared `&publish_only` anchor
 (`${{ inputs.mode == 'publish' }}`) applied to each of them. That covers
 every step that touches AWS, CDK, S3 or CloudFront, and also the
 publication gate and the checked-export download
-([Publish the export CI already checked, not a second build](specs/decisions/publish-the-checked-export.md)): both refuse a revision
+([Publish the export CI already checked, not a second build](/specs/decisions/publish-the-checked-export.md)): both refuse a revision
 whose checks did not pass, which is exactly the revision a record run
 reports, and a record run publishes nothing for the gate to protect.
 

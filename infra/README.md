@@ -74,10 +74,13 @@ Run these once per environment, with credentials for the Elemwave AWS account.
 Prefix every `cdk` command with the environment, for example
 `ENVIRONMENT=production npx cdk deploy …`.
 
-1. **Bootstrap both regions.** The workflow does this on every run, so the only
-   reason to run it by hand is to deploy a certificate before the first
-   workflow run. Certificates live in `us-east-1`, everything else in
-   `eu-west-1`.
+1. **Bootstrap both regions.** This is an operator's step: the workflow never
+   bootstraps, and the deployment role's policy below does not allow it. Run it
+   once before the first deployment, and again only when a deployment fails
+   because a CDK upgrade needs a newer bootstrap version; CDK's error says so
+   and names `cdk bootstrap`. Upgrading the CDK CLI does not refresh the
+   bootstrap stacks by itself, and that is expected. Certificates live in
+   `us-east-1`, everything else in `eu-west-1`.
 
    ```sh
    cdk bootstrap aws://663038650422/eu-west-1 aws://663038650422/us-east-1
@@ -126,12 +129,10 @@ Prefix every `cdk` command with the environment, for example
    invalidation statement cannot name a resource. Reading a bucket is also what
    lets a deployment find the page documents already published.
 
-   The workflow also runs `cdk bootstrap` for both regions, which needs
-   permission to create the `CDKToolkit` stack and its roles — including in
-   `us-east-1`. Nothing else in the pipeline touches that region: the
-   certificate stacks are deployed by an operator, and the cross-region
-   reference is read by a resource inside the `eu-west-1` stack, under its own
-   role.
+   The workflow works in `eu-west-1` alone, so the role needs nothing in
+   `us-east-1`: the certificate stacks are deployed by an operator, and the
+   cross-region reference is read by a resource inside the `eu-west-1` stack,
+   under its own role.
 
    ```json
    {
@@ -307,8 +308,10 @@ Prefix every `cdk` command with the environment, for example
 
 After that, every push to `staging` or `main` publishes the matching
 environment once CI has passed: the final CI job dispatches the deploy workflow
-against the pushed branch with the commit it verified. **Actions → Deploy → Run
-workflow** republishes on demand from either branch, but only a named revision
+against the pushed branch with the commit it verified, on `staging` always and
+on `main` only while that commit is still the newest commit of `main`, so a
+re-run of an older CI run that holds this check never moves production back. **Actions → Deploy → Run
+workflow** still republishes on demand from either branch, but only a named revision
 that is on that branch and whose required `CI` check passed. Any other named
 revision fails before the site is built. A deploy dispatched from any other
 branch stops before it builds anything, and would fail to assume the role

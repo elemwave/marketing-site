@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 function withinOnePixel(actual: number, expected: number) {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
@@ -12,7 +12,7 @@ function withinOnePixel(actual: number, expected: number) {
  * and the footer's top edge, which the flush-footer assertions alone cannot
  * see.
  */
-function contentGapAboveFooter(page: import("@playwright/test").Page) {
+function contentGapAboveFooter(page: Page) {
   return page.evaluate(() => {
     const beforeFooter = document.querySelector("#main-content");
     const footer = document.querySelector("footer");
@@ -81,9 +81,7 @@ test.describe("the page shell on a page shorter than the viewport", () => {
  * cannot see and a raw edge-to-edge comparison would misread as a
  * mismatch whenever the top and bottom padding already differ.
  */
-function contentMarginsWithinGrownLastChild(
-  page: import("@playwright/test").Page,
-) {
+function contentMarginsWithinGrownLastChild(page: Page) {
   return page.evaluate(() => {
     const beforeFooter = document.querySelector("#main-content");
     const lastChild = beforeFooter?.lastElementChild;

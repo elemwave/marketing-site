@@ -49,8 +49,7 @@
 # Runs on the host. Counting lines needs no tooling, so a container would be
 # pure latency, so it is a gate stage that starts nothing.
 #
-# Two inputs it deliberately does not handle, in the manner
-# scripts/lib/formatting.sh documents its own: a path containing a space, and a
+# Two inputs it deliberately does not handle: a path containing a space, and a
 # path containing a newline. The list is whitespace-separated, so either would
 # be read as a malformed line rather than silently mis-parsed — the gate
 # refuses instead of lying. No such path exists here, and the machinery to
@@ -72,9 +71,9 @@
 #
 # `--apply-drift` is for the local gate, and exists so a mechanical correction
 # never costs a second full run. It drops the entries that no longer belong and
-# returns 0, exactly as the formatting stage applies formatting rather than
-# reporting it. What it will not do is decide anything: a file over the ceiling
-# with no entry needs splitting, and a run holding one records nothing at all.
+# returns 0, applying the mechanical fix rather than reporting it. What it will
+# not do is decide anything: a file over the ceiling with no entry needs
+# splitting, and a run holding one records nothing at all.
 # The published workflow never passes it, so an uncommitted recording is still
 # caught there.
 set -Eeuo pipefail
@@ -149,8 +148,8 @@ readonly MEASURED_DIRS=(projects/marketing/app projects/marketing/components pro
 # about those.
 #
 # `wc` is handed the whole list at once rather than run per file. One spawn per
-# file cost nine seconds over 1,202 files, which is a ridiculous price for a
-# gate whose entire justification is that counting lines needs no tooling.
+# file grows with the tree, which is a ridiculous price for a gate whose entire
+# justification is that counting lines needs no tooling.
 #
 # `wc`'s trailing "total" line is dropped with `sed` rather than `grep -v`, and
 # that is not a matter of taste. `grep` exits 1 when it emits nothing, and under
@@ -188,8 +187,8 @@ declare -A DELTA=()
 COMPARISON_NOTE=""
 
 # One `git diff --numstat` rather than a `git show` per file. The per-file form
-# costs two process spawns each, and this script already learned that lesson
-# where it measures: one spawn per file cost nine seconds over 1,202 files.
+# costs two process spawns each, and this script already avoids that where it
+# measures: one `wc` over the whole list rather than one spawn per file.
 #
 # Absence of a comparison is a supported state, not an error. Fixture trees hold
 # no repository, a shallow checkout may hold no merge base, and a gate that

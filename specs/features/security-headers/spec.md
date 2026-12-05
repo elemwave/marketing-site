@@ -34,6 +34,42 @@ and MUST NOT admit inline or evaluated script in general.
 - **THEN** it names a content hash for the inline scripts the pages carry
 - **AND** it permits neither inline script in general nor evaluated script
 
+#### Scenario: The number of inline scripts does not depend on the runtime that built the pages
+- **WHEN** the site is built
+- **THEN** each run of adjacent inline scripts that carry the page data is joined into one script
+- **AND** the content policy names the same number of hashes whichever Node version built the pages,
+  so it stays within the length the browser-test server accepts
+  (2,048 characters, the limit its configuration schema sets on a header value)
+  and the length the deployed response headers accept
+  (1,783 characters, the hosting provider's default quota, which can be raised on request)
+
+### Requirement: The content policy's length is checked where it is built
+
+The content policy MUST be measured against the length each consumer accepts where its value is built,
+and a value longer than a consumer accepts MUST be refused there,
+with a message naming the limit, the value's length, how far over it is
+and how many inline-script hashes the value carries.
+
+#### Scenario: The policy is too long for the browser-test server
+- **WHEN** the browser-test server's headers are produced from the built pages
+- **AND** the content policy is longer than 2,048 characters,
+  or the value the deployment would send for those pages alone is longer than 1,783 characters
+- **THEN** no header file carrying that policy is written and the browser-test server does not start
+- **AND** one message names every limit exceeded, with the value's length, the overshoot and the number of hashes
+
+#### Scenario: The deployed value is too long for the hosting provider
+- **WHEN** a deployment describes the infrastructure
+- **AND** the content policy value it would send, admitting the scripts of the pages being published
+  and of those still published, is longer than 1,783 characters
+- **THEN** describing the infrastructure fails before anything in the deployed environment changes
+- **AND** the message names the quota, the value's length, the overshoot, the number of hashes
+  and that the quota can be raised on request
+
+#### Scenario: A value exactly at a limit is accepted
+- **WHEN** a value is exactly 2,048 characters for the browser-test server,
+  or exactly 1,783 characters for the deployed response headers
+- **THEN** it is accepted
+
 ### Requirement: Published pages keep running their scripts while a publication replaces them
 
 While a publication replaces the deployed pages,

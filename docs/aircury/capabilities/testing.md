@@ -31,6 +31,15 @@ Do not batch all tests first. Do not batch all implementation first.
 - Write end-to-end tests only for critical user journeys, production wiring, and regressions that cannot be trusted at lower levels alone.
 - Prefer a balanced test pyramid over a top-heavy suite of slow UI tests.
 
+### Test Level and Overlap
+
+These two rules are mandatory, both for new tests and for the tests a change touches:
+
+- **Test each behaviour at the lowest level that can prove it.** A unit test comes before an integration test, and an integration test before an end-to-end or browser test. A test at integration or browser level must be one no lower level can replace. A browser test proves only what needs a browser or the whole stack: that the pieces are wired together on a real page (one path per journey), layout, focus and keyboard, real navigation, storage across reloads, real media and devices. The variations of a rule (each validation message, each permission case, each edge case) are tested at the lower level; the higher test checks the wiring once.
+- **No two tests prove the same behaviour.** When a change adds a test that proves what an existing test proves at a higher level, the same change trims the higher test to what only it proves, or deletes it. A deleted or trimmed test names the test that keeps its behaviour, and no behaviour loses its last test. A regression test for a confirmed bug is kept, at the lowest level that reproduces the bug.
+
+A change applies the second rule to the tests its own work makes redundant; cleaning up an area the change otherwise leaves alone is separate work.
+
 Ratio guide for a healthy suite:
 
 - Unit: roughly 70%
@@ -80,7 +89,8 @@ Language and framework-specific tools may vary by repository, but these expectat
 
 ## Agent Operating Rules
 
-- Testing strategy is enabled. Choose the smallest test layer that can prove the behaviour with confidence.
+- Testing strategy is enabled. You MUST test each behaviour at the lowest level that can prove it: unit before integration, integration before end-to-end or browser. A browser test proves only wiring (one path per journey) and what needs a real browser; the variations of a rule belong to the lower level.
+- No two tests may prove the same behaviour. When a change adds a test that proves what an existing test proves at a higher level, trim the higher test to what only it proves, or delete it, naming the test that keeps the behaviour.
 - Write the failing test first when automated coverage is feasible.
 - Prefer a test pyramid with many unit tests, fewer integration tests, and only a small number of critical E2E tests.
 - Frontend code should default to Vitest for unit or component tests, Testing Library for user-facing UI behaviour, and Playwright for critical end-to-end journeys unless the repo already enforces another stack.

@@ -22,6 +22,11 @@ inputs:
       self-hosted fleet; empty (the variable is not set) or anything else fails
       the job.
 
+      Do not choose `self-hosted` while the repository is public: a pull
+      request, a fork's included, runs its own copy of the workflow and can
+      reach any self-hosted runner the repository can. The README's
+      Verification section, under Where CI runs, gives the full reason.
+
       Passed in rather than read from `vars` here: the `vars` context is not
       documented as available inside a composite action, and `secrets`
       explicitly is not, so relying on it would be relying on undefined

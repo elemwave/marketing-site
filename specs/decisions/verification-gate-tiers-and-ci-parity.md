@@ -77,13 +77,17 @@ and is matched by CI.
   `deploy.yml` keeps its own Node set-up, but only for infrastructure
   synthesis: it does not rebuild the site, publishing instead the export
   the CI `app` job already checked, as
-  [Publish the export CI already checked, not a second build](specs/decisions/publish-the-checked-export.md) records.
+  [Publish the export CI already checked, not a second build](/specs/decisions/publish-the-checked-export.md) records.
 - **Images come from `public.ecr.aws/docker/library`**,
   pinned to a major version, with Node on the major CI runs.
   Playwright publishes no official image,
   so its own image stays, pinned to the `@playwright/test` version,
   because the browsers need its system libraries.
   `tools/ci-gate/tests/image-provenance.test.js` enforces both.
+- **The duplication detector is held at its exact version.**
+  `jscpd` is a development dependency of `projects/marketing`, declared at
+  one exact version and locked in that workspace's lock file, and it moves
+  only together with `make shape-duplication-update` in the same change.
 - **A refused pull is retried, not read as a verdict.**
   `public.ecr.aws` rate-limits anonymous pulls by source IP,
   and each job starts its pull within the same second of the others,
@@ -115,6 +119,19 @@ and is matched by CI.
   and `make urls` prints the address that follows from it,
   so two stacks on one machine need not contend for a port.
   The gate itself publishes no port.
+- **A browser test that passes only on its retry fails the run.**
+  `make e2e` sets `CI`, under which `projects/marketing/playwright.config.ts`
+  retries a failed test once, and `failOnFlakyTests: true` fails the run
+  when a test needed that retry; the report marks the test flaky.
+  The development standards turn automatic retries off,
+  because a retry turns a test that fails at random into one nobody looks at;
+  the single retry is kept because it is what tells a test that fails
+  always from one that fails sometimes, which `retries: 0` would lose.
+  A run without `CI` retries nothing, so nothing changes there.
+  A test found flaky is filed as a defect, never skipped, loosened
+  or given a longer limit to make the run pass.
+  `tools/ci-gate/tests/browser-retries.test.js` holds the setting,
+  the single retry and `make e2e`'s `CI`.
 - **Trade-offs accepted.**
   CI jobs build the app image and pull tool images
   instead of using the npm cache, which costs time on every run.
@@ -132,3 +149,4 @@ and is matched by CI.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
 - CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure.
 - Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins.
+- A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.

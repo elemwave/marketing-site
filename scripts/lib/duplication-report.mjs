@@ -7,12 +7,11 @@
  * is why the tests drive it directly.
  *
  * Four areas, because duplication means different things in different places.
- * Test code is the largest share in this repository — around 17% of
- * `backend/tests` — and much of it is deliberate: fixtures repeated for
- * readability, arrangements kept independent on purpose. Holding tests to the
- * source figure would push contributors toward shared fixtures that make tests
- * harder to read, so tests get their own budgets and are judged against
- * themselves.
+ * Test code — `infra/test`, and the marketing app's `*.test.*` and `*.spec.*`
+ * files — repeats itself on purpose: fixtures repeated for readability,
+ * arrangements kept independent on purpose. Holding tests to the source figure
+ * would push contributors toward shared fixtures that make tests harder to
+ * read, so tests get their own budgets and are judged against themselves.
  *
  * Budgets are proportions, not counts. A count fails the gate for adding code,
  * which is the wrong incentive and would fire on every new test file; a
@@ -21,25 +20,24 @@
  * Two properties of jscpd that this file exists to survive:
  *
  *   1. **Paths must be absolute.** jscpd 5 strips the common prefix of its
- *      inputs unless `--absolute` is passed. When that happened during
- *      development, every path lost its `backend/src` or `frontend/src` stem,
- *      every clone fell through to whichever branch the classifier reached
- *      last, and the tool cheerfully reported 20,588 duplicated lines in
- *      `frontend/src` and none at all in either backend area. A wrong number
- *      is worse than no number, so a relative path is a hard error here.
+ *      inputs unless `--absolute` is passed. Without it, every path loses the
+ *      `infra/` or `projects/marketing/` stem that names its area, and a clone
+ *      cannot be charged to an area. A wrong number is worse than no number,
+ *      so a relative path is a hard error here, and so is a file that belongs
+ *      to no area.
  *   2. **The report carries no per-file line counts** — `statistics.formats`
  *      has an empty `sources` map — so the denominator is counted here, over
- *      the same file selection `measurements.md` recorded. It will not equal
+ *      the roots and extensions `AREAS` gives each area. It will not equal
  *      jscpd's own headline percentage, which counts a different set (it
  *      includes CSS, and skips formats it cannot tokenise). Consistency
  *      between runs is what the gate needs; agreement with jscpd's summary
  *      line is not.
  *
- * Comparison is at two decimal places, matching how the measurements are stored.
- * That leaves an implicit tolerance below 0.005 of a percentage point — four
- * or five duplicated lines in `backend/src` — which is deliberate: a gate that
- * fires on a single eight-line clone in 90,000 lines would be re-recorded into
- * uselessness within a month. A real copy-paste moves the second decimal.
+ * Comparison is at two decimal places, matching how the budgets are stored.
+ * That leaves an implicit tolerance below 0.005 of a percentage point, which is
+ * deliberate: a gate that fired on a single small clone in a large area would
+ * be re-recorded into uselessness within a month. A real copy-paste moves the
+ * second decimal.
  *
  * Usage:
  *   node duplication-report.mjs --root DIR --report FILE --budgets FILE \
@@ -145,7 +143,7 @@ function readJson(file, what) {
   return null;
 }
 
-/** Lines in every file of an area, counted the way `measurements.md` counted. */
+/** Lines in every file of an area, over the roots and extensions `AREAS` gives it. */
 function countAreaLines(root, area) {
   let total = 0;
 

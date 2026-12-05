@@ -25,7 +25,6 @@ const PUBLISH_ONLY_STEPS = [
   'Install infrastructure dependencies',
   'Assume the deployment role',
   'Download the page documents currently published',
-  'Bootstrap the CDK environments',
   'Deploy the site infrastructure',
   'Read the stack outputs',
   'Upload fingerprinted assets',

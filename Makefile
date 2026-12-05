@@ -3,9 +3,10 @@ s = app
 # Containers that mount the working tree run as the invoking user, so the gate
 # leaves no root-owned files behind. A caller that already exports these
 # (a rootless Docker host mapping 0:0 to the shared workspace owner) is
-# respected instead of being overridden.
-export HOST_UID ?= $(shell id -u)
-export HOST_GID ?= $(shell id -g)
+# respected instead of being overridden. Under `sudo`, `id` answers root's, so
+# the user and group `sudo` names as its invoker come first, each on its own.
+export HOST_UID ?= $(or $(SUDO_UID),$(shell id -u))
+export HOST_GID ?= $(or $(SUDO_GID),$(shell id -g))
 
 # The host port nginx publishes. Choose another when port 80 is already taken,
 # for example by a second checkout's stack: `make up APP_HTTP_PORT=8081`.
@@ -15,10 +16,34 @@ export APP_HTTP_PORT ?= 80
 # rather than to the image. Official images come from the approved registry;
 # Playwright publishes no official image, so its own is pinned to the
 # @playwright/test version instead.
-NODE_IMAGE = public.ecr.aws/docker/library/node:24-alpine
+NODE_IMAGE = public.ecr.aws/docker/library/node:26-alpine
 PLAYWRIGHT_IMAGE = mcr.microsoft.com/playwright:v1.65.2-noble
 repo-run = docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp \
 	-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc
+
+# The shared package cache root an Overboards worker names
+# (OVERBOARDS_PACKAGE_CACHE_DIR), where npm keeps the installs' downloads, in
+# the project's own directory, so a warm master carries them to the next run.
+# Decided once per make command, here, by scripts/package-cache-dir.sh, so an
+# installing command says once that a root cannot be used. A root that cannot
+# be used is emptied for the commands a recipe starts, so a gate's stages do
+# not say it again. The root is taken as typed and reaches the script through
+# the environment. With no root named, nothing here runs and every install
+# keeps its throwaway cache.
+ifneq ($(value OVERBOARDS_PACKAGE_CACHE_DIR),)
+override OVERBOARDS_PACKAGE_CACHE_DIR := $(value OVERBOARDS_PACKAGE_CACHE_DIR)
+export OVERBOARDS_PACKAGE_CACHE_DIR
+PACKAGE_CACHE_NPM_DIR := $(shell sh scripts/package-cache-dir.sh)
+ifeq ($(PACKAGE_CACHE_NPM_DIR),)
+override OVERBOARDS_PACKAGE_CACHE_DIR :=
+endif
+else
+PACKAGE_CACHE_NPM_DIR :=
+endif
+export PACKAGE_CACHE_NPM_DIR
+# The `run` options of a container that installs: the decided directory as
+# npm's cache, read from the environment rather than pasted into shell text.
+npm-cache-run = $(if $(PACKAGE_CACHE_NPM_DIR),-v "$$PACKAGE_CACHE_NPM_DIR:/package-cache" -e npm_config_cache=/package-cache)
 
 .PHONY: help
 help: ## Display this help message
@@ -52,7 +77,7 @@ node-modules-ownership: ## Give the node_modules volume back to the invoking use
 
 .PHONY: deps
 deps: node-modules-ownership ## Install the app's dependencies in the container unless they already match package-lock.json (idempotent)
-	@docker compose run --rm -T ${s} sh -s < scripts/ensure-app-dependencies.sh
+	@docker compose run --rm -T $(npm-cache-run) ${s} sh -s < scripts/ensure-app-dependencies.sh
 
 .PHONY: deps-workspace
 # Compose mounts the app's node_modules volume inside the bind-mounted app
@@ -70,7 +95,9 @@ deps-workspace: ## Install the app and infrastructure dependencies the repositor
 			mkdir -p "$$workspace/node_modules"; \
 			chown -R $(HOST_UID):$(HOST_GID) "$$workspace/node_modules"; \
 		done'
-	@$(repo-run) 'for workspace in projects/marketing infra; do (cd $$workspace && sh /repo/scripts/ensure-app-dependencies.sh) || exit 1; done'
+	@docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp $(npm-cache-run) \
+		-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc \
+		'for workspace in projects/marketing infra; do (cd $$workspace && sh /repo/scripts/ensure-app-dependencies.sh) || exit 1; done'
 
 .PHONY: lint
 lint: ## Lint the app (add FILES="a.tsx b.tsx" to narrow) and tools/ (no narrowed form)
@@ -185,7 +212,7 @@ bash: ## Connect to the app container
 
 .PHONY: install
 install: node-modules-ownership ## Install project dependencies
-	docker compose run --rm ${s} npm ci
+	docker compose run --rm $(npm-cache-run) ${s} npm ci --prefer-offline
 
 .PHONY: performance-budget
 performance-budget: ## Check the static export against the performance budget (build first)

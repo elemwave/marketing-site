@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { Montserrat, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { BookingModalProvider } from "@/components/booking/BookingModalProvider";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { SITE_URL } from "@/lib/site-content";
 import "./globals.css";
 
-const montserrat = Montserrat({
+// The typefaces are kept in the repository (`./fonts`, each beside its licence)
+// so that every build ships the same files and none fetches them.
+const montserrat = localFont({
+  src: "./fonts/montserrat-latin-wght-normal.woff2",
+  weight: "400 700",
   variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
-const inter = Inter({
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  weight: "300 600",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
 });
 
 export const metadata: Metadata = {

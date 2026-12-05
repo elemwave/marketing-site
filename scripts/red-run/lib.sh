@@ -76,19 +76,43 @@ red_run_locked() {
     exec 9>&-
 }
 
+# Sets RED_RUN_NPM_CACHE to the `run` options that make the shared package
+# cache an Overboards worker names (OVERBOARDS_PACKAGE_CACHE_DIR) npm's cache,
+# or to nothing. A launch runs outside any make command, so it decides as the
+# Makefile does, with the project's script from its own tree, then checks that
+# the fill's own identity can write the directory: a launch may not be given
+# HOST_UID, and on a rootless engine `id -u` maps to a user that cannot write
+# a directory the workspace owner made. A cache that cannot be used is said
+# once and skipped; a tree cut before the script existed fills as before.
+red_run_npm_cache() {
+    local dir
+    RED_RUN_NPM_CACHE=()
+    [ -f "$RED_RUN_TREE/scripts/package-cache-dir.sh" ] || return 0
+    dir="$(sh "$RED_RUN_TREE/scripts/package-cache-dir.sh")"
+    [ -n "$dir" ] || return 0
+    if ! docker run --rm -u "$RED_RUN_UID:$RED_RUN_GID" -v "$dir:/package-cache" "$RED_RUN_IMAGE" \
+        test -w /package-cache >/dev/null 2>&1; then
+        printf 'red-run: %s cannot be written as %s: the shared package cache is not used.\n' "$dir" "$RED_RUN_UID:$RED_RUN_GID" >&2
+        return 0
+    fi
+    RED_RUN_NPM_CACHE=(-v "$dir:/package-cache" -e npm_config_cache=/package-cache)
+}
+
 # Fills a node_modules volume from the package's own lock file: created
 # empty, which Docker makes owned by root, handed to the run's identity, then
-# installed with `npm ci`. A second, empty volume marks it as complete, so a
-# launcher killed part-way never mistakes a half-filled one for done.
+# installed with `npm ci`, preferring the shared package cache where one can
+# be used. A second, empty volume marks it as complete, so a launcher killed
+# part-way never mistakes a half-filled one for done.
 red_run_fill_modules() {
     local volume="$1" package="$2"
     docker volume inspect "$volume-filled" >/dev/null 2>&1 && return 0
     docker volume rm -f "$volume" >/dev/null
     docker run --rm -u 0:0 -v "$volume:/modules" "$RED_RUN_IMAGE" \
         chown "$RED_RUN_UID:$RED_RUN_GID" /modules >&2
-    docker run --rm -u "$RED_RUN_UID:$RED_RUN_GID" -e HOME=/tmp \
+    red_run_npm_cache
+    docker run --rm -u "$RED_RUN_UID:$RED_RUN_GID" -e HOME=/tmp ${RED_RUN_NPM_CACHE[@]+"${RED_RUN_NPM_CACHE[@]}"} \
         -v "$RED_RUN_TREE:$RED_RUN_TREE" -v "$volume:$package/node_modules" -w "$package" \
-        "$RED_RUN_IMAGE" npm ci --no-audit --no-fund >&2
+        "$RED_RUN_IMAGE" npm ci --prefer-offline --no-audit --no-fund >&2
     docker volume create "$volume-filled" >/dev/null
 }
 

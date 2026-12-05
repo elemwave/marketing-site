@@ -1,5 +1,13 @@
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { executableLines, readRepoFile } from '../../ci-gate/tests/sh.js';
+import { ROOT, executableLines, readRepoFile, sh } from '../../ci-gate/tests/sh.js';
+
+// tools/ has no node_modules of its own, so the YAML parser comes from the
+// marketing workspace, which declares it as a development dependency.
+const { parse } = createRequire(path.join(ROOT, 'projects/marketing/package.json'))('yaml');
 
 function workflowJobs(lines) {
   const jobs = [];
@@ -115,7 +123,9 @@ describe('the Deploy workflow gate', () => {
     it("installs only Playwright, at the site lockfile's version, beside the live check", () => {
       expect(browserStep).toMatch(/package-lock\.json/);
       expect(browserStep).toMatch(/node_modules\/playwright/);
-      expect(browserStep).toMatch(/npm install --no-save --no-package-lock[^\n]* --prefix scripts "playwright@\$version"/);
+      expect(browserStep).toMatch(
+        /npm install --no-save --no-package-lock[^\n]* --ignore-scripts[^\n]* --prefix scripts "playwright@\$version"/,
+      );
     });
 
     it('installs the browser through that Playwright, not through npx', () => {
@@ -136,8 +146,155 @@ describe('the CI dispatch of Deploy', () => {
     expect(dispatch.text).toMatch(
       /if: github\.event_name == 'push' && \(github\.ref == 'refs\/heads\/staging' \|\| github\.ref == 'refs\/heads\/main'\)/,
     );
-    expect(dispatch.text).toMatch(/gh workflow run deploy\.yml/);
-    expect(dispatch.text).toMatch(/--ref "\$GITHUB_REF_NAME"/);
-    expect(dispatch.text).toMatch(/-f target_sha="\$GITHUB_SHA"/);
+  });
+
+  const RUN_ID = '4242';
+  const VERIFIED = 'a'.repeat(40);
+  const NEWER = 'b'.repeat(40);
+  const REPO = 'elemwave/marketing-site';
+  const dispatchStep = (parse(readRepoFile('.github/workflows/ci.yml')).jobs?.['dispatch-deploy']?.steps ?? []).find(
+    (step) => step.name === 'Dispatch the Deploy workflow',
+  );
+  const dispatchScript = (dispatchStep?.run ?? '').replaceAll('${{ github.run_id }}', RUN_ID);
+
+  // Runs the step's own script with a stand-in `gh` that logs every call and
+  // answers `gh api` with `tip`, or fails it with `apiExit`.
+  function runDispatch({ branch = 'main', tip = VERIFIED, apiExit = 0 } = {}) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-deploy-'));
+    const bin = path.join(dir, 'bin');
+    mkdirSync(bin);
+    const ghLog = path.join(dir, 'gh.log');
+    const summary = path.join(dir, 'summary.md');
+    const answer = apiExit === 0 ? `printf '%s' ${JSON.stringify(tip)}` : `echo 'HTTP 502: Bad Gateway' >&2; exit ${apiExit}`;
+    writeFileSync(
+      path.join(bin, 'gh'),
+      `#!/bin/sh
+{
+  printf 'ARGS'
+  for arg in "$@"; do
+    printf '|%s' "$arg"
+  done
+  printf '\\n'
+} >> ${JSON.stringify(ghLog)}
+case "$1" in
+  api) ${answer} ;;
+  *) exit 0 ;;
+esac
+`,
+      { mode: 0o755 },
+    );
+    const result = sh(dispatchScript, {
+      env: {
+        PATH: `${bin}:${process.env.PATH}`,
+        GITHUB_REF_NAME: branch,
+        GITHUB_SHA: VERIFIED,
+        GITHUB_REPOSITORY: REPO,
+        GITHUB_STEP_SUMMARY: summary,
+        GH_TOKEN: 'stand-in',
+      },
+    });
+    const calls = existsSync(ghLog) ? readFileSync(ghLog, 'utf8').trim().split('\n') : [];
+    return {
+      ...result,
+      output: `${result.stdout}${result.stderr}`,
+      calls,
+      dispatches: calls.filter((call) => call.startsWith('ARGS|workflow|run|')),
+      reads: calls.filter((call) => call.startsWith('ARGS|api|')),
+      summary: existsSync(summary) ? readFileSync(summary, 'utf8') : '',
+    };
+  }
+
+  it('reads the dispatch step it runs', () => {
+    expect(dispatchScript).toMatch(/gh workflow run deploy\.yml/);
+  });
+
+  it('withholds the dispatch on main when the verified revision is not the newest revision of main', () => {
+    const run = runDispatch({ tip: NEWER });
+    expect(run.status).toBe(0);
+    expect(run.dispatches).toEqual([]);
+  });
+
+  it('names both revisions and the hand-started Deploy in the notice and the step summary when it withholds', () => {
+    const run = runDispatch({ tip: NEWER });
+    const notice = run.stdout.split('\n').find((line) => line.startsWith('::notice::'));
+    expect(notice).toBeDefined();
+    for (const text of [notice, run.summary]) {
+      expect(text).toContain(VERIFIED);
+      expect(text).toContain(NEWER);
+      expect(text).toMatch(/runs the Deploy workflow by hand/);
+    }
+  });
+
+  it('dispatches on main when the verified revision is the newest revision of main', () => {
+    const run = runDispatch({ tip: VERIFIED });
+    expect(run.status).toBe(0);
+    expect(run.dispatches).toEqual([
+      `ARGS|workflow|run|deploy.yml|--repo|${REPO}|--ref|main|-f|target_sha=${VERIFIED}|-f|source_run_id=${RUN_ID}`,
+    ]);
+    expect(run.summary).toContain(`Dispatched Deploy from main for ${VERIFIED}`);
+  });
+
+  it('dispatches on staging without reading the newest revision, even when that read would fail', () => {
+    const run = runDispatch({ branch: 'staging', apiExit: 1 });
+    expect(run.status).toBe(0);
+    expect(run.reads).toEqual([]);
+    expect(run.dispatches).toEqual([
+      `ARGS|workflow|run|deploy.yml|--repo|${REPO}|--ref|staging|-f|target_sha=${VERIFIED}|-f|source_run_id=${RUN_ID}`,
+    ]);
+  });
+
+  it('decides afresh on each run against the newest revision it reads then', () => {
+    const first = runDispatch({ tip: NEWER });
+    const second = runDispatch({ tip: VERIFIED });
+    expect(first.dispatches).toEqual([]);
+    expect(second.dispatches).toHaveLength(1);
+    expect(second.reads).toEqual([`ARGS|api|repos/${REPO}/commits/main|--jq|.sha`]);
+  });
+
+  it('fails on main, naming the read, when the newest revision cannot be read', () => {
+    const run = runDispatch({ apiExit: 1 });
+    expect(run.status).not.toBe(0);
+    expect(run.dispatches).toEqual([]);
+    expect(run.stdout).toMatch(/^::error::.*newest revision of main could not be read.*HTTP 502: Bad Gateway/m);
+  });
+
+  it('fails on main when the newest revision read is empty', () => {
+    const run = runDispatch({ tip: '' });
+    expect(run.status).not.toBe(0);
+    expect(run.dispatches).toEqual([]);
+    expect(run.stdout).toMatch(/^::error::.*named no newest revision of main/m);
+  });
+
+  it('fails on main, saying no newest revision was named, when the read answers null', () => {
+    const run = runDispatch({ tip: 'null' });
+    expect(run.status).not.toBe(0);
+    expect(run.dispatches).toEqual([]);
+    expect(run.stdout).toMatch(/^::error::.*named no newest revision of main/m);
+    expect(run.stdout).not.toMatch(/not a full revision name/);
+  });
+
+  it('fails on main, naming the value, when the newest revision read is not a 40-character hexadecimal name', () => {
+    const short = 'c'.repeat(39);
+    const run = runDispatch({ tip: short });
+    expect(run.status).not.toBe(0);
+    expect(run.dispatches).toEqual([]);
+    expect(run.stdout).toMatch(new RegExp(`^::error::.*not a full revision name: '${short}'`, 'm'));
+  });
+
+  it('fails on main, naming the value, when the newest revision read is 40 characters but not hexadecimal', () => {
+    const notHex = 'g'.repeat(40);
+    const run = runDispatch({ tip: notHex });
+    expect(run.status).not.toBe(0);
+    expect(run.dispatches).toEqual([]);
+    expect(run.stdout).toMatch(new RegExp(`^::error::.*not a full revision name: '${notHex}'`, 'm'));
+  });
+
+  it('keeps a production publication waiting for the running one and keeps the revision input that lets a person publish an earlier revision', () => {
+    const deployText = executableLines(readRepoFile('.github/workflows/deploy.yml')).join('\n');
+    const concurrency = /^concurrency:\n((?: {2}.*\n)+)/m.exec(`${deployText}\n`)?.[1] ?? '';
+    expect(concurrency).toContain("cancel-in-progress: ${{ github.ref_name != 'main' }}");
+    const inputs = /^ {4}inputs:\n((?: {6,}.*\n)+)/m.exec(`${deployText}\n`)?.[1] ?? '';
+    expect(inputs).toMatch(/^ {6}target_sha:/m);
+    expect(inputs).toMatch(/^ {6}source_run_id:/m);
   });
 });

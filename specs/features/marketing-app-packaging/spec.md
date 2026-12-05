@@ -1,37 +1,7 @@
 # Marketing App Packaging
 
-How the marketing app's own developer README and published files stay
-aligned with the site that actually ships.
-
-### Requirement: The app-folder README describes the current site
-
-The README beside the marketing app SHALL name the home-page file that
-exists, the typefaces the site loads, and the hosting the project uses.
-It MUST NOT send the reader to a home-page file that is absent, a
-typeface the site does not load, or a host the project does not use.
-
-#### Scenario: A developer reads the app-folder README
-- **WHEN** a developer opens the README beside the marketing app
-- **THEN** it names the home-page file `app/(home)/page.tsx`
-- **AND** it names the typefaces Montserrat and Inter
-- **AND** it describes hosting on S3 behind CloudFront
-- **AND** it does not tell the reader to edit `app/page.tsx`
-- **AND** it does not name Geist
-- **AND** it does not recommend deploying on Vercel
-
-### Requirement: The app-folder README points at the repository-root guide
-
-The README beside the marketing app SHALL point a reader at the
-repository-root README for first-time setup, day-to-day commands,
-architecture, and deployment.
-It MUST NOT restate those instructions.
-
-#### Scenario: A developer looks for setup and deployment instructions
-- **WHEN** a developer reads the README beside the marketing app for
-  setup, commands, architecture, or deployment
-- **THEN** it links to the repository-root README with the relative
-  Markdown path `../../README.md`
-- **AND** it does not copy those sections into itself
+What the marketing app publishes: no leftover starter files, and its typefaces served from
+the repository's own files, identical in every build.
 
 ### Requirement: Leftover starter graphics are not published
 
@@ -48,3 +18,38 @@ their public addresses.
 - **WHEN** a visitor requests `/file.svg`, `/globe.svg`, `/next.svg`,
   `/vercel.svg`, or `/window.svg`
 - **THEN** the response is not the leftover starter graphic
+
+### Requirement: The site's typefaces are served from the repository's own files
+
+The site's typefaces, Montserrat and Inter, SHALL be kept in the
+repository as one file per family, each with that family's licence text
+beside it, and a page SHALL load its typefaces from the site's own
+address.
+A page MUST NOT load a typeface from an outside font service.
+
+#### Scenario: A developer looks for the typefaces
+- **WHEN** a developer inspects `projects/marketing/app/fonts/`
+- **THEN** it holds one Montserrat file and one Inter file
+- **AND** each family's licence text sits beside its file
+
+#### Scenario: A visitor's browser loads a page
+- **WHEN** a visitor's browser loads any page of the site
+- **THEN** every typeface it loads comes from the site's own address
+
+### Requirement: Builds of one revision carry identical typeface files
+
+Two builds of one revision, each from a clean state with no cached build
+output, SHALL publish byte-identical typeface files.
+A build MUST NOT request anything from an outside font service, and
+SHALL complete when every outside font service is unreachable.
+
+#### Scenario: The same revision is built twice from a clean state
+- **WHEN** the site is built twice from one revision, each time with no
+  cached build output
+- **THEN** the typeface files in the two published outputs are
+  byte-identical, file for file
+
+#### Scenario: A build runs with no outside font service reachable
+- **WHEN** the site is built from a clean state while every outside font
+  service is unreachable
+- **THEN** the build makes no request to one and completes successfully

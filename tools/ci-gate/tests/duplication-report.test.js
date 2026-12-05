@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ROOT } from './sh.js';
+import { ROOT, readRepoFile } from './sh.js';
 
 /**
  * Drives the duplication reporter through its command line, against a throwaway
@@ -105,5 +105,18 @@ describe('unmeasured files and missing baselines', () => {
     });
     expect(result.status).toBe(2);
     expect(result.err).toContain('projects/marketing/test');
+  });
+});
+
+describe('the duplication detector', () => {
+  // The budgets are figures one release of the detector measured, so a range
+  // would let a later install move them; the lock file holds that release.
+  it('is held at exactly the release the budgets were recorded with', () => {
+    const manifest = JSON.parse(readRepoFile('projects/marketing/package.json'));
+    const lock = JSON.parse(readRepoFile('projects/marketing/package-lock.json'));
+
+    expect(manifest.devDependencies?.jscpd).toBe('5.4.3');
+    expect(lock.packages['']?.devDependencies?.jscpd).toBe('5.4.3');
+    expect(lock.packages['node_modules/jscpd']?.version).toBe('5.4.3');
   });
 });
