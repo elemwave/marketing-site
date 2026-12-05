@@ -96,6 +96,24 @@ user is the workspace owner who made the root, while the invoking user's id
 maps to one who cannot write it.
 Contributors' machines and hosted CI name no root, so nothing changes there.
 
+### Where CI runs
+
+This repository is public.
+The `ACTIONS_RUNNER_TARGET` repository variable chooses where CI's jobs run,
+and it must stay `github-hosted` for as long as the repository is public.
+While it is, no self-hosted runner may be registered on the repository,
+nor be reachable from it through an organisation runner group that allows
+public repositories.
+
+The variable alone cannot keep a self-hosted runner safe.
+A pull request, including one from a fork, runs its own copy of the workflow,
+so it can ask for a self-hosted runner whatever the variable says.
+A self-hosted runner reachable from a public repository would therefore run
+code from outside contributors on a machine that keeps state between jobs.
+`self-hosted` is still accepted by the runner selection
+(`.github/actions/select-runner/action.yml`), for a repository made private
+first.
+
 ### Focused checks
 
 | Command                                          | What it checks                                     | Narrowing                                         |
