@@ -157,17 +157,16 @@ to anyone writing or amending a record, a spec or a style-guide line that
 links one: a link missing its leading slash resolves from the linking
 page's own folder and breaks.
 
-## An audit the card calls "discovery" still owes a Friction line
+## A check described as discovery still owes a Friction line
 
 `npm audit` in `projects/marketing` and in `infra` has no narrower
 invocation, so each run of it logs its own `Friction:` line per the
 family's Focussed checks rule, in every stage that runs it — including
 a later stage's own re-run for verification.
-The dependency-maintenance card's own description calls `npm audit`
-and the registry version checks "discovery tools, not gates"; that
-distinction is about whether the run blocks delivery, and does not
-answer whether the tool has a narrower invocation, so it does not
-exempt the run from the line.
+Calling a check "discovery" rather than a gate, as is said of `npm audit`
+and the registry version checks, is about whether the run blocks
+delivery; it does not answer whether the tool has a narrower
+invocation, so it does not exempt the run from the line.
 Without the line, the stage's record shows a project-wide run
 with nothing saying that the tool has no narrower form.
 That reads as the widened check the family forbids before the merge,
