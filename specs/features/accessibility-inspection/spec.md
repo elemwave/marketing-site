@@ -40,12 +40,36 @@ Every covered page, as first shown at 375 by 812 CSS pixels, MUST be no wider th
 - **WHEN** a covered page, as first shown at 375 by 812 CSS pixels, is no wider than the window
 - **THEN** the verification run does not fail because of its width
 
+### Requirement: Verification checks a visible focus indicator at every Tab stop
+
+Every verification run MUST walk each covered page, as first shown, at the desktop width and in the `chromium` engine alone, from the top of the page with the Tab key through every Tab stop it offers, and MUST fail when a Tab stop focused with the keyboard looks exactly as it does unfocused, on the element and in the area just around it where an outline or ring is drawn. The walk ends when focus comes back to a stop it has already visited or leaves the page; a page the walk cannot finish, or that offers no Tab stop, fails the run.
+
+#### Scenario: A Tab stop looks the same focused and unfocused
+- **WHEN** a covered page, at the desktop width in `chromium`, has a Tab stop that looks the same focused and unfocused
+- **THEN** the verification run fails, naming the page and the element by its order in the walk, its role and its accessible name
+
+#### Scenario: A Tab stop shows a visible difference when focused
+- **WHEN** a Tab stop on a covered page, at the desktop width in `chromium`, looks different focused from unfocused, whether the site draws the difference or it is the browser's own default focus ring
+- **THEN** that Tab stop does not fail the run
+
+#### Scenario: Motion is not counted as a focus indicator
+- **WHEN** part of a covered page, at the desktop width in `chromium`, changes by itself while a Tab stop is checked, such as a video, a moving strip or an image still loading
+- **THEN** the change is not counted as that stop's focus indicator, and a stop that cannot be told from the motion fails the run
+
+#### Scenario: Focus comes back round
+- **WHEN** the walk of a covered page, at the desktop width in `chromium`, reaches a Tab stop it has already visited, or focus leaves the page
+- **THEN** the walk of that page ends, having checked every stop it visited once
+
+#### Scenario: An exception excuses one Tab stop only
+- **WHEN** an exception names one Tab stop on one covered page for the focus-indicator check, at the desktop width in `chromium`, and another stop on that page, or the same element on another page, has no visible indicator
+- **THEN** the verification run fails
+
 ### Requirement: An exception excuses one element only
 
-A finding whose fix would change what a visitor sees MAY be accepted as an exception only for one element, on one page, at one width, for one failing check, and each exception MUST state its reason and the follow-up card that would change the look; an exception MUST NOT excuse a check for a whole page, for every page or for every width.
+A finding of the scan or of the focus-indicator walk whose fix would change what a visitor sees MAY be accepted as an exception only for one element, on one page, at one width, for one failing check, and each exception MUST state its reason and the follow-up card that would change the look; an exception MUST NOT excuse a check for a whole page, for every page or for every width.
 
 #### Scenario: An excepted element still fails the check
-- **WHEN** the inspection reports a failing check for an element that an exception names for that page and width
+- **WHEN** the inspection or the focus-indicator walk reports a failing check for an element that an exception names for that page and width
 - **THEN** that one finding does not fail the run
 
 #### Scenario: Another element fails the same check
