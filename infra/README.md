@@ -355,6 +355,12 @@ npm run deploy  # deploy the site stack of $ENVIRONMENT
   `main` branch of `elemwave/infrastructure` holds every permission this
   repository needs. Publishing from another branch means editing the
   trust policy by hand and the branch mapping in the workflow.
+- **A CDK warning annotation fails the tests.** `npm test` synthesises both
+  stacks of each environment with `cdk.json`'s context and fails on any warning
+  annotation not acknowledged, naming it. Fix the warning, or acknowledge it at
+  the construct that raises it with
+  `Annotations.of(scope).acknowledgeWarning(id, message)`, the message giving
+  the warning's text, why it is accepted and what would lift it.
 - **The buckets are disposable.** Each is destroyed with its stack and its
   contents are deleted with it; the site is republished from the repository
   every time.
