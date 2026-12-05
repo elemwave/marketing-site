@@ -40,6 +40,7 @@ Run `make help` for the full list. The most useful targets:
 | `make test`      | App and infrastructure tests                         |
 | `make app-build` | Static export of the app (`projects/marketing/out`)  |
 | `make ci`        | The full verification gate (see [Verification](#verification)) |
+| `make cheap-tier` | The gate's cheap tier alone, never a verdict (see [The full gate](#the-full-gate)) |
 | `make rm`        | Stop and remove containers and volumes               |
 
 The stack publishes nginx on host port 80.
@@ -182,6 +183,22 @@ when containers mount the working tree on a fresh checkout.
 `make ci-stage STAGE="Lint"` re-runs one of them,
 after the prepare tier and the stage's own dependency, in the gate's environment.
 That is a diagnostic only, never a verification verdict:
+only `make ci` answers whether a tree passes.
+
+**`make cheap-tier` is this project's cheap whole-project tier.**
+It runs the prepare tier, then every stage `scripts/lib/ci-stages.sh` puts in
+the cheap tier, in parallel, over the whole tree,
+and reports every failure together, as `make ci` does for that tier.
+It runs no test suite, builds no export, starts no service and drives no browser.
+It reads the same declaration as `make ci`, so a stage added to the cheap tier joins both.
+Its time bound is five minutes.
+Measured on 5 December 2026 from CI's runs of the same make targets on
+`staging` (the five runs up to `3befb38`), on fresh GitHub-hosted runners:
+the preparation took 28 to 49 seconds and each cheap check 3 to 17 seconds,
+so a run from cold takes about a minute and a half.
+The bound is a documented expectation, not a time limit:
+a slower run still reports its result, and the bound is measured again when the tier changes.
+It is a quick look over the whole tree, never a verdict:
 only `make ci` answers whether a tree passes.
 
 **No check is left to CI alone.**
@@ -348,6 +365,7 @@ from `staging` to `main`.
 | The governing standards        | [`FRAMEWORK.md`](./FRAMEWORK.md), with project rules in [`FRAMEWORK.local.md`](./FRAMEWORK.local.md)                                                                                   |
 | The full verification gate     | `make ci` from the repository root. Every check must pass, not only the changed layer's. `make ci-stages` lists its stages; `make ci-stage STAGE="…"` re-runs one as a diagnostic, never a verdict                                                                                                |
 | The landing CI                 | `CI` ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) is this project's full verification on `main`: every push to `main` runs it, with no path filter, and its jobs run every stage `make ci` runs, as `tools/ci-gate/tests/ci-parity.test.js` holds it to. Production deployment starts only after `CI` has passed on `main`: the `dispatch-deploy` job of `main`'s `CI` run needs `CI` to have succeeded before it dispatches [Deploy](./.github/workflows/deploy.yml), which no push starts and which refuses a revision that has no successful `CI` check |
+| The cheap whole-project tier   | `make cheap-tier` from the repository root, with a time bound of five minutes: the prepare tier, then every stage `scripts/lib/ci-stages.sh` puts in the cheap tier, over the whole tree, as [The full gate](#the-full-gate) describes. It runs no test suite and is not a verdict; only `make ci` is |
 | Targeted checks                | The focused checks under [Verification](#verification): `make lint FILES="…"`, `make typecheck`, `make test-app`, `make test-infrastructure PATHS=…`, the shape checks, `make audit`, and `make e2e` or `make performance-budget` after `make app-build` |
 | Where a systemic lesson lands  | `FRAMEWORK.local.md`, inside the section already covering the topic                                                                                                                   |
 | How the red run starts tests   | `.overboards/red-run.json` and `scripts/red-run/`, as [The convergence red run](#the-convergence-red-run) describes |
