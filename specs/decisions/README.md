@@ -7,9 +7,10 @@
   with no sequence number, timestamp, or identifier prefix.
 - Use the human-readable decision title as the ADR heading,
   with no identifier prefix.
-- Reference an ADR with an explicit repository-relative Markdown link,
+- Reference an ADR with a root-anchored Markdown link, its path starting
+  with a slash at the repository root, so it resolves from any page,
   for example
-  `[Host the staging site on S3 and CloudFront](specs/decisions/staging-on-s3-and-cloudfront.md)`.
+  `[Host the staging site on S3 and CloudFront](/specs/decisions/staging-on-s3-and-cloudfront.md)`.
 - When a decision changes, edit its ADR in place so it stays consolidated.
   Git history keeps the earlier versions.
 - When two ADRs state overlapping positions, merge them into one.

@@ -77,7 +77,7 @@ and is matched by CI.
   `deploy.yml` keeps its own Node set-up, but only for infrastructure
   synthesis: it does not rebuild the site, publishing instead the export
   the CI `app` job already checked, as
-  [Publish the export CI already checked, not a second build](specs/decisions/publish-the-checked-export.md) records.
+  [Publish the export CI already checked, not a second build](/specs/decisions/publish-the-checked-export.md) records.
 - **Images come from `public.ecr.aws/docker/library`**,
   pinned to a major version, with Node on the major CI runs.
   Playwright publishes no official image,

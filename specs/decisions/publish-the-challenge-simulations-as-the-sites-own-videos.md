@@ -188,7 +188,7 @@ published file to the file it was made from.
 - Nothing third-party is involved: the content policy's `default-src 'self'`
   already admits a same-origin video, and the privacy policy names no video
   service. The booking dialog stays the site's only third-party frame, as
-  [Embed Calendly's own popup modal as the booking dialog](specs/decisions/calendly-popup-modal-booking-dialog.md)
+  [Embed Calendly's own popup modal as the booking dialog](/specs/decisions/calendly-popup-modal-booking-dialog.md)
   records.
 - A new or changed simulation is converted the same way, in an image pinned
   the same way, and its source's digest and the versions used are recorded

@@ -21,7 +21,7 @@ Spanish source receives it, as expressly approved for EWM-133; updating that
 source is a follow-up. Existing translated policy content remains unchanged.
 
 Related precedent:
-[Embed Calendly's own popup modal as the booking dialog](specs/decisions/calendly-popup-modal-booking-dialog.md).
+[Embed Calendly's own popup modal as the booking dialog](/specs/decisions/calendly-popup-modal-booking-dialog.md).
 
 ## Consequences
 
