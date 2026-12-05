@@ -67,7 +67,7 @@ export function describeMissingAuditReport(npmSaid) {
  * A malformed allowlist is a configuration mistake, not a vulnerability, so it
  * throws rather than being folded into the gate's findings.
  */
-function assertWellFormedAllowance(allowance, index) {
+function assertWellFormedAllowance(allowance, index, today) {
   for (const field of REQUIRED_ALLOWANCE_FIELDS) {
     if (allowance[field] === undefined) {
       throw new Error(`Allowance ${index} is missing the required field "${field}".`);
@@ -84,6 +84,27 @@ function assertWellFormedAllowance(allowance, index) {
     throw new Error(
       `Allowance ${index} ("${allowance.package}") has expiry "${allowance.expires}"; ` +
         'expected an ISO calendar date in YYYY-MM-DD form.',
+    );
+  }
+
+  assertWithinOneMonth(allowance, index, today);
+}
+
+/**
+ * An exception runs at most one month from the day it is written or renewed,
+ * so an expiry later than one month after the day the gate runs cannot have
+ * been written within that ceiling. One month after a date is the same day of
+ * the next month, or that month's last day where it has no such day, as
+ * `Temporal.PlainDate` adds a month.
+ */
+function assertWithinOneMonth(allowance, index, today) {
+  const latest = Temporal.PlainDate.from(today).add({ months: 1 }).toString();
+
+  if (allowance.expires > latest) {
+    throw new Error(
+      `Allowance ${index} ("${allowance.package}") expires on ${allowance.expires}, ` +
+        `more than one month after today (${today}): an exception runs at most one month ` +
+        `from the day it is written or renewed, so it may expire on ${latest} at the latest.`,
     );
   }
 }
@@ -134,7 +155,7 @@ function coversEveryPath(allowance, finding) {
 
 export function evaluateAuditReport({ report, allowances, today }) {
   assertCompleteAuditReport(report);
-  allowances.forEach(assertWellFormedAllowance);
+  allowances.forEach((allowance, index) => assertWellFormedAllowance(allowance, index, today));
 
   const findings = collectFindings(report);
   const failures = [];

@@ -44,7 +44,7 @@ function braceExpansionAllowance(overrides = {}) {
     advisory: braceExpansionAdvisory,
     package: 'brace-expansion',
     nodes: [braceExpansionNode],
-    expires: '2026-10-31',
+    expires: '2026-08-15',
     reason: 'Bundled inside the aws-cdk-lib tarball and unreachable by overrides.',
     ...overrides,
   };
@@ -342,6 +342,42 @@ describe('evaluateAuditReport', () => {
   });
 });
 
+describe('the one-month ceiling on an exception', () => {
+  function evaluateWithExpiry(expires, today) {
+    return () =>
+      evaluateAuditReport({
+        report: reportWithBraceExpansion(),
+        allowances: [braceExpansionAllowance({ expires })],
+        today,
+      });
+  }
+
+  it('accepts an expiry exactly one month after today', () => {
+    expect(evaluateWithExpiry('2026-12-05', '2026-11-05')()).toEqual({
+      failures: [],
+      expired: [],
+      unused: [],
+    });
+  });
+
+  it('refuses an expiry one day past one month after today, naming the entry and the rule', () => {
+    expect(evaluateWithExpiry('2026-12-05', '2026-11-05')).not.toThrow();
+
+    expect(evaluateWithExpiry('2026-12-06', '2026-11-05')).toThrow(
+      'Allowance 0 ("brace-expansion") expires on 2026-12-06, more than one month after today (2026-11-05): ' +
+        'an exception runs at most one month from the day it is written or renewed, so it may expire on 2026-12-05 at the latest.',
+    );
+  });
+
+  it('takes one month after the 31st as the last day of the next month', () => {
+    expect(evaluateWithExpiry('2027-02-28', '2027-01-31')).not.toThrow();
+
+    expect(evaluateWithExpiry('2027-03-01', '2027-01-31')).toThrow(
+      /expires on 2027-03-01, more than one month after today \(2027-01-31\).*2027-02-28 at the latest/,
+    );
+  });
+});
+
 /**
  * What `npm audit --json` printed, with no network, from `node:26-alpine`
  * (npm 11.21.3) on 5 December 2026: an answer, but not an audit report.
@@ -488,14 +524,17 @@ describe('the recorded allowlist', () => {
   );
 
   // The gate's own run reports an expired or unused entry; this pins only that
-  // every recorded entry is well formed, so adding, renewing or removing an
-  // exception needs no edit here.
+  // every recorded entry is well formed on the day the suite runs, as the gate
+  // judges it on the day it runs, so adding, renewing or removing an exception
+  // needs no edit here.
+  const today = new Date().toISOString().slice(0, 10);
+
   it.each(Object.keys(recorded))('is well formed for the %s scope', (scope) => {
     expect(() =>
       evaluateAuditReport({
         report: { auditReportVersion: 2, vulnerabilities: {} },
         allowances: recorded[scope],
-        today: '2026-10-02',
+        today,
       }),
     ).not.toThrow();
   });
