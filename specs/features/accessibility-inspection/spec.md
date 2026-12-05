@@ -42,7 +42,7 @@ Every covered page, as first shown at 375 by 812 CSS pixels, MUST be no wider th
 
 ### Requirement: Verification checks a visible focus indicator at every Tab stop
 
-Every verification run MUST walk each covered page, as first shown, at the desktop width and in the `chromium` engine alone, from the top of the page with the Tab key through every Tab stop it offers, and MUST fail when a Tab stop focused with the keyboard looks exactly as it does unfocused, on the element and in the area just around it where an outline or ring is drawn. The walk ends when focus comes back to a stop it has already visited or leaves the page; a page the walk cannot finish, or that offers no Tab stop, fails the run.
+Every verification run MUST walk each covered page, as first shown, at the desktop width and in the `chromium` engine alone, from the top of the page with the Tab key through every Tab stop it offers, and MUST fail when a Tab stop focused with the keyboard looks exactly as it does unfocused, on the element and in the area just around it where an outline or ring is drawn. The walk ends when focus comes back to a stop it has already visited or leaves the page; a page the walk cannot finish, that offers no Tab stop, or that does not answer as the page it names (a success for each of the six pages, the not-found answer for the path with no page) fails the run rather than being walked under that name.
 
 #### Scenario: A Tab stop looks the same focused and unfocused
 - **WHEN** a covered page, at the desktop width in `chromium`, has a Tab stop that looks the same focused and unfocused
@@ -55,6 +55,14 @@ Every verification run MUST walk each covered page, as first shown, at the deskt
 #### Scenario: Motion is not counted as a focus indicator
 - **WHEN** part of a covered page, at the desktop width in `chromium`, changes by itself while a Tab stop is checked, such as a video, a moving strip or an image still loading
 - **THEN** the change is not counted as that stop's focus indicator, and a stop that cannot be told from the motion fails the run
+
+#### Scenario: A change between captures is not counted as a focus indicator
+- **WHEN** a Tab stop on a covered page, at the desktop width in `chromium`, has no focus indicator, and part of the page changes by itself in the moment between the focused capture and the unfocused one, such as an element a timer changes
+- **THEN** the verification run fails, because the stop's captures are compared again after that moment and it still looks the same focused and unfocused
+
+#### Scenario: A covered path no longer opens its page
+- **WHEN** a covered path, such as the team page's, stops resolving to its page and is served the not-found page instead
+- **THEN** the verification run fails, naming the page and the path, rather than passing the not-found page's walk as that page's
 
 #### Scenario: Focus comes back round
 - **WHEN** the walk of a covered page, at the desktop width in `chromium`, reaches a Tab stop it has already visited, or focus leaves the page
