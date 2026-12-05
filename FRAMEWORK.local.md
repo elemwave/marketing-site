@@ -211,3 +211,9 @@ It applies to any card whose baseline commit overlaps one that landed while it w
 **Prove any behaviour that reacts to a media query changing, such as reduced motion, with a Playwright case that turns the preference on with `page.emulateMedia`, as well as any jsdom case.**
 `stubLivePrefersReducedMotion` runs every listener one after another in one `act()`, so it cannot show the order a browser runs them in, which a handler that reads focus or the page after a re-render depends on.
 It applies to a new or changed handler of a `prefers-*` query, and a jsdom case that stubs the query alone does not show it works.
+
+## A pixel-size requirement is pinned by a layout-box assertion, not the accessibility scan
+
+**Pin a requirement that states a size in pixels, such as a 24 by 24 target, with a Playwright assertion on the element's bounding box at each width the requirement names.**
+axe's `target-size` rule also passes an undersized target whose centre is far enough from its neighbours', so the scan stays green while the hit area shrinks.
+It applies to any new or changed minimum target, hit-area or spacing requirement, and a scan that merely stays clean does not show the size holds.
