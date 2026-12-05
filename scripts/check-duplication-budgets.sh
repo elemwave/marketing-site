@@ -39,7 +39,7 @@
 # verbatim like `vendor`: the two families' licences are one licence text.
 #
 # The report is usually written to a temporary directory outside the working
-# tree, so it adds no generated directory to the bind mount, and the container
+# tree, so it adds no generated directory to the bind mount, and every container
 # runs as the invoking user so nothing it does leaves root-owned files there.
 # Not every daemon can see this process's `/tmp`, so the mount is probed before
 # it is relied on and falls back to an ignored workspace-local temporary parent.
@@ -120,18 +120,24 @@ trap cleanup EXIT
 
 ensure_tool_image "$NODE_IMAGE" || exit 2
 
+# Who every container below runs as. Run through make, that is the identity the
+# Makefile exports (HOST_UID and HOST_GID): under `sudo`, the user who invoked
+# it rather than root, and on a worker's rootless engine the workspace owner.
+# Run on its own, the invoking user's own.
+container_user="${HOST_UID:-$(id -u)}:${HOST_GID:-$(id -g)}"
+
 # The detector comes from the app workspace's install, so a stale or missing
 # one is unusable tooling: refused before anything is measured, with the
 # guard's own message naming the workspace and the command that refreshes it.
 docker run --rm \
-    -u "$(id -u):$(id -g)" \
+    -u "$container_user" \
     -v "$ROOT_DIR:/repo:ro" \
     -w /repo \
     "$NODE_IMAGE" \
     sh scripts/require-workspace-dependencies.sh projects/marketing || exit 2
 
 # Whether the daemon can reach a directory bind-mounted from here, and whether a
-# container running as this user can then write into it.
+# container running as the containers' user can then write into it.
 #
 # `DOCKER_HOST` does not answer that. This script used to infer the answer from
 # it — anything other than unset or `unix://` meant a daemon with a filesystem
@@ -144,14 +150,14 @@ docker run --rm \
 # the fixture mount it needs; the report mount needs it for the same reason.
 #
 # Probing writes rather than reads because writing is what the gate does, and a
-# directory the daemon can read is not necessarily one this uid can write to.
+# directory the daemon can read is not necessarily one that user can write to.
 bind_mount_writable() {
     local dir="$1"
     local seen=""
 
     rm -f "$dir/.bind-probe"
     docker run --rm \
-        -u "$(id -u):$(id -g)" \
+        -u "$container_user" \
         -v "$dir:/probe" \
         "$NODE_IMAGE" \
         sh -c 'printf writable > /probe/.bind-probe' >/dev/null 2>&1 || return 1
@@ -208,7 +214,7 @@ fi
 # absolute paths, by the installed detector, with no network to fetch another.
 if ! docker run --rm \
     --network none \
-    -u "$(id -u):$(id -g)" \
+    -u "$container_user" \
     -v "$ROOT_DIR:/repo:ro" \
     -v "$REPORT_DIR:/out" \
     -e HOME=/tmp \
@@ -238,7 +244,7 @@ fi
 # The reporter reads the tree to count each area's total lines, because the
 # jscpd report carries no per-file line counts of its own.
 docker run --rm \
-    -u "$(id -u):$(id -g)" \
+    -u "$container_user" \
     -v "$repo_mount" \
     -v "$REPORT_DIR:/out:ro" \
     -e HOME=/tmp \

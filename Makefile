@@ -3,9 +3,10 @@ s = app
 # Containers that mount the working tree run as the invoking user, so the gate
 # leaves no root-owned files behind. A caller that already exports these
 # (a rootless Docker host mapping 0:0 to the shared workspace owner) is
-# respected instead of being overridden.
-export HOST_UID ?= $(shell id -u)
-export HOST_GID ?= $(shell id -g)
+# respected instead of being overridden. Under `sudo`, `id` answers root's, so
+# the user and group `sudo` names as its invoker come first, each on its own.
+export HOST_UID ?= $(or $(SUDO_UID),$(shell id -u))
+export HOST_GID ?= $(or $(SUDO_GID),$(shell id -g))
 
 # The host port nginx publishes. Choose another when port 80 is already taken,
 # for example by a second checkout's stack: `make up APP_HTTP_PORT=8081`.
