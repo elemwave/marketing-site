@@ -11,7 +11,7 @@ function workerCount(value: string | undefined): number {
   if (value === undefined) {
     return 1;
   }
-  if (!/^[0-9]+$/.test(value) || Number(value) < 1) {
+  if (!/^\d+$/.test(value) || Number(value) < 1) {
     throw new Error(
       `E2E_WORKERS must be a whole number of at least 1, written in digits alone; got ${JSON.stringify(value)}`,
     );
