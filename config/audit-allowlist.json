@@ -27,6 +27,16 @@
       ],
       "expires": "2026-12-31",
       "reason": "Moderate. Affects minimatch >=7.4.0 <=11.0.7, so the first release outside it is 11.0.8, a newer major. Reached only through jest 30.5.2's own dependencies: glob 13.0.7 (from @jest/reporters, jest-config and jest-runtime 30.5.2, which require glob ^13.0.6) and test-exclude 8.0.0 (taken by a scoped override under babel-plugin-istanbul 8.0.0) both require minimatch ^10.2.2, so node_modules/minimatch is 10.2.6. aws-cdk-lib's bundled copy is 11.0.9 and is not affected. As of 2026-12-03 the latest releases of jest (30.5.2), glob 13 (13.0.7) and test-exclude (8.0.0) do not accept minimatch 11. An override would force minimatch 11 and glob 14 under jest's test collection and coverage instrumentation, so it is not a small, mechanical repair. Lift when jest's dependencies accept minimatch 11.0.8 or later."
+    },
+    {
+      "advisory": "https://github.com/advisories/GHSA-3924-r96c-gp9w",
+      "package": "minimatch",
+      "nodes": [
+        "node_modules/aws-cdk-lib/node_modules/minimatch",
+        "node_modules/minimatch"
+      ],
+      "expires": "2026-12-31",
+      "reason": "Low. Affects minimatch >=11.0.6 <=11.0.9, fixed in 11.0.10. The affected copy is the minimatch 11.0.9 that aws-cdk-lib 2.278.0 bundles (bundleDependencies), which npm overrides cannot replace; node_modules/minimatch is 10.2.6, outside the range, and is listed only because npm reports every minimatch node under the one finding. As of 2026-12-05 aws-cdk-lib 2.278.0 is the latest release and still bundles 11.0.9, so no reachable release carries the fix and the repository has no mitigation of its own. Lift when an aws-cdk-lib release bundles minimatch 11.0.10 or later."
     }
   ]
 }
