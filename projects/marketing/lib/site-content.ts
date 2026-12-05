@@ -12,6 +12,9 @@ export const TRADING_NAME = "Elemwave";
 /** The brand mark's stable public path; `LOGO.src` is not crawlable in tests or the hashed export. */
 export const LOGO_PATH = "/images/logo-elemwave.png";
 
+// NAV_ITEMS and LEGAL_PAGES name the site's routes. A page added to the site, here or as a page.tsx
+// under app/(site)/, must also be added to the covered pages in projects/marketing/e2e/accessibility.spec.ts,
+// which lists by hand every page the accessibility scan and the focus-indicator walk check.
 export const NAV_ITEMS = [
   { label: "Home", href: "/" },
   { label: "Partnerships", href: "/partnerships" },
