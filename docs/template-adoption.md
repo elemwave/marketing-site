@@ -17,8 +17,11 @@ not drift.
 
 | What | Revision |
 | :--- | :--- |
-| Example, last checked | `742199ebfc93c1c7933f52670c4b7efeb8eb5b9c` (staging, 30 November 2026) |
-| The site, as it stood at that comparison | `3bb33f606543` (staging; main was at `455122ec2043`) |
+| Example, last checked | `37fd0cc069c3f463ff665c9030ca1b690081ea46` (staging, 5 December 2026) |
+| The site, as it stood at that comparison | `796104196626` (staging; main was at `94713cef64c6`) |
+
+The comparison of 5 December 2026 read only what Example changed after
+`742199eb`.
 
 The comparison of 30 November 2026 was whole: Example as it stood against the
 site as it stood, because no earlier revision had been recorded. It was made in
@@ -185,3 +188,4 @@ the site at staging `89eedb7009c5` (25 November 2026).
 | :--- | :--- | :--- | :--- |
 | Earlier, single practices with Example as the model | Not recorded | EWM-108, EWM-178 | Not recorded |
 | 30 November 2026 | `742199ebfc93` (staging) | EWM-199 to EWM-213; comments on EWM-20, EWM-21, EWM-31, EWM-177, EWM-181, EWM-186 and EWM-193 | § Left out |
+| 5 December 2026 | `37fd0cc069c3` (staging) | Nothing | All 14 cards: EXA-750, 751 and 765 (no sign-in, proxy or API), EXA-754, 755, 756, 759 and 769 (no image scanning, and none of those packages), EXA-758 and 761 (already as the cards allow), EXA-762 and 763 (the site neither makes the claim nor has the test), EXA-764 (a client site without dark mode) and EXA-766 (one browser worker, on GitHub's runners) |
