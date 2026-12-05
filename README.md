@@ -391,7 +391,7 @@ from `staging` to `main`.
 | Targeted checks                | The focused checks under [Verification](#verification): `make lint FILES="…"`, `make typecheck`, `make test-app`, `make test-infrastructure PATHS=…`, the shape checks, `make audit`, and `make e2e` or `make performance-budget` after `make app-build` |
 | Where a systemic lesson lands  | `FRAMEWORK.local.md`, inside the section already covering the topic                                                                                                                   |
 | How the red run starts tests   | `.overboards/red-run.json` and `scripts/red-run/`, as [The convergence red run](#the-convergence-red-run) describes |
-| Card commit subjects           | `[EWM-<number>] type(scope): description`, as `FRAMEWORK.local.md § Card commit subjects` states |
+| Card commit subjects           | `[EWM-<number>] type(scope): description` on every commit, save the two record-keeping subjects `FRAMEWORK.local.md § Card commit subjects` names, as that section states |
 | The canonical behaviour record | `specs/features/`, alongside `specs/decisions/` (one consolidated record per decision, edited in place) and `specs/ui/`                                                                |
 | Where the pipeline itself lives | The [`aircury/overboards`](https://github.com/aircury/overboards) repository, not this one                                                                                           |
 

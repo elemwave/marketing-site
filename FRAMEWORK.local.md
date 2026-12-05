@@ -31,7 +31,7 @@ and a correction left off the card sends the next reader after the same stale ev
 
 ## Card commit subjects
 
-A commit that belongs to a card on the delivery board names the card first:
+Every commit names its card on the delivery board first:
 `[EWM-<number>] type(scope): description` —
 the card's public key in square brackets, exactly one space,
 then an ordinary Conventional Commits subject.
@@ -39,12 +39,33 @@ The Overboards pipeline requires that form on every commit
 in a card branch's delivery range, and that holds inside submodules too.
 Its commit check names any subject without the key before the push,
 so the commit has to be rewritten before the card can move on.
-A keyless commit that does land leaves nothing in `git log`
-that leads a reader from the change back to the card explaining why it was made.
+A commit with no card that does land cannot be traced to why it was made
+or to the review that let it in:
+nothing in `git log` leads a reader from the change to a card explaining it.
 
-A commit that belongs to no card stays a plain Conventional Commit.
-A key on a commit that belongs to no card sends a reader
+Only two subjects go without a card.
+Each records a fact and changes no behaviour,
+and a routine shared across Aircury's projects writes it:
+
+- `docs: record the example revision checked on <date>`,
+  the record in `docs/template-adoption.md` of the example project revision
+  this project was last compared against,
+  however its date and capitals are written;
+- `chore(release): open the next release`,
+  which the shared `roll-out-staging` skill writes.
+
+A key on either would send a reader
 to a card that does not explain the change.
+
+Work of any other kind gets a card on the board before it is committed,
+a commit a person makes outside the pipeline included:
+when no card covers it, file one first
+through the `overboards-add-card` skill.
+
+`docs/development-standards-deviations.md` records the two as a deviation
+from the standards, with what reopens it.
+A merge commit GitHub writes when it merges a pull request
+is not a subject anybody writes: it stays as GitHub writes it.
 Subjects already written as `EWM-1 | …` stay as they are:
 history is not rewritten to match.
 Rewriting published commits changes the id of every commit after them,
