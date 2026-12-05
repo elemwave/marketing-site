@@ -280,6 +280,9 @@ levels.
   Runner selection is configurable through `ACTIONS_RUNNER_TARGET`: the
   `runner-target` job ("Require runner target") in `ci.yml` resolves it via
   `.github/actions/select-runner/action.yml`.
+  The repository is public, so the variable must stay `github-hosted` while it
+  is, and no self-hosted runner may be reachable from the repository: the
+  reason is in [`README.md` § Verification › Where CI runs](../README.md#where-ci-runs).
 - Staging is excluded from search engines: the distribution sends
   `X-Robots-Tag: noindex, nofollow` and the whole environment is behind basic
   auth.
