@@ -124,10 +124,10 @@ application and workspace installations and the volume a convergence red run
 fills. Whether the cache can be used SHALL be decided before installing, by
 trying to create and write the project's place in it. A cache that cannot be
 used SHALL be reported once and skipped, and SHALL never make an installation
-fail. Where no cache is offered, every installation SHALL behave as it did
-before. A package the tools image installs when that image is built is not a
-dependency installation in this sense: the image build's own layer cache keeps
-it.
+fail. Where no cache is offered, every installation SHALL keep nothing it
+downloads once it ends. A package the tools image installs when that image is
+built is not a dependency installation in this sense: the image build's own
+layer cache keeps it.
 
 #### Scenario: A worker offers a cache that can be used
 - **WHEN** an installation runs on a worker whose cache can be written
@@ -142,7 +142,7 @@ it.
 
 #### Scenario: No cache is offered
 - **WHEN** no shared package cache is offered
-- **THEN** every installation runs as before, keeping nothing after it ends
+- **THEN** every installation keeps nothing it downloads once it ends
 - **AND** nothing about a shared cache is reported
 
 #### Scenario: A cache that cannot be used
@@ -221,10 +221,9 @@ re-recording the duplication budgets in the same change.
 - **AND** the app workspace's lock file records it and its whole dependency
   tree
 
-#### Scenario: The same tree is measured before and after the detector moved into the lock file
-- **WHEN** the check runs on an unchanged tree
-- **THEN** every area's reported figure is the one it reported when the
-  detector was fetched on demand
+#### Scenario: An unchanged tree is measured the same each time
+- **WHEN** the check runs again on a tree that has not changed
+- **THEN** every area's reported figure is the one it reported the first time
 
 #### Scenario: Two checks run at once
 - **WHEN** two duplication checks run at once against the same tree
@@ -296,11 +295,11 @@ path.
 ### Requirement: Workflow jobs hold only the token permissions they use, and no checkout keeps the token
 
 Every continuous integration and release workflow SHALL grant no token
-permission at workflow level (`permissions: {}`), and each of its jobs SHALL
-declare the permissions its own steps use. Every repository checkout SHALL
-leave no repository token in the working copy (`persist-credentials: false`),
-unless a later step in its job needs that token and the checkout is named,
-with the reason, beside the step and in the README's verification section.
+permission at workflow level, and each of its jobs SHALL declare the
+permissions its own steps use. Every repository checkout SHALL leave no
+repository token in the working copy, unless a later step in its job needs that
+token and the checkout is named, with the reason, beside the step and in the
+README's verification section.
 
 #### Scenario: A job is added to a workflow
 - **WHEN** a job is added to a workflow without its own permissions
@@ -389,22 +388,22 @@ that month's last day where it has no such day.
 - **AND** an advisory below the threshold without an exception does not
   become a blocking finding
 
-#### Scenario: npm answers without an audit report
-- **WHEN** `npm audit --json` answers with anything other than one JSON object
-  holding a numeric `auditReportVersion` and an object `vulnerabilities`, such
-  as the error object npm prints when it cannot reach the advisory service
+#### Scenario: The audit tool answers without a report
+- **WHEN** the audit tool answers with anything other than a report the audit
+  can read, such as the error it gives when it cannot reach the advisory
+  service
 - **THEN** the audit fails, saying it could not run and that nothing was
   audited
-- **AND** the output shows what npm said, and says in plain words when the
-  advisory service could not be reached
+- **AND** the output shows what the audit tool said, and says in plain words
+  when the advisory service could not be reached
 - **AND** the output names no recorded exception and gives no advice about
   removing or extending one
 
 ### Requirement: The lint pass also covers the repository's own tooling
 `make lint` SHALL check every JavaScript source and test file under
-`tools/` against rules suited to plain Node.js tooling, in addition to
-its existing coverage of `projects/marketing` under that project's own,
-web-framework-specific rules.
+`tools/` against rules suited to plain Node.js tooling, as well as
+`projects/marketing` under that project's own, web-framework-specific
+rules.
 
 #### Scenario: A file under tools/ violates a rule
 - **WHEN** the lint pass runs and a file under `tools/` violates a rule
@@ -416,7 +415,8 @@ web-framework-specific rules.
 - **THEN** it reports no problem for `tools/`
 
 #### Scenario: tools/ holds only its own config
-- **WHEN** the lint pass runs and `tools/` holds no file but `eslint.config.mjs`
+- **WHEN** the lint pass runs and `tools/` holds only the lint pass's own
+  configuration
 - **THEN** the lint pass exits successfully and reports no problem
 
 ### Requirement: The repository's shell scripts and workflows pass static analysis in the cheap tier
@@ -482,21 +482,19 @@ cache requirement does not govern.
   started directly takes `FILES` to narrow
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
-`make lint` SHALL NOT read `projects/marketing/playwright-report/` or
-`projects/marketing/test-results/`, the output `make e2e` leaves in the
-checkout, and SHALL still read every source file of `projects/marketing` it
-read before.
+`make lint` SHALL NOT read the report and results `make e2e` leaves in
+`projects/marketing`, and SHALL read every source file of
+`projects/marketing`.
 
 #### Scenario: Lint after the browser tests
-- **WHEN** `make e2e` has written `projects/marketing/playwright-report/` and
-  `projects/marketing/test-results/` and the tree is otherwise unchanged
-- **THEN** `make lint` reports no problem in either directory and passes as it
-  does on a fresh checkout
+- **WHEN** `make e2e` has left its report and results in `projects/marketing`
+  and the tree is otherwise unchanged
+- **THEN** `make lint` reports no problem in either and passes as it does on a
+  fresh checkout
 
 #### Scenario: Source stays covered
 - **WHEN** the lint pass runs
-- **THEN** every app source, test and configuration file it read before is
-  still read
+- **THEN** it reads every app source, test and configuration file
 
 ### Requirement: The lint pass and the type check hold the app's code rules
 `make lint` SHALL fail on any finding over the app, warnings included, whether
@@ -521,8 +519,8 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 - **THEN** the lint pass fails, naming the file and the rule
 
 #### Scenario: A suppression suppresses nothing
-- **WHEN** an `eslint-disable` comment suppresses no finding
-- **THEN** the lint pass fails on the warning ESLint reports for it
+- **WHEN** a lint-suppression comment suppresses no finding
+- **THEN** the lint pass fails on the warning the linter reports for it
 
 #### Scenario: A narrowed lint names a file the lint does not read
 - **WHEN** `FILES` names a file the lint ignores or has no configuration for,
@@ -536,19 +534,18 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 - **THEN** the type check fails, naming the file and the parameter
 
 #### Scenario: The development server is running
-- **WHEN** the type check runs while the development server has written its own
-  route validator under `.next/dev/types`
+- **WHEN** the type check runs while the development server has generated its
+  own route validator for its own use
 - **THEN** that generated file is not checked, and the type check reads the
-  validator `next typegen` writes under `.next/types` instead
+  route validator the build generates instead
 
 ### Requirement: The complexity plugin's version is tied to its reading
-`eslint-plugin-sonarjs` is loaded only by the code-shape complexity pass, so
-the lint pass and the complexity pass must not be satisfiable out of step.
+The complexity rules' plugin is loaded only by the code-shape complexity pass,
+so the lint pass and the complexity pass must not be satisfiable out of step.
 
 #### Scenario: The locked plugin version differs from the measured one
 - **WHEN** the lint pass or the complexity pass runs and the lock file resolves
-  `eslint-plugin-sonarjs` at a version other than the one recorded in
-  `shape-plugin-version.json`
+  the complexity rules' plugin at a version other than its recorded version
 - **THEN** the pass fails
 - **AND** the output names both versions and the complexity commands to run
 
@@ -566,7 +563,8 @@ gate's one stage declaration places in the cheap tier, in parallel over the
 whole tree, and no stage of the verify tier: no test suite, no static export,
 no service and no browser. It SHALL report every failed stage of a tier
 together once that tier has finished, exit non-zero when any stage fails, and
-say that it is not a verification verdict. The full gate is unchanged.
+say that it is not a verification verdict. The full gate, `make ci`, runs the
+stages of both tiers.
 
 #### Scenario: Every cheap stage passes
 - **WHEN** `make cheap-tier` runs on a tree whose cheap stages all pass
@@ -587,19 +585,19 @@ say that it is not a verification verdict. The full gate is unchanged.
 - **WHEN** a stage is added to the cheap tier in the stage declaration
 - **THEN** both `make ci` and `make cheap-tier` run it
 
-### Requirement: The infrastructure tests refuse an unacknowledged CDK warning annotation
+### Requirement: The infrastructure tests refuse an unacknowledged infrastructure warning
 `make test-infrastructure` SHALL fail when any stack the infrastructure tests
 synthesise — the site stack and the certificate stack, for staging and for
-production — carries a CDK warning annotation that is not acknowledged, and
-its output SHALL name the warning. The tests SHALL synthesise those stacks
-with the context `infra/cdk.json` gives the deployment. A warning that must
-stay is acknowledged at the construct that raises it with
-`Annotations.of(scope).acknowledgeWarning(id, message)`, the message giving the
-warning's text, why it is accepted and what would lift it.
+production — carries a warning raised while it is synthesised that is not
+acknowledged, and its output SHALL name the warning. The tests SHALL
+synthesise those stacks with the context the infrastructure's own
+configuration gives the deployment. A warning that must stay is acknowledged
+at the construct that raises it, by its id, the acknowledgement's message
+giving the warning's text, why it is accepted and what would lift it.
 
 #### Scenario: A construct raises a warning nobody acknowledged
-- **WHEN** a construct in either stack raises a CDK warning annotation and no
-  acknowledgement names its id
+- **WHEN** a construct in either stack raises a warning while it is
+  synthesised and no acknowledgement names its id
 - **THEN** `make test-infrastructure` fails
 - **AND** the output names the warning's text and the stack carrying it
 
@@ -608,10 +606,8 @@ warning's text, why it is accepted and what would lift it.
 - **THEN** that warning does not fail `make test-infrastructure`
 
 #### Scenario: The stacks as they stand
-- **WHEN** the infrastructure tests synthesise the stacks as they currently
-  stand
-- **THEN** no stack carries a warning annotation and no warning is
-  acknowledged
+- **WHEN** the infrastructure tests synthesise the stacks as they stand
+- **THEN** no stack carries a warning and no warning is acknowledged
 
 ### Requirement: The coverage check names every untested source file
 

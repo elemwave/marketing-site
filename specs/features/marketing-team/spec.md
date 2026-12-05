@@ -63,7 +63,7 @@ team spells it, accents included.
   inside Elemwave is licensed from a vendor: the physics is ours, the code is
   open, and when you ask a technical question you are talking to someone who
   writes it."
-- **AND** it no longer lists computational electromagnetics, EMC and RF as
+- **AND** it does not list computational electromagnetics, EMC and RF as
   specialisms
 
 #### Scenario: Names keep their accents
@@ -108,13 +108,12 @@ team spells it, accents included.
 - **AND** the words "so the researchers can stay on the research" appear
   nowhere on the page
 
-#### Scenario: The other staff entries are unchanged
+#### Scenario: Every other staff entry is complete
 
 - **WHEN** a visitor reads the entries for Salvador G. García, Amelia Rubio
   Bretones, Rafael Gómez Martín, Adrián Arce and Carlos González
-- **THEN** each shows the same name, role, biography and portrait as before
-  the team's November 2026 revision of Luis D. Angulo's and José Díaz's
-  entries
+- **THEN** each shows its name, role, biography and portrait
+- **AND** its biography is the team's revised wording for that person
 
 ## Navigation and Shared Chrome
 
