@@ -3,6 +3,7 @@ module.exports = {
   roots: ['<rootDir>/test'],
   testMatch: ['**/*.test.ts'],
   setupFiles: ['<rootDir>/test/environment.ts'],
+  setupFilesAfterEnv: ['<rootDir>/test/require-assertions.ts'],
   transform: {
     '^.+\\.(tsx?|mjs)$': 'ts-jest'
   },
