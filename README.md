@@ -322,13 +322,16 @@ retained as a build artefact — rather than building the site again on the
 deploy runner; a missing or mismatched artefact fails the publication
 closed.
 A revision that fails CI is never published.
+A publication keeps the fingerprinted scripts and styles of earlier releases, so a page left open across a release keeps working.
+Every Deploy run is named by its reason, the revision and the environment:
+CI gives the merged change's title as the reason, and a person running Deploy by hand must give one in `reason`, or the run stops at its first step.
 `https://elemwave.com` is forwarded to `https://www.elemwave.com` by the domain registrar,
 outside this repository.
 
 The automatic publication to production never moves production back to an older revision:
 on `main`, CI dispatches Deploy only while the commit it verified is still the newest commit of `main`,
 and otherwise ends green with a notice naming both commits.
-A person goes back on purpose by opening **Actions → Deploy → Run workflow** on `main` and naming the revision in `target_sha`,
+A person goes back on purpose by opening **Actions → Deploy → Run workflow** on `main`, naming the revision in `target_sha` and saying why in `reason`,
 and also naming that revision's CI run in `source_run_id` when the revision is not among the 50 most recent successful push runs of `CI`,
 because Deploy looks no further back than that and otherwise fails with "No checked run found".
 A revision's checked export is kept for 7 days and is recreated by re-running that revision's CI run,

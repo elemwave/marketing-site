@@ -290,7 +290,10 @@ Prefix every `cdk` command with the environment, for example
 
    Until this record changes, the workflow's final check fails, because the
    address still answers from the old host. Re-run the workflow once it has
-   changed (**Actions → Deploy → Run workflow**, on the environment's branch).
+   changed (**Actions → Deploy → Run workflow**, on the environment's branch,
+   with a `reason`: a publication started by hand without one stops at its
+   first step). A publication never removes an earlier release's fingerprinted
+   files, so running it again leaves pages already open working.
 
 7. **Store the staging credentials** in Parameter Store, in `eu-west-1`
    (staging only):

@@ -184,9 +184,11 @@ Remaining repository-requirement failures:
   file for what is recorded at any moment. The gate reports an exception as
   expired once its expiry passes, or as unused once a fixed copy ships.
   `config/security-headers.json` is what the deployed site sends for the content
-  policy, sniffing and transport, read by the CDN stack in `infra/index.ts`.
-  Framing and referrer headers remain independently set. The policy is
-  enforcing, never report-only, and its `script-src` carries no `'unsafe-inline'`.
+  policy, sniffing, transport, framing and referrer headers, read by the CDN
+  stack in `infra/index.ts`, and the live check after each publication holds
+  every page response to the transport, sniffing, framing and referrer values it
+  declares. The policy is enforcing, never report-only, and its `script-src`
+  carries no `'unsafe-inline'`.
 - The static export inlines Next's RSC payload, and a static file behind
   CloudFront cannot carry a per-response nonce, so `script-src` lists a
   `sha256-` hash for each inline script, collected from the built HTML at synth
@@ -217,7 +219,18 @@ Remaining repository-requirement failures:
   Production is specified in `specs/features/production-deployment/spec.md`.
   The workflow writes `version.json` into the published export and has an
   "Observe the live environment" step (`scripts/check-live-publication.mjs`)
-  that reads that document back from the live site and checks the revision.
+  that reads that document back from the live site and checks the revision. It
+  also holds the home page, the revision marker, the nested page and the
+  not-found page to the transport, sniffing, framing and referrer values
+  `config/security-headers.json` declares (the content policy it declares is
+  judged on the home page only, for its presence, its enforcing mode and the
+  browser's refusals, not by value), and fails when one of the home page's own
+  scripts or styles is not answered 200 with its type or a script error is
+  raised while it loads.
+  A publication started by hand must give a reason, every run's name shows its
+  reason, revision and environment, and no publication removes an earlier
+  release's fingerprinted files, so a page left open across a release keeps
+  working.
   Publication concurrency is `deploy-${{ github.ref_name }}`.
   For staging, a "Verify required SSM parameters" step gates the basic-auth
   parameters before deploy. Production takes no basic-auth parameters, so that
