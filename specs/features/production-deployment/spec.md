@@ -175,3 +175,32 @@ and MUST cache public images in browsers and at the site's cache.
 #### Scenario: Freshness rules that would not be applied fail the check
 - **WHEN** a page document, public image, or hashed build asset would be published with the wrong freshness
 - **THEN** a verification check fails
+
+### Requirement: Production's infrastructure refuses deletion
+
+Each of the production environment's stacks MUST refuse a request to delete it
+until an operator turns its deletion protection off on purpose,
+so that a stack delete aimed at production by mistake fails
+instead of taking the public site down.
+The protection covers deleting a stack as a whole;
+it does not guard a delete aimed at a resource inside a stack.
+Protection from deletion SHALL be declared as a capability of each environment
+in the infrastructure code, never decided from the environment's name;
+the staging environment does not carry it.
+
+#### Scenario: A delete is aimed at production
+- **WHEN** an operator asks for one of production's stacks to be deleted while its protection is on
+- **THEN** the delete is refused
+- **AND** the public site keeps being served as before
+
+#### Scenario: Production is deleted on purpose
+- **WHEN** an operator turns a production stack's deletion protection off and then deletes that stack
+- **THEN** the delete proceeds
+
+#### Scenario: A delete is aimed at staging
+- **WHEN** an operator asks for one of staging's stacks to be deleted
+- **THEN** the delete proceeds without protection having to be turned off first
+
+#### Scenario: Protection reaches infrastructure that already exists
+- **WHEN** a production stack that existed before its protection was declared is next deployed
+- **THEN** it carries deletion protection from that deployment on
