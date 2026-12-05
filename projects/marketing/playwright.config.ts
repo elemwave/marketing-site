@@ -39,20 +39,52 @@ export default defineConfig({
     timeout: 120_000,
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: "**/nav-drawer.spec.ts" },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      // nav-drawer.spec.ts: the Open menu button shows only below the 761px breakpoint and
+      // this project's viewport is wider, so `mobile-chromium` alone runs it; lifted when
+      // this project's viewport is narrower than that breakpoint.
+      testIgnore: "**/nav-drawer.spec.ts",
+    },
     {
       name: "firefox",
       use: { ...devices["Desktop Firefox"] },
+      // accessibility.spec.ts: its findings live in structure, names, contrast and target
+      // sizes, which do not vary by engine, so `chromium` alone runs it; lifted when a
+      // finding is shown to vary by engine.
+      // nav-drawer.spec.ts: the Open menu button shows only below the 761px breakpoint and
+      // this project's viewport is wider, so `mobile-chromium` alone runs it; lifted when
+      // this project's viewport is narrower than that breakpoint.
+      // visual-regression.spec.ts: its baselines are made for desktop Chromium alone, so
+      // `chromium` alone runs it; lifted when a visual defect specific to another engine
+      // reaches staging or production.
       testIgnore: ["**/accessibility.spec.ts", "**/nav-drawer.spec.ts", "**/visual-regression.spec.ts"],
     },
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
+      // accessibility.spec.ts: its findings live in structure, names, contrast and target
+      // sizes, which do not vary by engine, so `chromium` alone runs it; lifted when a
+      // finding is shown to vary by engine.
+      // nav-drawer.spec.ts: the Open menu button shows only below the 761px breakpoint and
+      // this project's viewport is wider, so `mobile-chromium` alone runs it; lifted when
+      // this project's viewport is narrower than that breakpoint.
+      // visual-regression.spec.ts: its baselines are made for desktop Chromium alone, so
+      // `chromium` alone runs it; lifted when a visual defect specific to another engine
+      // reaches staging or production.
       testIgnore: ["**/accessibility.spec.ts", "**/nav-drawer.spec.ts", "**/visual-regression.spec.ts"],
     },
     {
       name: "mobile-chromium",
       use: { ...devices["Pixel 5"] },
+      // accessibility.spec.ts: this project shares `chromium`'s engine, and the file already
+      // scans every page at the 375 by 812 phone width inside `chromium`, so it is left out
+      // here; lifted when that phone-width scan leaves `chromium`, or a finding is shown to
+      // vary with the device profile rather than the width.
+      // visual-regression.spec.ts: its baselines exist for the `chromium` project at desktop
+      // width alone, so this project's phone viewport has none to compare against; lifted
+      // when a visual defect at phone width reaches staging or production.
       testIgnore: ["**/accessibility.spec.ts", "**/visual-regression.spec.ts"],
       // A test tagged `@desktop-only` sets its own viewport or measures a desktop
       // pace; the mobile project leaves it to the desktop ones.
