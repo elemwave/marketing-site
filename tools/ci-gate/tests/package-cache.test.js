@@ -189,41 +189,6 @@ describe('the make-driven installs take the shared package cache', () => {
   });
 });
 
-// Read as text: the script is bash, and the Node image these tests run in carries no bash.
-describe('the duplication check keeps jscpd in the shared package cache', () => {
-  const script = () => executableLines(readRepoFile('scripts/check-duplication-budgets.sh')).join('\n');
-  /** Each `docker run` command of the script, with its continuation lines. */
-  const runs = () =>
-    script()
-      .split(/(?=^ *(?:if ! )?docker run )/m)
-      .filter((part) => /^ *(?:if ! )?docker run /.test(part));
-  const jscpdRun = () => runs().find((run) => run.includes('jscpd@'));
-  /** The branch the script takes where the Makefile decided a cache. */
-  const decidedBranch = () => /^if \[\[ -n "\$\{PACKAGE_CACHE_NPM_DIR:-\}" \]\]; then\n([\s\S]*?)^fi$/m.exec(script());
-
-  it('the jscpd run mounts the decided cache and keeps /tmp/.npm without one', () => {
-    expect(script()).toMatch(/^jscpd_cache=\(-e npm_config_cache=\/tmp\/\.npm\)$/m);
-    expect(decidedBranch()?.[1]).toMatch(
-      /^ {4}jscpd_cache=\(-v "\$PACKAGE_CACHE_NPM_DIR:\/package-cache" -e npm_config_cache=\/package-cache\)$/m,
-    );
-    expect(jscpdRun()).toMatch(/^ {4}"\$\{jscpd_cache\[@\]\}" \\$/m);
-    expect(jscpdRun()).not.toMatch(/npm_config_cache=/);
-  });
-
-  it('the jscpd run prefers the cache for npx', () => {
-    expect(jscpdRun()).toMatch(/npx --yes --prefer-offline "jscpd@\$JSCPD_VERSION"/);
-  });
-
-  it('the jscpd run takes the host identity only where a cache is decided', () => {
-    expect(script()).toMatch(/^jscpd_user="\$\(id -u\):\$\(id -g\)"$/m);
-    expect(decidedBranch()?.[1]).toMatch(/^ {4}jscpd_user="\$\{HOST_UID:-\$\(id -u\)\}:\$\{HOST_GID:-\$\(id -g\)\}"$/m);
-    expect(jscpdRun()).toMatch(/-u "\$jscpd_user"/);
-    const others = runs().filter((run) => !run.includes('jscpd@'));
-    expect(others).toHaveLength(2);
-    for (const run of others) expect(run).toMatch(/-u "\$\(id -u\):\$\(id -g\)"/);
-  });
-});
-
 // Read as text, for the same reason: the launcher library is bash and runs docker.
 describe('the red-run fill takes the shared package cache', () => {
   const library = () => executableLines(readRepoFile('scripts/red-run/lib.sh')).join('\n');

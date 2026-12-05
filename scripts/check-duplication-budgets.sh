@@ -7,19 +7,24 @@
 # The attribution and the comparison live in `scripts/lib/duplication-report.mjs`;
 # this script's whole job is to produce a report for it.
 #
-# It runs jscpd in a throwaway Node container so that the pinned version below
-# is the only one ever used and nothing is installed on the host or in the
-# application image. One run covers every scanned tree, so a clone that crosses
-# from one tree to another is counted rather than invisible to a per-tree run.
+# It runs the jscpd that the app workspace's lock file installed
+# (`projects/marketing`, a development dependency at an exact version), so the
+# measurement depends on the tree and not on the registry: the detector's
+# container has no network, and nothing is installed on the host or in the
+# application image. A stale or missing workspace install is refused before
+# anything is measured, as the other repository-level checks refuse it. One run
+# covers every scanned tree, so a clone that crosses from one tree to another is
+# counted rather than invisible to a per-tree run.
 #
 # Three parts of the invocation below are load-bearing. Change any of them and
 # every recorded percentage becomes a number produced by a different instrument:
 #
-#   * **The pinned jscpd version.** Not `@latest`. jscpd 4 and 5.0.12 disagree
-#     substantially on the same tree, so an unpinned version would fail this gate
-#     on a pull request that changed nothing, and the failure would look like the
-#     contributor's fault. A version bump is a deliberate act that re-records
-#     every budget and says so.
+#   * **The jscpd version the lock file holds.** jscpd 4 and 5.0.12 disagree
+#     substantially on the same tree, so a moved version would fail this gate on
+#     a pull request that changed nothing, and the failure would look like the
+#     contributor's fault. The version moves only with
+#     `make shape-duplication-update` in the same change, which re-records every
+#     budget and says so (`specs/decisions/verification-gate-tiers-and-ci-parity.md`).
 #   * **`--absolute`.** jscpd strips the common path prefix without it, and the
 #     reporter cannot attribute a clone to an area from a stripped path. It
 #     refuses rather than guessing, but the flag is what makes that unnecessary.
@@ -48,9 +53,6 @@
 #   2  the report, the baseline, the tooling, or the invocation is unusable
 set -Eeuo pipefail
 
-# Pinned exactly. See the header: an unpinned version moves the numbers more
-# than a quarter of code changes do.
-readonly JSCPD_VERSION="5.4.3"
 readonly NODE_IMAGE="${DUPLICATION_NODE_IMAGE:-public.ecr.aws/docker/library/node:26-alpine}"
 
 # The setting the recorded percentages were measured with. Changing either value invalidates
@@ -115,6 +117,16 @@ cleanup() {
 trap cleanup EXIT
 
 ensure_tool_image "$NODE_IMAGE" || exit 2
+
+# The detector comes from the app workspace's install, so a stale or missing
+# one is unusable tooling: refused before anything is measured, with the
+# guard's own message naming the workspace and the command that refreshes it.
+docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    -v "$ROOT_DIR:/repo:ro" \
+    -w /repo \
+    "$NODE_IMAGE" \
+    sh scripts/require-workspace-dependencies.sh projects/marketing || exit 2
 
 # Whether the daemon can reach a directory bind-mounted from here, and whether a
 # container running as this user can then write into it.
@@ -190,32 +202,17 @@ if [[ "$MODE" == "update" ]]; then
     repo_mount="$ROOT_DIR:/repo"
 fi
 
-# Where jscpd is kept. Run through make on an Overboards worker, the Makefile
-# hands over the shared package cache directory it decided
-# (PACKAGE_CACHE_NPM_DIR), and jscpd and its dependencies are kept there, so a
-# second run downloads nothing. The container then runs as the user make
-# exports (HOST_UID), who on a worker's rootless engine is the workspace owner
-# who made the cache directory; `id -u` would map to a user that cannot write
-# it. Without a decided cache, jscpd keeps a throwaway cache and the invoking
-# user, as before.
-jscpd_cache=(-e npm_config_cache=/tmp/.npm)
-jscpd_user="$(id -u):$(id -g)"
-if [[ -n "${PACKAGE_CACHE_NPM_DIR:-}" ]]; then
-    jscpd_cache=(-v "$PACKAGE_CACHE_NPM_DIR:/package-cache" -e npm_config_cache=/package-cache)
-    jscpd_user="${HOST_UID:-$(id -u)}:${HOST_GID:-$(id -g)}"
-fi
-
 # Every clone jscpd can find in the scanned trees, reported as JSON with
-# absolute paths.
+# absolute paths, by the installed detector, with no network to fetch another.
 if ! docker run --rm \
-    -u "$jscpd_user" \
+    --network none \
+    -u "$(id -u):$(id -g)" \
     -v "$ROOT_DIR:/repo:ro" \
     -v "$REPORT_DIR:/out" \
-    "${jscpd_cache[@]}" \
     -e HOME=/tmp \
     -w /repo \
     "$NODE_IMAGE" \
-    npx --yes --prefer-offline "jscpd@$JSCPD_VERSION" \
+    /repo/projects/marketing/node_modules/.bin/jscpd \
     --min-lines "$MIN_LINES" \
     --min-tokens "$MIN_TOKENS" \
     --absolute \
