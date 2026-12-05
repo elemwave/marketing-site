@@ -186,7 +186,7 @@ describe('the gate entry points', () => {
     const listed = sh('sh scripts/run-ci-stage.sh --list', { env: { CI_STAGES: 'Lint|cheap|lint|lint|' } });
 
     expect(listed.status).toBe(0);
-    expect(listed.stdout.split('\n').filter(Boolean)).toHaveLength(14);
+    expect(listed.stdout.split('\n').filter(Boolean)).toHaveLength(16);
     expect(listed.stdout).toBe(real.stdout);
   });
 
