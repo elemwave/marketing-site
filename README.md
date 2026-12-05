@@ -74,6 +74,11 @@ After a manifest or lock file change run both. Each skips and says so when its
 install already matches, so running them every time is cheap.
 A repository-level check run against an out-of-date working-tree install
 fails before producing a result and names `make deps-workspace`.
+Dependency installs run no package's install script: each workspace's `.npmrc`
+sets `ignore-scripts=true`, and the release's browser install passes
+`--ignore-scripts`.
+The duplication detector is installed from the app workspace's lock file, so
+`make shape-duplication` needs no network once dependencies are installed.
 
 **On an Overboards worker the installs reuse the worker's shared package cache.**
 The worker names its root in `OVERBOARDS_PACKAGE_CACHE_DIR` (`/workspace/.cache`).
