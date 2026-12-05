@@ -342,6 +342,140 @@ describe('evaluateAuditReport', () => {
   });
 });
 
+/**
+ * What `npm audit --json` printed, with no network, from `node:26-alpine`
+ * (npm 11.21.3) on 5 December 2026: an answer, but not an audit report.
+ */
+const unreachableAdvisoryServiceAnswer = {
+  message:
+    'request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, ' +
+    'reason: getaddrinfo EAI_AGAIN registry.npmjs.org',
+  error: { summary: '', detail: '' },
+};
+
+function secondAllowance() {
+  return {
+    advisory: 'https://github.com/advisories/GHSA-qxr8-q827-836c',
+    package: 'glob',
+    nodes: ['node_modules/glob'],
+    expires: '2026-12-31',
+    reason: 'Reached only through test tooling.',
+  };
+}
+
+function expectNothingAuditedWithoutOutage(answer) {
+  const evaluate = () =>
+    evaluateAuditReport({
+      report: answer,
+      allowances: [braceExpansionAllowance()],
+      today: '2026-07-26',
+    });
+
+  expect(evaluate).toThrow(/nothing was audited/);
+  expect(evaluate).not.toThrow(/could not be reached|brace-expansion/);
+}
+
+describe('an answer that is not a complete audit report', () => {
+  it('does not pass when npm could not reach the advisory service and no exception is recorded', () => {
+    expect(() =>
+      evaluateAuditReport({
+        report: unreachableAdvisoryServiceAnswer,
+        allowances: [],
+        today: '2026-12-05',
+      }),
+    ).toThrow(/nothing was audited/);
+  });
+
+  it('names no recorded exception when npm could not reach the advisory service', () => {
+    const evaluate = () =>
+      evaluateAuditReport({
+        report: unreachableAdvisoryServiceAnswer,
+        allowances: [braceExpansionAllowance(), secondAllowance()],
+        today: '2026-12-05',
+      });
+
+    expect(evaluate).toThrow(/nothing was audited/);
+    expect(evaluate).not.toThrow(/brace-expansion|glob|GHSA-|allow|exception/i);
+  });
+
+  it('says in plain words that the advisory service could not be reached, and shows what npm said', () => {
+    expect(() =>
+      evaluateAuditReport({
+        report: unreachableAdvisoryServiceAnswer,
+        allowances: [],
+        today: '2026-12-05',
+      }),
+    ).toThrow(
+      /advisory service could not be reached[\s\S]*getaddrinfo EAI_AGAIN registry\.npmjs\.org/,
+    );
+  });
+
+  it.each([
+    [
+      'a registry that never answers',
+      'network timeout at: https://registry.npmjs.org/-/npm/v1/security/advisories/bulk',
+    ],
+    [
+      'a registry that drops the connection',
+      'request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, reason: socket hang up',
+    ],
+  ])('says in plain words that the advisory service could not be reached for %s', (_case, message) => {
+    expect(() =>
+      evaluateAuditReport({
+        report: { message, error: { summary: '', detail: '' } },
+        allowances: [],
+        today: '2026-12-05',
+      }),
+    ).toThrow(/advisory service could not be reached/);
+  });
+
+  it('fails as nothing audited, not as an outage, for an object with no auditReportVersion', () => {
+    expectNothingAuditedWithoutOutage({ vulnerabilities: {} });
+  });
+
+  it('fails as nothing audited, not as an outage, for an object with no vulnerabilities', () => {
+    expectNothingAuditedWithoutOutage({ auditReportVersion: 2 });
+  });
+
+  it('fails as nothing audited, not as an outage, for a version that is not a number', () => {
+    expectNothingAuditedWithoutOutage({ auditReportVersion: '2', vulnerabilities: {} });
+  });
+
+  it('fails as nothing audited, not as an outage, for vulnerabilities that are not an object', () => {
+    expectNothingAuditedWithoutOutage({ auditReportVersion: 2, vulnerabilities: [] });
+  });
+
+  it('fails as nothing audited, not as an outage, for vulnerabilities that are null', () => {
+    expectNothingAuditedWithoutOutage({ auditReportVersion: 2, vulnerabilities: null });
+  });
+
+  it('fails as nothing audited, not as an outage, for an array', () => {
+    expectNothingAuditedWithoutOutage([{ auditReportVersion: 2, vulnerabilities: {} }]);
+  });
+
+  it('fails as nothing audited, not as an outage, for null', () => {
+    expectNothingAuditedWithoutOutage(null);
+  });
+
+  it('fails as nothing audited, not as an outage, for a number', () => {
+    expectNothingAuditedWithoutOutage(0);
+  });
+
+  it('fails as nothing audited, not as an outage, for a string', () => {
+    expectNothingAuditedWithoutOutage('ok');
+  });
+
+  it('accepts a complete report whatever its numeric version', () => {
+    const result = evaluateAuditReport({
+      report: { ...reportWithBraceExpansion(), auditReportVersion: 3 },
+      allowances: [braceExpansionAllowance()],
+      today: '2026-07-26',
+    });
+
+    expect(result).toEqual({ failures: [], expired: [], unused: [] });
+  });
+});
+
 describe('the recorded allowlist', () => {
   const recorded = JSON.parse(
     readFileSync(

@@ -17,7 +17,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { NPM_AUDIT_ARGUMENTS } from './audit-command.js';
-import { evaluateAuditReport } from './evaluate-audit-report.js';
+import { describeMissingAuditReport, evaluateAuditReport } from './evaluate-audit-report.js';
 
 const ALLOWLIST_PATH = new URL('../../config/audit-allowlist.json', import.meta.url);
 
@@ -45,11 +45,13 @@ function readAllowances(scope) {
 
 /**
  * `npm audit` exits non-zero whenever it finds anything, which is the normal
- * case here — the report on stdout is what matters. Only unparseable output
- * means npm itself failed.
+ * case here — the answer on stdout is what matters. Empty or unparseable
+ * output is no audit report, and is described as `evaluateAuditReport`
+ * describes parsed JSON that is not one.
  */
 function runNpmAudit() {
   let stdout;
+  let stderr = '';
 
   try {
     stdout = execFileSync('npm', NPM_AUDIT_ARGUMENTS, {
@@ -59,16 +61,13 @@ function runNpmAudit() {
     });
   } catch (error) {
     stdout = error.stdout ?? '';
-
-    if (!stdout.trim()) {
-      throw new Error(`npm audit could not be run: ${error.stderr || error.message}`, { cause: error });
-    }
+    stderr = error.stderr || (stdout.trim() ? '' : error.message);
   }
 
   try {
     return JSON.parse(stdout);
   } catch {
-    throw new Error(`npm audit did not return a JSON report:\n${stdout}`);
+    throw new Error(describeMissingAuditReport([stdout, stderr].filter((text) => text.trim()).join('\n')));
   }
 }
 
