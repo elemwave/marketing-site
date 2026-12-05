@@ -119,6 +119,8 @@ first.
 | ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------- |
 | `make lint FILES="a.tsx b.tsx"`                  | ESLint over the app                                | `FILES` names app files. The recipe expands `$(FILES)` unquoted, so a route-group path such as `app/(site)/(home)/page.tsx` is parsed as a subshell; run `docker compose run --rm app npm run lint -- 'app/(site)/(home)/page.tsx'` instead |
 | `make lint` (its `tools/` line alone)             | ESLint over `tools/`, with Node-tooling rules      | None: run `docker compose run --rm -v app_node_modules:/node_modules:ro app npm run lint:tools` alone to repeat just that check |
+| `make lint-shell FILES="a.sh b.sh"`              | ShellCheck over every tracked shell script, run in the `tools` image | `FILES` names scripts; a name holding a space is written in quotes, and the rest are skipped with a reason or left out |
+| `make lint-workflows FILES=".github/workflows/ci.yml"` | actionlint over the workflows and their inline `run:` scripts, run in the `tools` image | `FILES` names workflow files directly under `.github/workflows/`; anything else is skipped with a reason or left out |
 | `make typecheck`                                 | TypeScript, app and infrastructure                 | None: the compiler checks whole projects          |
 | `make test-app`                                  | App and tooling tests with the coverage gates      | None: coverage is measured over the whole suite   |
 | `make test-infrastructure PATHS=test/x.test.ts`  | Infrastructure tests                               | `PATHS` names test files                          |
@@ -160,8 +162,10 @@ checkout's files are owned by a remapped root the build's `out/` directory canno
 in three tiers declared once in `scripts/lib/ci-stages.sh`:
 
 1. **prepare**: the Node image, the app image and the dependencies
-   (the browser tests pull their own image when they first run);
-2. **cheap**: lint, type-check, file size, duplication, complexity and audit, all in parallel;
+   (the browser tests pull their own image when they first run, and the shell
+   analysis and the workflow lint build the `tools` image when they first run);
+2. **cheap**: lint, the shell analysis, the workflow lint, type-check, file size, duplication,
+   complexity and audit, all in parallel;
 3. **verify**: the app tests then the static export, the infrastructure tests beside them,
    then the browser tests and the performance budget, which read the export.
 
@@ -348,7 +352,7 @@ from `staging` to `main`.
 | The governing standards        | [`FRAMEWORK.md`](./FRAMEWORK.md), with project rules in [`FRAMEWORK.local.md`](./FRAMEWORK.local.md)                                                                                   |
 | The full verification gate     | `make ci` from the repository root. Every check must pass, not only the changed layer's. `make ci-stages` lists its stages; `make ci-stage STAGE="…"` re-runs one as a diagnostic, never a verdict                                                                                                |
 | The landing CI                 | `CI` ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) is this project's full verification on `main`: every push to `main` runs it, with no path filter, and its jobs run every stage `make ci` runs, as `tools/ci-gate/tests/ci-parity.test.js` holds it to. Production deployment starts only after `CI` has passed on `main`: the `dispatch-deploy` job of `main`'s `CI` run needs `CI` to have succeeded before it dispatches [Deploy](./.github/workflows/deploy.yml), which no push starts and which refuses a revision that has no successful `CI` check |
-| Targeted checks                | The focused checks under [Verification](#verification): `make lint FILES="…"`, `make typecheck`, `make test-app`, `make test-infrastructure PATHS=…`, the shape checks, `make audit`, and `make e2e` or `make performance-budget` after `make app-build` |
+| Targeted checks                | The focused checks under [Verification](#verification): `make lint FILES="…"`, `make lint-shell FILES="…"`, `make lint-workflows FILES="…"`, `make typecheck`, `make test-app`, `make test-infrastructure PATHS=…`, the shape checks, `make audit`, and `make e2e` or `make performance-budget` after `make app-build` |
 | Where a systemic lesson lands  | `FRAMEWORK.local.md`, inside the section already covering the topic                                                                                                                   |
 | How the red run starts tests   | `.overboards/red-run.json` and `scripts/red-run/`, as [The convergence red run](#the-convergence-red-run) describes |
 | Card commit subjects           | `[EWM-<number>] type(scope): description`, as `FRAMEWORK.local.md § Card commit subjects` states |
