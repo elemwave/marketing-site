@@ -23,11 +23,11 @@ describe('app dependency preparation', () => {
   let app;
   let bin;
 
-  /** A stand-in `npm ci` that records its runs and leaves a lint tool behind, as the real one does. */
+  /** A stand-in `npm ci` that records its runs and their arguments and leaves a lint tool behind, as the real one does. */
   function stubNpm(exitCode = 0) {
     writeFileSync(
       path.join(bin, 'npm'),
-      `#!/bin/sh\necho run >> "${app}/npm-runs"\n` +
+      `#!/bin/sh\necho run >> "${app}/npm-runs"\necho "$*" >> "${app}/npm-args"\n` +
         (exitCode === 0
           ? `mkdir -p node_modules/.bin && : > node_modules/.bin/eslint && chmod +x node_modules/.bin/eslint\n`
           : '') +
@@ -71,6 +71,12 @@ describe('app dependency preparation', () => {
     expect(result.status).toBe(0);
     expect(runs()).toBe(1);
     expect(result.stdout).toMatch(/running npm ci/);
+  });
+
+  it('installs with the cache preferred', () => {
+    prepare();
+
+    expect(readFileSync(path.join(app, 'npm-args'), 'utf8')).toBe('ci --prefer-offline\n');
   });
 
   it('skips when the declared dependencies match the last installation and says so', () => {
@@ -161,7 +167,7 @@ describe('app dependency preparation', () => {
   it('is what the deps recipe runs inside the app container, instead of testing for a lint tool', () => {
     const body = executableLines(recipe('deps').join('\n')).join('\n');
 
-    expect(body).toMatch(/docker compose run --rm -T \$\{s\} sh -s < scripts\/ensure-app-dependencies\.sh/);
+    expect(body).toMatch(/docker compose run --rm -T \$\(npm-cache-run\) \$\{s\} sh -s < scripts\/ensure-app-dependencies\.sh/);
     expect(body).not.toMatch(/node_modules\/\.bin\/eslint/);
   });
 });

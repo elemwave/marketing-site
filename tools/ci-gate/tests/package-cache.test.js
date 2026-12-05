@@ -2,10 +2,23 @@ import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ROOT, sh } from './sh.js';
+import { ROOT, executableLines, readRepoFile, sh } from './sh.js';
 
 const DECIDE = path.join(ROOT, 'scripts/package-cache-dir.sh');
 const PROJECT_DIR = 'elemwave-marketing-npm';
+
+/** The recipe lines of one Makefile target: the tab-indented lines after its rule line. */
+function recipe(target) {
+  const lines = readRepoFile('Makefile').split('\n');
+  const start = lines.findIndex((line) => line.startsWith(`${target}:`));
+  expect(start).toBeGreaterThanOrEqual(0);
+  const body = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('\t')) break;
+    body.push(line);
+  }
+  return body;
+}
 
 describe('the shared package cache decision', () => {
   let scratch;
@@ -90,5 +103,88 @@ describe('the shared package cache decision', () => {
     expect(result.stderr.split('\n').filter(Boolean)).toHaveLength(1);
     expect(result.stderr).toContain(scratch);
     chmodSync(path.join(scratch, PROJECT_DIR), 0o755);
+  });
+});
+
+describe('the make-driven installs take the shared package cache', () => {
+  const makefile = () => executableLines(readRepoFile('Makefile'));
+  const body = (target) => executableLines(recipe(target).join('\n')).join('\n');
+  /** The command of deps-workspace that installs, rather than heals or checks, with its continuation lines. */
+  const workspaceInstall = () => {
+    const lines = body('deps-workspace').split('\n');
+    const end = lines.findIndex((line) => /ensure-app-dependencies\.sh(?! --check)/.test(line));
+    let start = end;
+    while (start > 0 && lines[start - 1].endsWith('\\')) start -= 1;
+    return lines.slice(start, end + 1).join('\n');
+  };
+
+  it('decides the cache once, inside the guard for a named root, and exports the decided directory', () => {
+    const lines = makefile();
+    const guard = lines.indexOf('ifneq ($(value OVERBOARDS_PACKAGE_CACHE_DIR),)');
+    const decisions = lines.flatMap((line, index) => (line.includes('scripts/package-cache-dir.sh') ? [index] : []));
+    const end = lines.indexOf('endif', guard);
+
+    expect(guard).toBeGreaterThanOrEqual(0);
+    expect(decisions).toHaveLength(1);
+    expect(decisions[0]).toBeGreaterThan(guard);
+    expect(decisions[0]).toBeLessThan(end);
+    expect(lines[decisions[0]]).toMatch(/^PACKAGE_CACHE_NPM_DIR := \$\(shell sh scripts\/package-cache-dir\.sh\)$/);
+    expect(lines).toContain('export PACKAGE_CACHE_NPM_DIR');
+  });
+
+  /** The lines of the decision block, from its guard to the guard's own closing `endif`. */
+  const decisionBlock = () => {
+    const lines = makefile();
+    const guard = lines.indexOf('ifneq ($(value OVERBOARDS_PACKAGE_CACHE_DIR),)');
+    let depth = 0;
+    for (let index = guard; index < lines.length; index += 1) {
+      if (/^if(n?eq|n?def) /.test(lines[index])) depth += 1;
+      if (lines[index] === 'endif' && --depth === 0) return lines.slice(guard, index + 1);
+    }
+    return [];
+  };
+
+  it('empties the root for the commands it starts when the decision found it unusable', () => {
+    const block = decisionBlock();
+    const decision = block.findIndex((line) => line.includes('scripts/package-cache-dir.sh'));
+    const unusable = block.indexOf('ifeq ($(PACKAGE_CACHE_NPM_DIR),)');
+
+    expect(unusable).toBeGreaterThan(decision);
+    expect(block[unusable + 1]).toBe('override OVERBOARDS_PACKAGE_CACHE_DIR :=');
+    expect(block[unusable + 2]).toBe('endif');
+  });
+
+  it('empties the decided directory when no root is named, so an inherited one never reaches a recipe', () => {
+    const block = decisionBlock();
+    const otherwise = block.lastIndexOf('else');
+
+    expect(otherwise).toBeGreaterThan(block.indexOf('ifeq ($(PACKAGE_CACHE_NPM_DIR),)') + 2);
+    expect(block.slice(otherwise + 1, -1)).toEqual(['PACKAGE_CACHE_NPM_DIR :=']);
+  });
+
+  it('install keeps its downloads in the cache and prefers it', () => {
+    expect(body('install')).toMatch(/docker compose run --rm \$\(npm-cache-run\) \$\{s\} npm ci --prefer-offline$/);
+  });
+
+  it('deps carries the cache options', () => {
+    expect(body('deps')).toMatch(/docker compose run --rm -T \$\(npm-cache-run\) \$\{s\} sh -s < scripts\/ensure-app-dependencies\.sh/);
+  });
+
+  it("deps-workspace's install line carries the cache options", () => {
+    const install = workspaceInstall();
+
+    expect(install).toMatch(/\$\(npm-cache-run\)/);
+    expect(install).not.toMatch(/\$\(repo-run\)/);
+  });
+
+  it('every make-driven install that takes the cache runs as the identity make exports', () => {
+    const compose = executableLines(readRepoFile('docker-compose.yml')).join('\n');
+    const appService = compose.slice(compose.indexOf('  app:'), compose.indexOf('\n  nginx:'));
+    const install = workspaceInstall();
+
+    expect(appService).toMatch(/^ {4}user: '\$\{HOST_UID:-0\}:\$\{HOST_GID:-0\}'$/m);
+    expect(body('install')).toMatch(/docker compose run .*\$\(npm-cache-run\) \$\{s\}/);
+    expect(body('deps')).toMatch(/docker compose run .*\$\(npm-cache-run\) \$\{s\}/);
+    expect(install).toMatch(/docker run --rm -u \$\(HOST_UID\):\$\(HOST_GID\) .*\$\(npm-cache-run\)/s);
   });
 });

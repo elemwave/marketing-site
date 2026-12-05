@@ -20,6 +20,30 @@ PLAYWRIGHT_IMAGE = mcr.microsoft.com/playwright:v1.65.2-noble
 repo-run = docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp \
 	-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc
 
+# The shared package cache root an Overboards worker names
+# (OVERBOARDS_PACKAGE_CACHE_DIR), where npm keeps the installs' downloads, in
+# the project's own directory, so a warm master carries them to the next run.
+# Decided once per make command, here, by scripts/package-cache-dir.sh, so an
+# installing command says once that a root cannot be used. A root that cannot
+# be used is emptied for the commands a recipe starts, so a gate's stages do
+# not say it again. The root is taken as typed and reaches the script through
+# the environment. With no root named, nothing here runs and every install
+# keeps its throwaway cache.
+ifneq ($(value OVERBOARDS_PACKAGE_CACHE_DIR),)
+override OVERBOARDS_PACKAGE_CACHE_DIR := $(value OVERBOARDS_PACKAGE_CACHE_DIR)
+export OVERBOARDS_PACKAGE_CACHE_DIR
+PACKAGE_CACHE_NPM_DIR := $(shell sh scripts/package-cache-dir.sh)
+ifeq ($(PACKAGE_CACHE_NPM_DIR),)
+override OVERBOARDS_PACKAGE_CACHE_DIR :=
+endif
+else
+PACKAGE_CACHE_NPM_DIR :=
+endif
+export PACKAGE_CACHE_NPM_DIR
+# The `run` options of a container that installs: the decided directory as
+# npm's cache, read from the environment rather than pasted into shell text.
+npm-cache-run = $(if $(PACKAGE_CACHE_NPM_DIR),-v "$$PACKAGE_CACHE_NPM_DIR:/package-cache" -e npm_config_cache=/package-cache)
+
 .PHONY: help
 help: ## Display this help message
 	@sh scripts/make-help.sh $(MAKEFILE_LIST)
@@ -52,7 +76,7 @@ node-modules-ownership: ## Give the node_modules volume back to the invoking use
 
 .PHONY: deps
 deps: node-modules-ownership ## Install the app's dependencies in the container unless they already match package-lock.json (idempotent)
-	@docker compose run --rm -T ${s} sh -s < scripts/ensure-app-dependencies.sh
+	@docker compose run --rm -T $(npm-cache-run) ${s} sh -s < scripts/ensure-app-dependencies.sh
 
 .PHONY: deps-workspace
 # Compose mounts the app's node_modules volume inside the bind-mounted app
@@ -70,7 +94,9 @@ deps-workspace: ## Install the app and infrastructure dependencies the repositor
 			mkdir -p "$$workspace/node_modules"; \
 			chown -R $(HOST_UID):$(HOST_GID) "$$workspace/node_modules"; \
 		done'
-	@$(repo-run) 'for workspace in projects/marketing infra; do (cd $$workspace && sh /repo/scripts/ensure-app-dependencies.sh) || exit 1; done'
+	@docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp $(npm-cache-run) \
+		-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc \
+		'for workspace in projects/marketing infra; do (cd $$workspace && sh /repo/scripts/ensure-app-dependencies.sh) || exit 1; done'
 
 .PHONY: lint
 lint: ## Lint the app (add FILES="a.tsx b.tsx" to narrow) and tools/ (no narrowed form)
@@ -185,7 +211,7 @@ bash: ## Connect to the app container
 
 .PHONY: install
 install: node-modules-ownership ## Install project dependencies
-	docker compose run --rm ${s} npm ci
+	docker compose run --rm $(npm-cache-run) ${s} npm ci --prefer-offline
 
 .PHONY: performance-budget
 performance-budget: ## Check the static export against the performance budget (build first)

@@ -39,5 +39,5 @@ fi
 
 echo 'Dependencies changed: running npm ci'
 rm -f "$marker"
-npm ci
+npm ci --prefer-offline
 printf '%s\n' "$declared" > "$marker"
