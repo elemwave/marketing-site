@@ -1,0 +1,45 @@
+# Dependency holds
+
+The one record of every dependency held below its newest stable release:
+runtimes, images, tools, actions and packages.
+Each entry gives the version held, the newest release measured, the reason,
+the condition that releases it, and the date it was last checked.
+
+The versions in use are read from the manifests, the lockfiles and the pins,
+never from this file, so no entry copies one.
+A dependency at its newest stable release is not a hold, even when it is pinned
+to an exact version, and nor is one whose newer release is still within the
+update wait of the board's recurring dependency card (3 days for a patch,
+7 days for a minor, 7 days after a newer major's first release).
+Neither is listed here.
+
+The dependency maintenance run reads this file before raising anything,
+re-measures and re-dates every entry, removes an entry once its release
+condition is met and the update is taken, and adds an entry for every
+dependency it leaves below its newest stable release for a reason.
+A decision record that holds a package back adds its entry here in the same
+change (`FRAMEWORK.local.md` § "A decision record can hold a dependency at its
+version").
+With no hold, this file says so and keeps the date it was last checked.
+
+Last checked for holds across both workspaces, the images, the actions and the
+Node runtime on 5 Dec 2026.
+
+## Holds
+
+### `typescript` (`projects/marketing` and `infra`)
+
+- **Version held** — the 6 major line, in both workspaces.
+- **Newest release measured** — 7.0.2 (`npm view typescript dist-tags`, 5 Dec 2026;
+  7.1 is at release candidate).
+- **Reason** — packages the project uses refuse TypeScript 7, each at its
+  newest release:
+  `typescript-eslint`, which `eslint-config-next` brings, peers
+  `typescript >=4.8.4 <6.1.0`;
+  `eslint-plugin-sonarjs` depends on `typescript >=5 <6.1.0`;
+  `ts-jest` peers `typescript >=4.3 <7`.
+  Kept back by Jose Diaz on 1 Nov 2026 (card EWM-31).
+- **Released when** — every package the project uses that states a TypeScript
+  range accepts the newest TypeScript 7 release; the upgrade itself is card
+  EWM-31.
+- **Last checked** — 5 Dec 2026.

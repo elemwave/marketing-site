@@ -92,12 +92,20 @@ arrives as a review finding instead of in the same batch.
 
 ## A decision record can hold a dependency at its version
 
-**Before raising a dependency in a maintenance run, search
-`specs/decisions/` for its name.**
+**Before raising a dependency in a maintenance run, read
+`docs/dependency-holds.md` and search `specs/decisions/` for its name.**
 A record that pins an exact version, or keeps a minor line, holds the
 update back whatever the registry offers or a trial bump shows.
 The manifest carries no comment saying so, so a pinned exact version
 looks like any other until that search is made.
+
+**Keep `docs/dependency-holds.md` current in the same run.**
+Re-measure and re-date every entry, remove one whose release condition
+is met once the update is taken, and add one for every dependency the
+run leaves below its newest stable release for a reason.
+A decision record that holds a package back adds its entry there in
+the same change, or the next run finds the hold only by searching
+names again.
 
 **Link a decision record with a root-anchored path
 (`/specs/decisions/<name>.md`), whatever `docs/aircury/capabilities/decision-records.md` shows.**
