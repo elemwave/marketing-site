@@ -278,6 +278,21 @@ A revision that fails CI is never published.
 `https://elemwave.com` is forwarded to `https://www.elemwave.com` by the domain registrar,
 outside this repository.
 
+The automatic publication to production never moves production back to an older revision:
+on `main`, CI dispatches Deploy only while the commit it verified is still the newest commit of `main`,
+and otherwise ends green with a notice naming both commits.
+A person goes back on purpose by opening **Actions → Deploy → Run workflow** on `main` and naming the revision in `target_sha`,
+and also naming that revision's CI run in `source_run_id` when the revision is not among the 50 most recent successful push runs of `CI`,
+because Deploy looks no further back than that and otherwise fails with "No checked run found".
+A revision's checked export is kept for 7 days and is recreated by re-running that revision's CI run,
+which for a revision that is no longer the newest of `main` publishes nothing by itself,
+so Deploy is then run by hand as above;
+start that re-run only when no newer `CI` run on `main` is in progress,
+because a re-run joins that branch's concurrency group and cancels the run in progress.
+A re-run executes the workflow file of its own commit, so the run of a revision from before `dispatch-deploy` gained this check
+still dispatches Deploy for its own revision when re-run, and publishes it;
+GitHub allows a re-run for 30 days, so for that long re-run such a run only when publishing that revision is the intention.
+
 The AWS resources are defined with CDK in [`infra/`](./infra);
 its [README](./infra/README.md) holds the one-off setup runbook.
 
