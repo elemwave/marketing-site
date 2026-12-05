@@ -130,19 +130,33 @@ describe('Makefile wiring of the workspace guard', () => {
   /** The first executable recipe line of a target, with comment-only lines dropped. */
   const body = (target) => executableLines(recipe(target).join('\n')).join('\n');
 
-  it.each([
-    ['typecheck', 'infra'],
-    ['test-app', 'projects/marketing'],
-    ['test-infrastructure', 'infra'],
-    ['audit', 'projects/marketing infra'],
-  ])('%s refuses a stale install before it runs its check', (target, workspaces) => {
+  /** The target's recipe runs the guard over the workspaces before any other repo-run line, a silencing `@` aside. */
+  function expectGuardBeforeCheck(target, workspaces) {
     const guard = `$(repo-run) 'sh scripts/require-workspace-dependencies.sh ${workspaces}'`;
-    const lines = body(target).split('\n').map((line) => line.trim());
+    const lines = body(target)
+      .split('\n')
+      .map((line) => line.trim().replace(/^@/, ''));
     const guardAt = lines.indexOf(guard);
     const readsInstall = lines.findIndex((line) => /\$\(repo-run\)/.test(line) && !line.includes('require-workspace'));
 
     expect(guardAt).toBeGreaterThanOrEqual(0);
     expect(guardAt).toBeLessThan(readsInstall);
+  }
+
+  it.each([
+    ['typecheck', 'infra'],
+    ['test-app', 'projects/marketing'],
+    ['test-infrastructure', 'infra'],
+    ['audit', 'projects/marketing infra'],
+  ])('%s refuses a stale install before it runs its check', expectGuardBeforeCheck);
+
+  // The formatter is read from the app workspace's install.
+  it('format refuses a stale install before it runs its check', () => {
+    expectGuardBeforeCheck('format', 'projects/marketing');
+  });
+
+  it('format-check refuses a stale install before it runs its check', () => {
+    expectGuardBeforeCheck('format-check', 'projects/marketing');
   });
 
   it('lint refuses a stale install of either workspace before it lints the infrastructure or reads a manifest', () => {

@@ -121,6 +121,16 @@ deps-workspace: ## Install the app and infrastructure dependencies the repositor
 		-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc \
 		'for workspace in projects/marketing infra; do (cd $$workspace && sh /repo/scripts/ensure-app-dependencies.sh) || exit 1; done'
 
+.PHONY: format
+format: ## Lay out the tree with the pinned Prettier, in place, naming each file it changed (whole tree; .prettierignore says what it leaves alone)
+	@$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing'
+	@$(repo-run) 'sh scripts/format-tree.sh --write'
+
+.PHONY: format-check
+format-check: ## Check the tree's layout with the pinned Prettier, changing nothing and naming each unformatted file (what CI runs)
+	@$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing'
+	@$(repo-run) 'sh scripts/format-tree.sh --check'
+
 .PHONY: lint
 lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx" narrows the app only), and check both manifests' packages
 	docker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))
