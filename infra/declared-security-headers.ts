@@ -88,3 +88,43 @@ function parseStrictTransportSecurity(value: string): SniffingAndTransport {
 
     return { accessControlMaxAgeSec, includeSubdomains, preload };
 }
+
+export type DeclaredFramingAndReferrer = {
+    readonly frameOptions?: unknown;
+    readonly referrerPolicy?: unknown;
+};
+
+export type FrameOption = 'DENY' | 'SAMEORIGIN';
+
+export type FramingAndReferrer = {
+    readonly frameOption: FrameOption;
+    readonly referrerPolicy: string;
+};
+
+const FRAME_OPTIONS: readonly string[] = ['DENY', 'SAMEORIGIN'];
+
+const REFERRER_POLICIES: readonly string[] = [
+    'no-referrer',
+    'no-referrer-when-downgrade',
+    'origin',
+    'origin-when-cross-origin',
+    'same-origin',
+    'strict-origin',
+    'strict-origin-when-cross-origin',
+    'unsafe-url',
+];
+
+export function framingAndReferrerFromDeclaration(declaration: DeclaredFramingAndReferrer): FramingAndReferrer {
+    return {
+        frameOption: declaredToken('frameOptions', declaration.frameOptions, FRAME_OPTIONS) as FrameOption,
+        referrerPolicy: declaredToken('referrerPolicy', declaration.referrerPolicy, REFERRER_POLICIES),
+    };
+}
+
+function declaredToken(key: string, value: unknown, allowed: readonly string[]): string {
+    if (typeof value !== 'string' || !allowed.includes(value)) {
+        throw new Error(`Declared ${key} must be one of ${allowed.join(', ')}, got ${JSON.stringify(value)}.`);
+    }
+
+    return value;
+}

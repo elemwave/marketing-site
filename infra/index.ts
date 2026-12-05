@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Construct } from 'constructs';
 import * as securityHeaders from '../config/security-headers.json';
-import { sniffingAndTransportFromDeclaration } from './declared-security-headers';
+import { framingAndReferrerFromDeclaration, sniffingAndTransportFromDeclaration } from './declared-security-headers';
 import { collectHashes, contentPolicyLengthFailure, deployedContentSecurityPolicy } from '../tools/inline-script-hashes';
 import { App, CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import { Certificate, CertificateValidation, type ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
@@ -15,7 +15,7 @@ import {
     FunctionEventType,
     FunctionRuntime,
     HeadersFrameOption,
-    HeadersReferrerPolicy,
+    type HeadersReferrerPolicy,
     HttpVersion,
     PriceClass,
     ResponseHeadersPolicy,
@@ -232,6 +232,7 @@ export class SiteStack extends Stack {
         });
 
         const sniffingAndTransport = sniffingAndTransportFromDeclaration(securityHeaders);
+        const framingAndReferrer = framingAndReferrerFromDeclaration(securityHeaders);
         const responseHeaders = new ResponseHeadersPolicy(this, 'ResponseHeaders', {
             responseHeadersPolicyName: `${APP_NAME}-${environment.name}-response-headers`,
             comment: environment.searchIndexing === 'excluded'
@@ -246,9 +247,10 @@ export class SiteStack extends Stack {
                     override: true,
                 },
                 contentTypeOptions: { override: true },
-                frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
+                frameOptions: { frameOption: HeadersFrameOption[framingAndReferrer.frameOption], override: true },
                 referrerPolicy: {
-                    referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+                    // The reader accepts only the referrer-policy tokens this enum's values spell.
+                    referrerPolicy: framingAndReferrer.referrerPolicy as HeadersReferrerPolicy,
                     override: true,
                 },
                 strictTransportSecurity: {
