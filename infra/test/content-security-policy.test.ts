@@ -1,10 +1,9 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Template } from 'aws-cdk-lib/assertions';
 import * as securityHeaders from '../../config/security-headers.json';
 import { staging, synthesise } from './synthesise';
-import { SiteEnvironment, withPublishedHashes } from '../index';
+import { withPublishedHashes } from '../index';
 import { applyHashes, hashesForHtml } from '../../tools/inline-script-hashes';
 
 /** A directory holding the page documents a deployment finds already published. */
@@ -103,16 +102,12 @@ describe('content security policy length', () => {
     const longList = Array.from({ length: 30 }, (_, index) => hashesForHtml(`<script>script${index}()</script>`)[0]);
     const deployedValue = `${applyHashes(securityHeaders.documentContentSecurityPolicy, longList)}; ${securityHeaders.secureTransportDirectives}`;
 
-    // Cast so the file compiles against a synthesise that takes no hash list; replaced by a plain
-    // call once the convergence red run has recorded this case.
-    const synthesiseWith = synthesise as (environment: SiteEnvironment, hashes: string[]) => Template;
-
     it("refuses to describe the infrastructure when the content policy value is over the hosting provider's quota", () => {
         expect(deployedValue.length).toBeGreaterThan(1783);
 
         let refusal: string | undefined;
         try {
-            synthesiseWith(staging, longList);
+            synthesise(staging, longList);
         } catch (error) {
             refusal = (error as Error).message;
         }

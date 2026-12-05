@@ -5,8 +5,6 @@ const { contentPolicyLengthFailure, TEST_SERVER_LIMIT, DEPLOYED_RESPONSE_HEADERS
 
 describe('contentPolicyLengthFailure', () => {
   it('accepts a value within or exactly at its limit and refuses one a character over', () => {
-    expect(contentPolicyLengthFailure).toBeTypeOf('function');
-
     const within = {
       testServerPolicy: 'a'.repeat(TEST_SERVER_LIMIT - 1),
       deployedValue: 'a'.repeat(DEPLOYED_RESPONSE_HEADERS_LIMIT - 1),
@@ -25,8 +23,6 @@ describe('contentPolicyLengthFailure', () => {
   });
 
   it("names the limit, the value's length, the overshoot and the number of hashes", () => {
-    expect(contentPolicyLengthFailure).toBeTypeOf('function');
-
     const testServer = contentPolicyLengthFailure({ testServerPolicy: 'a'.repeat(2049) }, 3);
     expect(testServer).toContain('3 inline-script hashes');
     expect(testServer).toContain('at most 2048 characters');
@@ -41,8 +37,6 @@ describe('contentPolicyLengthFailure', () => {
   });
 
   it('reports both limits in one message when a value exceeds both', () => {
-    expect(contentPolicyLengthFailure).toBeTypeOf('function');
-
     const message = contentPolicyLengthFailure(
       { testServerPolicy: 'a'.repeat(2100), deployedValue: 'a'.repeat(2127) },
       40,
