@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
 import http from "node:http";
+import { resolve } from "node:path";
 import { expect, test } from "vitest";
 import {
   collectPublicationObservations,
   fetchLive as defaultFetchLive,
   homePageFromBrowserResult,
   openLiveHomePage,
+  readInputFromEnv,
   runPublicationCheck,
 } from "./check-live-publication.mjs";
 
@@ -15,25 +18,54 @@ const INTENDED_REVISION = "bed2859abc123";
 const PUBLIC_ORIGIN = "https://www.elemwave.com";
 const PRE_PRODUCTION_ORIGIN = "https://staging.elemwave.com";
 const CREDENTIALS = { username: "reviewer", password: "secret" };
+const DECLARED_HEADERS = {
+  contentTypeOptions: "nosniff",
+  strictTransportSecurity: "max-age=31536000; includeSubDomains",
+  frameOptions: "DENY",
+  referrerPolicy: "strict-origin-when-cross-origin",
+};
+const SECURITY_HEADERS = {
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+const SCRIPT_URL = `${PUBLIC_ORIGIN}/_next/static/chunks/main-0a1b2c.js`;
+const STYLE_URL = `${PUBLIC_ORIGIN}/_next/static/css/app-3d4e5f.css`;
 
-function passingHomePage(overrides = {}) {
+function passingHomePage({ headers, ...overrides } = {}) {
   return {
     heading: MARKETING_HEADLINE,
     headers: {
       "content-security-policy": "default-src 'self'; script-src 'self'",
-      ...overrides.headers,
+      ...SECURITY_HEADERS,
+      ...headers,
     },
     refusals: [],
+    assets: [
+      { url: SCRIPT_URL, kind: "script", status: 200, contentType: "application/javascript" },
+      { url: STYLE_URL, kind: "style", status: 200, contentType: "text/css" },
+    ],
+    failedAssets: [],
+    pageErrors: 0,
     ...overrides,
   };
 }
 
 function passingBodies() {
   return {
-    "/version.json": { status: 200, body: JSON.stringify({ revision: INTENDED_REVISION }) },
+    "/version.json": {
+      status: 200,
+      headers: { ...SECURITY_HEADERS },
+      body: JSON.stringify({ revision: INTENDED_REVISION }),
+    },
     "/": { status: 200, body: `<h1>${MARKETING_HEADLINE}</h1>` },
-    "/partnerships": { status: 200, body: "<h1>Partnerships Built On Technical Trust</h1>" },
-    "/this-path-has-no-page": { status: 404, body: "<h1>Page not found</h1>" },
+    "/partnerships": {
+      status: 200,
+      headers: { ...SECURITY_HEADERS },
+      body: "<h1>Partnerships Built On Technical Trust</h1>",
+    },
+    "/this-path-has-no-page": { status: 404, headers: { ...SECURITY_HEADERS }, body: "<h1>Page not found</h1>" },
   };
 }
 
@@ -69,6 +101,7 @@ function publicInput() {
     origin: PUBLIC_ORIGIN,
     intendedRevision: INTENDED_REVISION,
     environmentKind: "public",
+    declaredHeaders: DECLARED_HEADERS,
   };
 }
 
@@ -78,11 +111,12 @@ function preProductionInput() {
     intendedRevision: INTENDED_REVISION,
     environmentKind: "pre-production",
     credentials: CREDENTIALS,
+    declaredHeaders: DECLARED_HEADERS,
   };
 }
 
 test("the collector requests the live paths and the http origin without following redirects", async () => {
-  const { fetchCalls, homeCalls } = await collectWithRecorder(publicInput());
+  const { collected, fetchCalls, homeCalls } = await collectWithRecorder(publicInput());
   const paths = fetchCalls.map((call) => new URL(call.url).pathname);
   expect(paths).toContain("/version.json");
   expect(paths).toContain("/");
@@ -94,6 +128,13 @@ test("the collector requests the live paths and the http origin without followin
   expect(insecure.options.followRedirects).toBe(false);
   expect(homeCalls).toHaveLength(1);
   expect(homeCalls[0].origin).toBe(PUBLIC_ORIGIN);
+  expect(collected.headerResponses).toEqual(
+    ["/", "/version.json", "/partnerships", "/this-path-has-no-page"].map((path) => ({
+      path,
+      headers: path === "/" ? passingHomePage().headers : SECURITY_HEADERS,
+    })),
+  );
+  expect(fetchCalls).toHaveLength(5);
 });
 
 test("pre-production authenticated requests send the shared credentials and the unauthorised probe sends none", async () => {
@@ -128,11 +169,12 @@ test("a mock that returns a different revision yields a non-zero exit and prints
   const { exitCode, lines } = await runWithRecorder(publicInput(), {
     httpResponses: {
       ...passingBodies(),
-      "/version.json": { status: 200, body: JSON.stringify({ revision: "deadbeef" }) },
+      "/version.json": { status: 200, headers: SECURITY_HEADERS, body: JSON.stringify({ revision: "deadbeef" }) },
     },
   });
   expect(exitCode).not.toBe(0);
   expect(lines.some((line) => line.includes("revision") && line.includes("deadbeef"))).toBe(true);
+  expectNoSecurityHeaderFailure(lines);
 });
 
 test("a mock whose home page still serves the former headline yields a non-zero exit that names it", async () => {
@@ -141,19 +183,21 @@ test("a mock whose home page still serves the former headline yields a non-zero 
   });
   expect(exitCode).not.toBe(0);
   expect(lines.some((line) => line.includes("home-page") && line.includes(FORMER_HEADLINE))).toBe(true);
+  expectNoSecurityHeaderFailure(lines);
 });
 
 test("every failure is printed when several fail together", async () => {
   const { exitCode, lines } = await runWithRecorder(publicInput(), {
     httpResponses: {
       ...passingBodies(),
-      "/version.json": { status: 200, body: JSON.stringify({ revision: "deadbeef" }) },
-      "/partnerships": { status: 200, body: "<h1>Wrong page</h1>" },
+      "/version.json": { status: 200, headers: SECURITY_HEADERS, body: JSON.stringify({ revision: "deadbeef" }) },
+      "/partnerships": { status: 200, headers: SECURITY_HEADERS, body: "<h1>Wrong page</h1>" },
     },
   });
   expect(exitCode).not.toBe(0);
   expect(lines.some((line) => line.includes("revision"))).toBe(true);
   expect(lines.some((line) => line.includes("nested-path"))).toBe(true);
+  expectNoSecurityHeaderFailure(lines);
 });
 
 test("the home-page observation uses the injected page result rather than launching a browser", async () => {
@@ -214,6 +258,7 @@ test("homePageFromBrowserResult keeps the heading and only CSP refusal messages"
     ],
   });
   expect(result.heading).toBe(MARKETING_HEADLINE);
+  expect(result).toMatchObject({ assets: [], failedAssets: [], pageErrors: 0 });
   expect(result.refusals).toEqual([
     "Refused to execute inline script because it violates the following Content Security Policy directive",
   ]);
@@ -235,6 +280,119 @@ test("openLiveHomePage fails clearly when Chromium is missing", async () => {
     ),
   ).rejects.toThrow(/Chromium is not installed/);
 });
+
+test("openLiveHomePage records only same-origin script and style responses with their status and content type, records a failed request, counts a page error raised mid-load keeping none of its text, registers its listeners before it navigates and still waits for load", async () => {
+  const standIn = browserStandIn([
+    ["response", browserResponse(SCRIPT_URL, "script", 200, "application/javascript")],
+    ["response", browserResponse(STYLE_URL, "stylesheet", 404, "text/html")],
+    ["response", browserResponse(`${PUBLIC_ORIGIN}/_next/static/media/logo.png`, "image", 200, "image/png")],
+    ["response", browserResponse(`${PUBLIC_ORIGIN}/`, "document", 200, "text/html")],
+    ["response", browserResponse("https://assets.calendly.com/widget.js", "script", 200, "text/plain")],
+    ["requestfailed", browserRequest(`${PUBLIC_ORIGIN}/_next/static/chunks/late-9f8e7d.js`, "script")],
+    ["requestfailed", browserRequest("https://assets.calendly.com/widget.css", "stylesheet")],
+    ["pageerror", new Error("SyntaxError: secret page text")],
+  ]);
+
+  const result = await openLiveHomePage({ origin: PUBLIC_ORIGIN }, { importPlaywright: standIn.importPlaywright });
+
+  expect(result.assets).toEqual([
+    { url: SCRIPT_URL, kind: "script", status: 200, contentType: "application/javascript" },
+    { url: STYLE_URL, kind: "style", status: 404, contentType: "text/html" },
+  ]);
+  expect(result.failedAssets).toEqual([{ url: `${PUBLIC_ORIGIN}/_next/static/chunks/late-9f8e7d.js`, kind: "script" }]);
+  expect(result.pageErrors).toBe(1);
+  expect(JSON.stringify(result)).not.toContain("secret page text");
+  expect(result.heading).toBe(MARKETING_HEADLINE);
+  expect(result.headers).toEqual(SECURITY_HEADERS);
+  const navigation = standIn.calls.indexOf("goto");
+  for (const event of ["response", "requestfailed", "pageerror"]) {
+    expect(standIn.calls.indexOf(`on:${event}`)).toBeGreaterThan(-1);
+    expect(standIn.calls.indexOf(`on:${event}`)).toBeLessThan(navigation);
+  }
+  expect(standIn.gotoOptions).toEqual({ waitUntil: "load" });
+});
+
+test("openLiveHomePage records a script or style answered 404 once, as an answer, because the browser then aborts its body and reports the request as failed too", async () => {
+  const gone = browserResponse(`${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, "script", 404, "text/html");
+  const later = browserRequest(`${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, "script");
+  const standIn = browserStandIn([
+    ["response", gone],
+    ["requestfailed", gone.request()],
+    ["requestfailed", later],
+  ]);
+
+  const result = await openLiveHomePage({ origin: PUBLIC_ORIGIN }, { importPlaywright: standIn.importPlaywright });
+
+  expect(result.assets).toEqual([
+    { url: `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, kind: "script", status: 404, contentType: "text/html" },
+  ]);
+  expect(result.failedAssets).toEqual([{ url: `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, kind: "script" }]);
+});
+
+function browserRequest(url, resourceType) {
+  return { url: () => url, resourceType: () => resourceType };
+}
+
+function browserResponse(url, resourceType, status, contentType) {
+  const request = browserRequest(url, resourceType);
+  return {
+    url: () => url,
+    status: () => status,
+    headers: () => ({ "content-type": contentType }),
+    request: () => request,
+  };
+}
+
+function browserStandIn(events) {
+  const calls = [];
+  const listeners = {};
+  const standIn = { calls, gotoOptions: undefined };
+  const page = {
+    on: (event, listener) => {
+      calls.push(`on:${event}`);
+      listeners[event] = listener;
+    },
+    goto: async (url, options) => {
+      calls.push("goto");
+      standIn.gotoOptions = options;
+      for (const [event, payload] of events) {
+        listeners[event]?.(payload);
+      }
+      return { headers: () => ({ ...SECURITY_HEADERS }) };
+    },
+    locator: () => ({ first: () => ({ textContent: async () => MARKETING_HEADLINE }) }),
+  };
+  const browser = { newContext: async () => ({ newPage: async () => page }), close: async () => {} };
+  standIn.importPlaywright = async () => ({ chromium: { launch: async () => browser } });
+  return standIn;
+}
+
+const PRODUCTION_ENV = { SITE_URL: PUBLIC_ORIGIN, RELEASE_SHA: INTENDED_REVISION, ENVIRONMENT: "production" };
+
+test("readInputFromEnv hands on only the four declared header values from the declaration reader, and throws when that reader throws", () => {
+  const declaration = { note: "a note", documentContentSecurityPolicy: "default-src 'self'", ...DECLARED_HEADERS };
+  const input = readInputFromEnv(PRODUCTION_ENV, { readDeclaration: () => declaration });
+  expect(input.declaredHeaders).toEqual(DECLARED_HEADERS);
+  const unreadable = () => {
+    throw new Error("declaration unreadable");
+  };
+  expect(() => readInputFromEnv(PRODUCTION_ENV, { readDeclaration: unreadable })).toThrow("declaration unreadable");
+});
+
+test("readInputFromEnv reads the declared header values from config/security-headers.json by default", () => {
+  const declaration = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../config/security-headers.json"), "utf8"));
+  expect(() => readInputFromEnv(PRODUCTION_ENV)).not.toThrow();
+  expect(readInputFromEnv(PRODUCTION_ENV).declaredHeaders).toEqual({
+    contentTypeOptions: declaration.contentTypeOptions,
+    strictTransportSecurity: declaration.strictTransportSecurity,
+    frameOptions: declaration.frameOptions,
+    referrerPolicy: declaration.referrerPolicy,
+  });
+});
+
+function expectNoSecurityHeaderFailure(lines) {
+  expect(lines.filter((line) => line.includes("security-header"))).toEqual([]);
+}
 
 async function runWithRecorder(input, options) {
   const lines = [];

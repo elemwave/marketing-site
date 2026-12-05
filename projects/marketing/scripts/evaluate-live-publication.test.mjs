@@ -9,15 +9,47 @@ const INTENDED_REVISION = "bed2859abc123";
 const PUBLIC_ORIGIN = "https://www.elemwave.com";
 const PRE_PRODUCTION_ORIGIN = "https://staging.elemwave.com";
 
+const DECLARED_HEADERS = {
+  contentTypeOptions: "nosniff",
+  strictTransportSecurity: "max-age=31536000; includeSubDomains",
+  frameOptions: "DENY",
+  referrerPolicy: "strict-origin-when-cross-origin",
+};
+const SECURITY_HEADERS = {
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+const HEADER_PATHS = ["/", "/version.json", "/partnerships", "/this-path-has-no-page"];
+const SCRIPT_URL = `${PUBLIC_ORIGIN}/_next/static/chunks/main-0a1b2c.js`;
+const STYLE_URL = `${PUBLIC_ORIGIN}/_next/static/css/app-3d4e5f.css`;
+
+function script(overrides = {}) {
+  return { url: SCRIPT_URL, kind: "script", status: 200, contentType: "application/javascript", ...overrides };
+}
+
+function style(overrides = {}) {
+  return { url: STYLE_URL, kind: "style", status: 200, contentType: "text/css", ...overrides };
+}
+
 function passingHomePage(overrides = {}) {
   return {
     heading: MARKETING_HEADLINE,
     headers: {
       "content-security-policy": "default-src 'self'; script-src 'self'",
+      ...SECURITY_HEADERS,
     },
     refusals: [],
+    assets: [script(), style()],
+    failedAssets: [],
+    pageErrors: 0,
     ...overrides,
   };
+}
+
+function passingHeaderResponses() {
+  return HEADER_PATHS.map((path) => ({ path, headers: { ...SECURITY_HEADERS } }));
 }
 
 function passingPublicCollected(overrides = {}) {
@@ -37,6 +69,7 @@ function passingPublicCollected(overrides = {}) {
       body: "<h1>Page not found</h1>",
     },
     searchExclusion: { headers: {} },
+    headerResponses: passingHeaderResponses(),
     ...overrides,
   };
 }
@@ -62,11 +95,17 @@ function observation(results, name) {
   return results.find((result) => result.name === name);
 }
 
-const PUBLIC_INPUT = { origin: PUBLIC_ORIGIN, intendedRevision: INTENDED_REVISION, environmentKind: "public" };
+const PUBLIC_INPUT = {
+  origin: PUBLIC_ORIGIN,
+  intendedRevision: INTENDED_REVISION,
+  environmentKind: "public",
+  declaredHeaders: DECLARED_HEADERS,
+};
 const PRE_PRODUCTION_INPUT = {
   origin: PRE_PRODUCTION_ORIGIN,
   intendedRevision: INTENDED_REVISION,
   environmentKind: "pre-production",
+  declaredHeaders: DECLARED_HEADERS,
 };
 
 test.each([
@@ -337,4 +376,193 @@ test("every required observation is evaluated when the first one fails", () => {
   expect(observation(results, "revision").passed).toBe(false);
   expect(observation(results, "nested-path").passed).toBe(false);
   expect(results.every((result) => typeof result.passed === "boolean")).toBe(true);
+});
+
+function named(results, name) {
+  return results.filter((result) => result.name === name);
+}
+
+function failedReasons(input, collected, name) {
+  return named(evaluateLivePublication(input, collected), name)
+    .filter((result) => !result.passed)
+    .map((result) => result.reason);
+}
+
+function expectAllPassed(input, collected, name) {
+  const results = named(evaluateLivePublication(input, collected), name);
+  expect(results.length).toBeGreaterThan(0);
+  expect(results.filter((result) => !result.passed)).toEqual([]);
+}
+
+function expectFailures(input, collected, name, patterns) {
+  const reasons = failedReasons(input, collected, name);
+  expect(reasons).toHaveLength(patterns.length);
+  patterns.forEach((pattern, index) => expect(reasons[index]).toMatch(pattern));
+}
+
+function withResponseHeader(path, name, value) {
+  return passingPublicCollected({
+    headerResponses: passingHeaderResponses().map((response) => {
+      if (response.path !== path) {
+        return response;
+      }
+      const headers = { ...response.headers, [name]: value };
+      if (value === undefined) {
+        delete headers[name];
+      }
+      return { path, headers };
+    }),
+  });
+}
+
+function withEveryResponseHeader(name, value) {
+  return passingPublicCollected({
+    headerResponses: passingHeaderResponses().map(({ path, headers }) => ({ path, headers: { ...headers, [name]: value } })),
+  });
+}
+
+function withHomePage(overrides) {
+  return passingPublicCollected({ homePage: passingHomePage(overrides) });
+}
+
+function escaped(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+test("every declared security header missing or different on any response fails naming its path, the header and the value received", () => {
+  for (const path of HEADER_PATHS) {
+    for (const name of Object.keys(SECURITY_HEADERS)) {
+      expectFailures(PUBLIC_INPUT, withResponseHeader(path, name, undefined), "security-header", [
+        new RegExp(`^${escaped(path)} ${name} missing`),
+      ]);
+      expectFailures(PUBLIC_INPUT, withResponseHeader(path, name, "unsafe-value"), "security-header", [
+        new RegExp(`^${escaped(path)} ${name} was "unsafe-value"`),
+      ]);
+    }
+  }
+});
+
+test("every response carrying the four declared security headers passes, for a public and a pre-production publication", () => {
+  expectAllPassed(PUBLIC_INPUT, passingPublicCollected(), "security-header");
+  expectAllPassed(PRE_PRODUCTION_INPUT, passingPreProductionCollected(), "security-header");
+  expect(named(evaluateLivePublication(PUBLIC_INPUT, passingPublicCollected()), "security-header")).toHaveLength(16);
+});
+
+test("header values are compared without regard to letter case, spaces or directive order", () => {
+  const rows = [
+    ["strict-transport-security", "  INCLUDESUBDOMAINS ;max-age=31536000 "],
+    ["x-content-type-options", " NoSniff "],
+    ["x-frame-options", "deny"],
+    ["referrer-policy", "Strict-Origin-When-Cross-Origin  "],
+  ];
+  for (const [name, value] of rows) {
+    expectAllPassed(PUBLIC_INPUT, withEveryResponseHeader(name, value), "security-header");
+  }
+  const upperCaseName = withResponseHeader("/", "x-frame-options", undefined);
+  upperCaseName.headerResponses[0].headers["X-Frame-Options"] = "DENY";
+  expectAllPassed(PUBLIC_INPUT, upperCaseName, "security-header");
+});
+
+test("an unreadable or joined transport value fails naming what was received", () => {
+  const rows = [
+    ["strict-transport-security", "max-age=31536000; includeSubDomains, max-age=31536000; includeSubDomains"],
+    ["strict-transport-security", "max-age=abc"],
+    ["strict-transport-security", ""],
+    ["x-frame-options", "DENY, SAMEORIGIN"],
+  ];
+  for (const [name, value] of rows) {
+    expectFailures(PUBLIC_INPUT, withResponseHeader("/partnerships", name, value), "security-header", [
+      new RegExp(`^/partnerships ${name} was ${escaped(JSON.stringify(value))}`),
+    ]);
+  }
+});
+
+test("a changed declaration changes what is expected", () => {
+  const rows = [
+    ["frameOptions", "SAMEORIGIN", "x-frame-options"],
+    ["strictTransportSecurity", "max-age=63072000; includeSubDomains; preload", "strict-transport-security"],
+    ["referrerPolicy", "no-referrer", "referrer-policy"],
+  ];
+  for (const [key, value, name] of rows) {
+    const input = { ...PUBLIC_INPUT, declaredHeaders: { ...DECLARED_HEADERS, [key]: value } };
+    expectFailures(input, passingPublicCollected(), "security-header", HEADER_PATHS.map((path) => new RegExp(`^${escaped(path)} ${name} was`)));
+    expectAllPassed(input, withEveryResponseHeader(name, value), "security-header");
+  }
+});
+
+test("the insecure redirect and the credential-gate probe are not judged for security headers", () => {
+  const wrongHeaders = { "x-frame-options": "ALLOWALL", "referrer-policy": "unsafe-url" };
+  const rows = [
+    { insecure: { status: 301, headers: { location: `${PRE_PRODUCTION_ORIGIN}/`, ...wrongHeaders } } },
+    { unauthorised: { status: 401, headers: { "www-authenticate": 'Basic realm="Elemwave staging"', ...wrongHeaders } } },
+  ];
+  for (const overrides of rows) {
+    expectAllPassed(PRE_PRODUCTION_INPUT, passingPreProductionCollected(overrides), "security-header");
+  }
+});
+
+test("scripts and styles each answered 200 with their type pass, a media type carrying a charset or capitals included", () => {
+  const rows = [
+    [script({ contentType: "text/javascript" }), style()],
+    [script({ contentType: "application/javascript; charset=utf-8" }), style()],
+    [script({ contentType: "Text/JavaScript" }), style()],
+    [script(), style({ contentType: "TEXT/CSS; charset=UTF-8" })],
+  ];
+  for (const assets of rows) {
+    expectAllPassed(PUBLIC_INPUT, withHomePage({ assets }), "home-page-assets");
+  }
+});
+
+test("a script or style answered with a wrong status, a wrong type or no answer fails naming the file, the status and the type", () => {
+  const rows = [
+    [{ assets: [script({ status: 404, contentType: "text/html" }), style()] }, /main-0a1b2c\.js answered 404 with type "text\/html"/],
+    [{ assets: [script({ contentType: "text/html" }), style()] }, /main-0a1b2c\.js answered 200 with type "text\/html"/],
+    [{ assets: [script({ contentType: undefined }), style()] }, /main-0a1b2c\.js answered 200 with no type/],
+    [{ assets: [script(), style({ status: 500 })] }, /app-3d4e5f\.css answered 500 with type "text\/css"/],
+    [{ assets: [script(), style({ contentType: "text/plain" })] }, /app-3d4e5f\.css answered 200 with type "text\/plain"/],
+    [{ assets: [style()], failedAssets: [{ url: SCRIPT_URL, kind: "script" }] }, /main-0a1b2c\.js got no answer/],
+    [{ assets: [script()], failedAssets: [{ url: STYLE_URL, kind: "style" }] }, /app-3d4e5f\.css got no answer/],
+  ];
+  for (const [overrides, pattern] of rows) {
+    expectFailures(PUBLIC_INPUT, withHomePage(overrides), "home-page-assets", [pattern]);
+  }
+});
+
+test("a page error fails naming the page and saying a script error was raised", () => {
+  for (const pageErrors of [1, 3]) {
+    expectFailures(PUBLIC_INPUT, withHomePage({ pageErrors }), "home-page-scripts", [/home page \(\/\) raised .*script error/]);
+  }
+  expectAllPassed(PUBLIC_INPUT, passingPublicCollected(), "home-page-scripts");
+});
+
+test("a home page that loaded no script or no style fails saying it loaded none", () => {
+  const rows = [
+    [[style()], [/loaded no script/]],
+    [[script()], [/loaded no style sheet/]],
+    [[], [/loaded no script/, /loaded no style sheet/]],
+  ];
+  for (const [assets, patterns] of rows) {
+    expectFailures(PUBLIC_INPUT, withHomePage({ assets }), "home-page-assets", patterns);
+  }
+});
+
+test("a file requested twice is judged each time and a failing answer fails the check", () => {
+  expectAllPassed(PUBLIC_INPUT, withHomePage({ assets: [script(), script(), style()] }), "home-page-assets");
+  const rows = [
+    { assets: [script(), script({ status: 404 }), style()] },
+    { assets: [script(), style()], failedAssets: [{ url: SCRIPT_URL, kind: "script" }] },
+  ];
+  for (const overrides of rows) {
+    expectFailures(PUBLIC_INPUT, withHomePage(overrides), "home-page-assets", [/main-0a1b2c\.js/]);
+  }
+});
+
+test("several failures at once are each named by a result of their own", () => {
+  const collected = withResponseHeader("/partnerships", "referrer-policy", undefined);
+  collected.headerResponses[0].headers["x-frame-options"] = "SAMEORIGIN";
+  collected.homePage = passingHomePage({ assets: [script({ status: 404 }), style({ status: 404 })], pageErrors: 2 });
+
+  expectFailures(PUBLIC_INPUT, collected, "security-header", [/^\/ x-frame-options was/, /^\/partnerships referrer-policy missing/]);
+  expectFailures(PUBLIC_INPUT, collected, "home-page-assets", [/main-0a1b2c\.js answered 404/, /app-3d4e5f\.css answered 404/]);
+  expectFailures(PUBLIC_INPUT, collected, "home-page-scripts", [/raised 2 script errors/]);
 });

@@ -2,6 +2,16 @@ const MARKETING_HEADLINE = "Know what your platform emits, withstands and reflec
 const PARTNERSHIPS_HEADING = "Partnerships Built On Technical Trust";
 const NOT_FOUND_HEADING = "Page not found";
 const SEARCH_EXCLUSION = "noindex, nofollow";
+const SECURITY_HEADERS = [
+  { name: "strict-transport-security", declared: "strictTransportSecurity", normalise: directiveList },
+  { name: "x-content-type-options", declared: "contentTypeOptions", normalise: token },
+  { name: "x-frame-options", declared: "frameOptions", normalise: token },
+  { name: "referrer-policy", declared: "referrerPolicy", normalise: token },
+];
+const ASSET_KINDS = {
+  script: { label: "script", mediaTypes: ["text/javascript", "application/javascript"] },
+  style: { label: "style sheet", mediaTypes: ["text/css"] },
+};
 
 export function evaluateLivePublication(input, collected) {
   const results = [
@@ -19,6 +29,12 @@ export function evaluateLivePublication(input, collected) {
   } else {
     results.push(evaluateSearchExclusion(collected.searchExclusion, { required: false }));
   }
+
+  results.push(
+    ...evaluateSecurityHeaders(input.declaredHeaders, collected.headerResponses),
+    ...evaluateHomePageAssets(collected.homePage),
+    evaluateHomePageScripts(collected.homePage),
+  );
 
   return results;
 }
@@ -120,6 +136,63 @@ function evaluateSearchExclusion(observed = {}, { required }) {
   return present
     ? fail("search-exclusion", "public site carries noindex, nofollow")
     : pass("search-exclusion");
+}
+
+function evaluateSecurityHeaders(declared, responses) {
+  return responses.flatMap((response) =>
+    SECURITY_HEADERS.map((rule) => evaluateSecurityHeader(declared[rule.declared], response, rule)),
+  );
+}
+
+function evaluateSecurityHeader(expected, { path, headers }, { name, normalise }) {
+  const received = header(headers, name);
+  if (received === undefined) {
+    return fail("security-header", `${path} ${name} missing`);
+  }
+  if (normalise(received) === normalise(expected)) {
+    return pass("security-header");
+  }
+  return fail("security-header", `${path} ${name} was ${JSON.stringify(received)}, expected ${JSON.stringify(expected)}`);
+}
+
+function token(value) {
+  return String(value).trim().toLowerCase();
+}
+
+function directiveList(value) {
+  return String(value).split(";").map(token).filter(Boolean).sort().join(";");
+}
+
+function evaluateHomePageAssets({ assets, failedAssets }) {
+  const failures = [
+    ...kindsNotRequested([...assets, ...failedAssets]),
+    ...assets.filter((asset) => !isServedAsset(asset)).map(describeAnswer),
+    ...failedAssets.map((asset) => fail("home-page-assets", `${asset.url} got no answer`)),
+  ];
+  return failures.length > 0 ? failures : [pass("home-page-assets")];
+}
+
+function kindsNotRequested(requested) {
+  return Object.entries(ASSET_KINDS)
+    .filter(([kind]) => !requested.some((asset) => asset.kind === kind))
+    .map(([, { label }]) => fail("home-page-assets", `the home page loaded no ${label}`));
+}
+
+function isServedAsset({ kind, status, contentType }) {
+  const mediaType = String(contentType ?? "").split(";")[0].trim().toLowerCase();
+  return status === 200 && ASSET_KINDS[kind].mediaTypes.includes(mediaType);
+}
+
+function describeAnswer({ url, status, contentType }) {
+  const type = contentType ? `type ${JSON.stringify(contentType)}` : "no type";
+  return fail("home-page-assets", `${url} answered ${status} with ${type}`);
+}
+
+function evaluateHomePageScripts({ pageErrors: count }) {
+  if (count === 0) {
+    return pass("home-page-scripts");
+  }
+  return fail("home-page-scripts", `the home page (/) raised ${count} script error${count === 1 ? "" : "s"}`);
 }
 
 function header(headers, name) {
