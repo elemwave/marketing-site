@@ -28,6 +28,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // What the browser tests leave behind (EWM-186): ESLint does not read
+    // .gitignore, so a lint after `make e2e` would read the report's bundles.
+    "playwright-report/**",
+    "test-results/**",
   ]),
   {
     files: ["app/**/page.tsx", "app/not-found.tsx"],
