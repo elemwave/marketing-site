@@ -369,6 +369,8 @@ The token is operator configuration, not application configuration:
 export it in the environment the agent runs in.
 Nothing in the site or the infrastructure reads it,
 so it never belongs in an `.env` file and is never committed.
+This repository is public and GitHub's push protection is not known to catch
+this token: see [The repository is public](#the-repository-is-public).
 
 It is a Boards API token scoped to this one board,
 issued from **Manage tokens** by somebody with contributor or administrator
@@ -429,6 +431,39 @@ There are no defined maintenance windows, and availability is not measured.
 Report a problem with this project on the
 [Elemwave Web Marketing board](https://boards.aircury.net/b/elemwave-web-marketing).
 No response time is guaranteed.
+
+## The repository is public
+
+`elemwave/marketing-site` is a public repository.
+Every branch pushed to it, the `ai/*` card branches included, can be read by
+anybody the moment it is pushed, with its whole history,
+and so can every workflow log and every workflow artefact.
+There is no private period in which a mistake can be caught.
+
+GitHub's secret scanning and push protection are switched on for it:
+GitHub scans every push for the credential kinds it knows and refuses a push
+that holds most of them; for the rest it raises an alert only after the push,
+when the credential can already be read. It also raises an alert for a
+credential already in the repository.
+The development standards ask for a secret scan in CI from `S1`; this site takes
+push protection in its place, because for most kinds it refuses the push before
+the credential can be read, which a scan in CI after the push cannot do.
+
+**A refused push is fixed, never bypassed.**
+Take the credential out of the commit and replace the credential with a newly
+issued one. A refused push inside a pipeline run is that run's failure to fix,
+like any other.
+
+**A credential that reaches the repository is disclosed.**
+Revoke it first, whatever is done to the history afterwards:
+rewriting the history does not take back what was already readable.
+
+**The scan is a net, not a licence.**
+GitHub knows only some credential kinds, and does not refuse every one it knows.
+Two this project holds are not covered:
+the board token ([The token](#the-token)), whose format GitHub has not been
+checked to recognise, and the staging basic-auth username and password
+([`infra/README.md`](./infra/README.md)), which follow no known pattern.
 
 ## Contributing
 
