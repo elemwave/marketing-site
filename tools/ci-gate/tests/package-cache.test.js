@@ -223,3 +223,38 @@ describe('the duplication check keeps jscpd in the shared package cache', () => 
     for (const run of others) expect(run).toMatch(/-u "\$\(id -u\):\$\(id -g\)"/);
   });
 });
+
+// Read as text, for the same reason: the launcher library is bash and runs docker.
+describe('the red-run fill takes the shared package cache', () => {
+  const library = () => executableLines(readRepoFile('scripts/red-run/lib.sh')).join('\n');
+  /** The body of one shell function of the library. */
+  const fn = (name) => new RegExp(`^${name}\\(\\) \\{\\n([\\s\\S]*?)^\\}$`, 'm').exec(library())?.[1] ?? '';
+
+  it("the red-run fill decides its cache with the project's script from its own tree", () => {
+    const decide = fn('red_run_npm_cache');
+
+    expect(fn('red_run_fill_modules')).toMatch(/^ {4}red_run_npm_cache$/m);
+    expect(decide).toMatch(/\[ -f "\$RED_RUN_TREE\/scripts\/package-cache-dir\.sh" \] \|\| return 0/);
+    expect(decide).toMatch(/dir="\$\(sh "\$RED_RUN_TREE\/scripts\/package-cache-dir\.sh"\)"/);
+  });
+
+  it('the red-run fill checks the cache can be written by its own identity before using it', () => {
+    const decide = fn('red_run_npm_cache');
+    const check = decide.indexOf('test -w /package-cache');
+    const use = decide.indexOf('RED_RUN_NPM_CACHE=(-v');
+
+    expect(decide).toMatch(/docker run --rm -u "\$RED_RUN_UID:\$RED_RUN_GID" -v "\$dir:\/package-cache" "\$RED_RUN_IMAGE" \\\n\s+test -w \/package-cache/);
+    expect(decide).toMatch(/printf 'red-run: [^']*%s[^']*the shared package cache is not used\.\\n' "\$dir"[^\n]*>&2/);
+    expect(check).toBeGreaterThanOrEqual(0);
+    expect(use).toBeGreaterThan(check);
+  });
+
+  it('the red-run fill passes the cache options and --prefer-offline to npm ci', () => {
+    expect(fn('red_run_npm_cache')).toMatch(
+      /^ {4}RED_RUN_NPM_CACHE=\(-v "\$dir:\/package-cache" -e npm_config_cache=\/package-cache\)$/m,
+    );
+    expect(fn('red_run_fill_modules')).toMatch(
+      /docker run --rm -u "\$RED_RUN_UID:\$RED_RUN_GID" -e HOME=\/tmp \$\{RED_RUN_NPM_CACHE\[@\]\+"\$\{RED_RUN_NPM_CACHE\[@\]\}"\} \\\n[^\n]*\n[^\n]*npm ci --prefer-offline --no-audit --no-fund >&2/,
+    );
+  });
+});
