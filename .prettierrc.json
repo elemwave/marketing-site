@@ -1,0 +1,10 @@
+{
+  "printWidth": 100,
+  "proseWrap": "preserve",
+  "overrides": [
+    {
+      "files": "infra/functions/**/*.js",
+      "options": { "trailingComma": "es5" }
+    }
+  ]
+}

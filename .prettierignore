@@ -1,0 +1,52 @@
+# What the formatter leaves alone, and why. This file is the only list: no
+# script, Make target or workflow names an area to format or an exclusion.
+# Prettier also reads the root .gitignore, so untracked output and dependency
+# directories (node_modules, .next, out, coverage, specs/changes, ...) are left
+# alone without being repeated here.
+
+# Written by the Aircury framework installer, which owns their layout.
+/FRAMEWORK.md
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/docs/aircury/
+/.aircury/
+
+# Agent skills, vendored from their own repositories.
+/.agents/
+/.claude/
+
+# Lock files, written by the package managers on every install.
+package-lock.json
+/skills-lock.json
+
+# Published as they are: documents and assets the site serves byte for byte.
+/projects/marketing/public/
+
+# Code-shape baselines the shape tooling rewrites itself when a baseline is
+# re-recorded, so re-recording one never leaves the tree unformatted.
+/duplication-budgets.json
+/projects/marketing/shape-lint-baseline.json
+/projects/marketing/shape-plugin-version.json
+
+# Languages outside the five the formatter covers (TypeScript, JavaScript,
+# JSON, CSS and Markdown). YAML is read by its own checker, and the workflows'
+# layout is read by the CI parity test.
+*.yml
+*.yaml
+*.html
+*.vue
+*.scss
+*.less
+*.graphql
+*.gql
+*.hbs
+*.handlebars
+*.mdx
+
+# CDK output. infra/.gitignore keeps it out of git, but Prettier reads only the
+# root .gitignore.
+/infra/cdk.out/
+/infra/.cdk.staging/
+/infra/cdk.context.json
+/infra/cdk-outputs.json
