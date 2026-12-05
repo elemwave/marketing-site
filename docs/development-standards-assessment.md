@@ -110,7 +110,9 @@ Remaining repository-requirement failures:
 - Evidence: the agreed level is recorded in the `README.md` commitment, and CI
   permits no errors from ESLint or the TypeScript check over the app and the
   infrastructure. The app's lint also fails on any warning
-  (`eslint --max-warnings 0`), so a suppression that suppresses nothing fails it.
+  (`eslint --max-warnings 0 --no-warn-ignored`), so a suppression that
+  suppresses nothing fails it, while a file named to a narrowed lint that ESLint
+  does not read is not itself a warning.
   Three shape gates hold the tree against recorded baselines: file size against
   an 800-line ceiling (`file-size-budgets.txt`, empty), duplication as a
   proportion per area (`duplication-budgets.json`), and complexity as counts per

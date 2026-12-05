@@ -367,6 +367,12 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 - **WHEN** an `eslint-disable` comment suppresses no finding
 - **THEN** the lint pass fails on the warning ESLint reports for it
 
+#### Scenario: A narrowed lint names a file the lint does not read
+- **WHEN** `FILES` names a file the lint ignores or has no configuration for,
+  such as `app/globals.css`, beside files it does read
+- **THEN** the lint pass reports no warning for the unread file, and still fails
+  on any finding in the files it reads
+
 #### Scenario: A parameter is left unused
 - **WHEN** an app function declares a parameter it never reads and whose name
   does not begin with `_`
