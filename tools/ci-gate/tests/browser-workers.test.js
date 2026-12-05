@@ -1,4 +1,11 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ROOT, executableLines, readRepoFile } from './sh.js';
+
+// tools/ has no node_modules of its own, so the YAML parser comes from the
+// marketing workspace, which declares it as a development dependency.
+const { parse } = createRequire(path.join(ROOT, 'projects/marketing/package.json'))('yaml');
 
 /**
  * Hosted CI may run the browser suite on more than one worker; every other
@@ -55,4 +62,36 @@ describe('browser test workers', () => {
   it('accepts a zero-padded count as the whole number it spells', async () => {
     expect((await loadConfig({ CI: '1', E2E_WORKERS: '02' })).workers).toBe(2);
   }, COLD_LOAD_TIMEOUT_MS);
+});
+
+/** The recipe lines of the Makefile target `name`, comment lines removed. */
+function makeRecipe(name) {
+  const recipe = new RegExp(`^${name}: ## .*\\n((?:\\t.*\\n)+)`, 'm').exec(
+    executableLines(readRepoFile('Makefile')).join('\n'),
+  );
+  expect(recipe, `no ${name} recipe in the Makefile`).not.toBeNull();
+  return recipe[1];
+}
+
+/**
+ * Only the text of the Makefile and the CI workflow shows how the count gets
+ * from the CI step through make into the Playwright container.
+ */
+describe('the browser worker count reaches Playwright from hosted CI alone', () => {
+  it('defaults E2E_WORKERS to one in the Makefile', () => {
+    expect(executableLines(readRepoFile('Makefile'))).toContain('E2E_WORKERS ?= 1');
+  });
+
+  it('passes E2E_WORKERS into the Playwright container from make e2e', () => {
+    expect(makeRecipe('e2e')).toContain('-e E2E_WORKERS=$(E2E_WORKERS)');
+  });
+
+  it('names two workers only in the CI Browser tests step', () => {
+    const workflow = parse(readRepoFile('.github/workflows/ci.yml'));
+    const steps = workflow.jobs.app.steps.filter((step) => step.name === 'Browser tests');
+
+    expect(steps).toHaveLength(1);
+    expect(steps[0].run).toBe('make e2e E2E_WORKERS=2');
+    expect(makeRecipe('e2e-update-visuals')).not.toContain('E2E_WORKERS');
+  });
 });
