@@ -336,13 +336,14 @@ jobs:
       # Observes the live copy, not only that a revision marker matches. The
       # check imports Playwright, and this job publishes the checked export
       # without the site's dependencies, so only Playwright is installed,
-      # beside the check, at the version the site's lockfile pins.
+      # beside the check, at the version the site's lockfile pins, with every
+      # install script withheld; the browser comes from the explicit command.
       - name: Install the live-publication browser
         if: *publish_only
         working-directory: projects/marketing
         run: |
           version="$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)"
-          npm install --no-save --no-package-lock --no-audit --no-fund --prefix scripts "playwright@$version"
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts --prefix scripts "playwright@$version"
           scripts/node_modules/.bin/playwright install --with-deps chromium
 
       - name: Observe the live environment

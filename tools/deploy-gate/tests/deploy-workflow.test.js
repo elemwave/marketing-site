@@ -123,7 +123,9 @@ describe('the Deploy workflow gate', () => {
     it("installs only Playwright, at the site lockfile's version, beside the live check", () => {
       expect(browserStep).toMatch(/package-lock\.json/);
       expect(browserStep).toMatch(/node_modules\/playwright/);
-      expect(browserStep).toMatch(/npm install --no-save --no-package-lock[^\n]* --prefix scripts "playwright@\$version"/);
+      expect(browserStep).toMatch(
+        /npm install --no-save --no-package-lock[^\n]* --ignore-scripts[^\n]* --prefix scripts "playwright@\$version"/,
+      );
     });
 
     it('installs the browser through that Playwright, not through npx', () => {
