@@ -13,6 +13,6 @@ describe.each([staging, production])('Synthesis for $name', (environment) => {
         ['certificate stack', certificateStack],
         ['site stack', siteStack],
     ])('the %s carries no unacknowledged warning annotation', (_name, stack) => {
-        Annotations.fromStack(stack).hasNoWarning('*', Match.anyValue());
+        expect(() => Annotations.fromStack(stack).hasNoWarning('*', Match.anyValue())).not.toThrow();
     });
 });

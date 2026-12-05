@@ -10,6 +10,7 @@ module.exports = {
   testMatch: ['<rootDir>/test/**/*.test.ts'],
   modulePathIgnorePatterns: ['<rootDir>/cdk.out', '<rootDir>/coverage'],
   setupFiles: ['<rootDir>/test/environment.ts'],
+  setupFilesAfterEnv: ['<rootDir>/test/require-assertions.ts'],
   transform: {
     '^.+\\.(tsx?|mjs)$': 'ts-jest'
   },

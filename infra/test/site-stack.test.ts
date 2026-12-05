@@ -15,7 +15,7 @@ describe.each([staging, production])('SiteStack for $name', (environment) => {
 
     describe('origin bucket', () => {
         it('blocks every form of public access', () => {
-            template.hasResourceProperties('AWS::S3::Bucket', {
+            expect(() => template.hasResourceProperties('AWS::S3::Bucket', {
                 BucketName: `elemwave-website-${environment.name}-site-${account}`,
                 PublicAccessBlockConfiguration: {
                     BlockPublicAcls: true,
@@ -23,11 +23,11 @@ describe.each([staging, production])('SiteStack for $name', (environment) => {
                     IgnorePublicAcls: true,
                     RestrictPublicBuckets: true,
                 },
-            });
+            })).not.toThrow();
         });
 
         it('grants read access to CloudFront only', () => {
-            template.hasResourceProperties('AWS::S3::BucketPolicy', {
+            expect(() => template.hasResourceProperties('AWS::S3::BucketPolicy', {
                 PolicyDocument: {
                     Statement: Match.arrayWith([
                         Match.objectLike({
@@ -36,17 +36,17 @@ describe.each([staging, production])('SiteStack for $name', (environment) => {
                         }),
                     ]),
                 },
-            });
+            })).not.toThrow();
         });
 
         it('reaches the origin through an Origin Access Control', () => {
-            template.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1);
+            expect(() => template.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1)).not.toThrow();
         });
     });
 
     describe('distribution', () => {
         it("serves the environment's domain over HTTPS with the supplied certificate", () => {
-            template.hasResourceProperties('AWS::CloudFront::Distribution', {
+            expect(() => template.hasResourceProperties('AWS::CloudFront::Distribution', {
                 DistributionConfig: Match.objectLike({
                     Aliases: [environment.domainName],
                     DefaultRootObject: 'index.html',
@@ -58,44 +58,44 @@ describe.each([staging, production])('SiteStack for $name', (environment) => {
                         ViewerProtocolPolicy: 'redirect-to-https',
                     }),
                 }),
-            });
+            })).not.toThrow();
         });
 
         it('honours origin freshness with the managed CachingOptimized policy', () => {
-            template.hasResourceProperties('AWS::CloudFront::Distribution', {
+            expect(() => template.hasResourceProperties('AWS::CloudFront::Distribution', {
                 DistributionConfig: Match.objectLike({
                     DefaultCacheBehavior: Match.objectLike({
                         CachePolicyId: CachePolicy.CACHING_OPTIMIZED.cachePolicyId,
                     }),
                 }),
-            });
+            })).not.toThrow();
         });
 
         it('runs the viewer-request function on every request', () => {
-            template.hasResourceProperties('AWS::CloudFront::Distribution', {
+            expect(() => template.hasResourceProperties('AWS::CloudFront::Distribution', {
                 DistributionConfig: Match.objectLike({
                     DefaultCacheBehavior: Match.objectLike({
                         FunctionAssociations: [Match.objectLike({ EventType: 'viewer-request' })],
                     }),
                 }),
-            });
+            })).not.toThrow();
         });
 
         it('answers missing documents with the not-found page', () => {
-            template.hasResourceProperties('AWS::CloudFront::Distribution', {
+            expect(() => template.hasResourceProperties('AWS::CloudFront::Distribution', {
                 DistributionConfig: Match.objectLike({
                     CustomErrorResponses: Match.arrayWith([
                         Match.objectLike({ ErrorCode: 403, ResponseCode: 404, ResponsePagePath: '/404.html' }),
                         Match.objectLike({ ErrorCode: 404, ResponseCode: 404, ResponsePagePath: '/404.html' }),
                     ]),
                 }),
-            });
+            })).not.toThrow();
         });
 
         it('names its edge resources after the environment', () => {
-            template.hasResourceProperties('AWS::CloudFront::Function', {
+            expect(() => template.hasResourceProperties('AWS::CloudFront::Function', {
                 Name: `elemwave-website-${environment.name}-viewer-request`,
-            });
+            })).not.toThrow();
         });
     });
 
@@ -131,9 +131,9 @@ describe('staging edge behaviour', () => {
     it('ships the basic auth credentials inside the function code', () => {
         const encoded = Buffer.from(`${credentials.username}:${credentials.password}`).toString('base64');
 
-        template.hasResourceProperties('AWS::CloudFront::Function', {
+        expect(() => template.hasResourceProperties('AWS::CloudFront::Function', {
             FunctionCode: Match.stringLikeRegexp(encoded),
-        });
+        })).not.toThrow();
     });
 
     it('keeps staging out of search indexes', () => {
@@ -147,9 +147,9 @@ describe('production edge behaviour', () => {
     const template = synthesise(production);
 
     it('ships no credentials inside the function code', () => {
-        template.hasResourceProperties('AWS::CloudFront::Function', {
+        expect(() => template.hasResourceProperties('AWS::CloudFront::Function', {
             FunctionCode: Match.stringLikeRegexp('var expectedAuthorisation = null;'),
-        });
+        })).not.toThrow();
     });
 
     it('sends no instruction keeping search engines away', () => {
