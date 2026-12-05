@@ -457,3 +457,29 @@ say that it is not a verification verdict. The full gate is unchanged.
 #### Scenario: A stage joins the cheap tier
 - **WHEN** a stage is added to the cheap tier in the stage declaration
 - **THEN** both `make ci` and `make cheap-tier` run it
+
+### Requirement: The infrastructure tests refuse an unacknowledged CDK warning annotation
+`make test-infrastructure` SHALL fail when any stack the infrastructure tests
+synthesise — the site stack and the certificate stack, for staging and for
+production — carries a CDK warning annotation that is not acknowledged, and
+its output SHALL name the warning. The tests SHALL synthesise those stacks
+with the context `infra/cdk.json` gives the deployment. A warning that must
+stay is acknowledged at the construct that raises it with
+`Annotations.of(scope).acknowledgeWarning(id, message)`, the message giving the
+warning's text, why it is accepted and what would lift it.
+
+#### Scenario: A construct raises a warning nobody acknowledged
+- **WHEN** a construct in either stack raises a CDK warning annotation and no
+  acknowledgement names its id
+- **THEN** `make test-infrastructure` fails
+- **AND** the output names the warning's text and the stack carrying it
+
+#### Scenario: The warning is acknowledged at its construct
+- **WHEN** the construct that raises the warning acknowledges its id
+- **THEN** that warning does not fail `make test-infrastructure`
+
+#### Scenario: The stacks as they stand
+- **WHEN** the infrastructure tests synthesise the stacks as they currently
+  stand
+- **THEN** no stack carries a warning annotation and no warning is
+  acknowledged
