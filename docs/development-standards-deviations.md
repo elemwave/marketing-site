@@ -43,3 +43,12 @@
 - **Each third-party version has a single source, covered by automated dependency updates** (repository requirement, "Supply chain › Dependencies").
   Not brought to Node: its major is written in four places, `Makefile` `NODE_IMAGE`, the `Dockerfile`'s stage `base`, the default image of `scripts/check-duplication-budgets.sh` and `.github/workflows/deploy.yml` `env.NODE_VERSION`, and they stay. `tools/ci-gate/tests/image-provenance.test.js` fails when any Node image names a major other than the one the workflow runs, so they cannot drift apart at merge, and updates come from the board's recurring dependency card rather than an automated update tool (decided at promotion, 5 Dec 2026).
   Reopen when: the project adopts an automated update tool that reads one version file, or a Node move needs a copy beyond these four.
+- **A test run fails when a test did not really run or checked nothing, and on the test runner's own warnings** (development standards, "Testing").
+  Brought to marketing-site in part: the unit test run refuses a focused test and an assertion-free test, and the infrastructure test run refuses an assertion-free test. Not brought:
+  - Failing a run on a to-do test.
+  - Failing a run on a skip that gives no reason, beyond what the complexity lint's test rules already report.
+  - Refusing a focused test in the infrastructure test run.
+  - Failing the unit, infrastructure and browser test runs on the runner's own deprecations, notices and warnings.
+
+  No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity lint's test rules in `make shape-complexity`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
+  Reopen when: a focused, to-do or skipped test, or an unread runner deprecation, is found to have let a defect through.
