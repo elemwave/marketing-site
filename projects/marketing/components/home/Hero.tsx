@@ -32,8 +32,8 @@ export function Hero() {
             Know what your platform emits, withstands and reflects.
           </h1>
           <p className="col-start-1 row-start-4 m-0 max-w-[640px] text-center text-[clamp(16px,1.5vw,18px)] font-light leading-[1.7] text-white/85">
-            Elemwave predicts it even before a prototype exists, with open-source, peer-reviewed simulations that you can
-            verify.
+            Elemwave predicts it even before a prototype exists, with open-source, peer-reviewed
+            simulations that you can verify.
           </p>
         </div>
       </div>

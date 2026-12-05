@@ -16,11 +16,7 @@ interface BookingModalProps {
  * Nothing renders while closed, so no iframe loads until the visitor opens it
  * and every open gets a fresh scheduler.
  */
-export function BookingModal({
-  calendlyUrl,
-  isOpen,
-  onClose,
-}: BookingModalProps) {
+export function BookingModal({ calendlyUrl, isOpen, onClose }: BookingModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {

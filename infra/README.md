@@ -22,29 +22,29 @@ below, and the `App` wired up at the end of the file.
 `ENVIRONMENT` selects which environment is synthesised (`staging` by default);
 `siteEnvironment` in `index.ts` is where each one is described.
 
-| Environment | Branch | Domain | Access | Search engines | Protected from deletion |
-| --- | --- | --- | --- | --- | --- |
-| `staging` | `staging` | `staging.elemwave.com` | shared basic auth | excluded (`X-Robots-Tag`) | no |
-| `production` | `main` | `www.elemwave.com` | public | allowed | yes (see Notes) |
+| Environment  | Branch    | Domain                 | Access            | Search engines            | Protected from deletion |
+| ------------ | --------- | ---------------------- | ----------------- | ------------------------- | ----------------------- |
+| `staging`    | `staging` | `staging.elemwave.com` | shared basic auth | excluded (`X-Robots-Tag`) | no                      |
+| `production` | `main`    | `www.elemwave.com`     | public            | allowed                   | yes (see Notes)         |
 
 Each environment has two stacks:
 
-| Stack | Region | Deployed by | Contents |
-| --- | --- | --- | --- |
-| `elemwave-website-<environment>-certificate` | `us-east-1` | operator, once | ACM certificate for the environment's domain |
-| `elemwave-website-<environment>` | `eu-west-1` | the workflow, every run | origin bucket, CloudFront distribution, edge function |
+| Stack                                        | Region      | Deployed by             | Contents                                              |
+| -------------------------------------------- | ----------- | ----------------------- | ----------------------------------------------------- |
+| `elemwave-website-<environment>-certificate` | `us-east-1` | operator, once          | ACM certificate for the environment's domain          |
+| `elemwave-website-<environment>`             | `eu-west-1` | the workflow, every run | origin bucket, CloudFront distribution, edge function |
 
 The IAM role GitHub Actions assumes is **not** managed here: it is created and
 maintained by hand in the AWS console (see step 2 below).
 
 ## Required environment
 
-| Variable | Needed for | Purpose |
-| --- | --- | --- |
-| `ENVIRONMENT` | every command | `staging` (default) or `production`. |
-| `STAGING_BASIC_AUTH_USER` | staging | Username the staging distribution demands. |
-| `STAGING_BASIC_AUTH_PASSWORD` | staging | Password the staging distribution demands. |
-| `PUBLISHED_EXPORT_DIRECTORY` | optional | Page documents already published; their inline script hashes stay admitted (see Notes). |
+| Variable                      | Needed for    | Purpose                                                                                 |
+| ----------------------------- | ------------- | --------------------------------------------------------------------------------------- |
+| `ENVIRONMENT`                 | every command | `staging` (default) or `production`.                                                    |
+| `STAGING_BASIC_AUTH_USER`     | staging       | Username the staging distribution demands.                                              |
+| `STAGING_BASIC_AUTH_PASSWORD` | staging       | Password the staging distribution demands.                                              |
+| `PUBLISHED_EXPORT_DIRECTORY`  | optional      | Page documents already published; their inline script hashes stay admitted (see Notes). |
 
 The target account (`663038650422`) and regions are constants in `index.ts`.
 Synthesis also reads the static export (`projects/marketing/out`) to hash its
@@ -103,7 +103,9 @@ Prefix every `cdk` command with the environment, for example
    ```json
    {
      "Effect": "Allow",
-     "Principal": { "Federated": "arn:aws:iam::663038650422:oidc-provider/token.actions.githubusercontent.com" },
+     "Principal": {
+       "Federated": "arn:aws:iam::663038650422:oidc-provider/token.actions.githubusercontent.com"
+     },
      "Action": "sts:AssumeRoleWithWebIdentity",
      "Condition": {
        "StringEquals": {
@@ -216,11 +218,15 @@ Prefix every `cdk` command with the environment, for example
    ```json
    {
      "Effect": "Allow",
-     "Principal": { "Federated": "arn:aws:iam::663038650422:oidc-provider/token.actions.githubusercontent.com" },
+     "Principal": {
+       "Federated": "arn:aws:iam::663038650422:oidc-provider/token.actions.githubusercontent.com"
+     },
      "Action": "sts:AssumeRoleWithWebIdentity",
      "Condition": {
        "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
-       "StringLike": { "token.actions.githubusercontent.com:sub": "repo:elemwave@94376369/marketing-site@1349628253:*" }
+       "StringLike": {
+         "token.actions.githubusercontent.com:sub": "repo:elemwave@94376369/marketing-site@1349628253:*"
+       }
      }
    }
    ```
@@ -391,6 +397,7 @@ npm run deploy  # deploy the site stack of $ENVIRONMENT
   ```
 
   The next deploy of either stack turns its protection back on.
+
 - **The buckets are disposable.** Each is destroyed with its stack and its
   contents are deleted with it; the site is republished from the repository
   every time.

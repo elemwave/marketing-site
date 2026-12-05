@@ -27,28 +27,25 @@ export default function PrivacyPolicy() {
         <SectionHeading as="h1" title="Privacy policy" />
 
         <p className={`${legalParagraph} mt-10`}>
-          In compliance with Regulation (EU) 2016/679 of the European Parliament
-          and of the Council on the protection of natural persons with regard to
-          the processing of personal data and on the free movement of such data
-          (GDPR), and Spain&apos;s Organic Law 3/2018 on the Protection of
-          Personal Data and Guarantee of Digital Rights, we inform you of how your
+          In compliance with Regulation (EU) 2016/679 of the European Parliament and of the Council
+          on the protection of natural persons with regard to the processing of personal data and on
+          the free movement of such data (GDPR), and Spain&apos;s Organic Law 3/2018 on the
+          Protection of Personal Data and Guarantee of Digital Rights, we inform you of how your
           personal data is processed.
         </p>
         <p className={legalParagraph}>
-          At <strong className={legalStrong}>Elemwave</strong> we apply the
-          security measures necessary to prevent the alteration, loss,
-          unauthorised processing of or access to personal data, taking into
-          account at all times the state of the art, and to protect your data and
-          keep it strictly confidential.
+          At <strong className={legalStrong}>Elemwave</strong> we apply the security measures
+          necessary to prevent the alteration, loss, unauthorised processing of or access to
+          personal data, taking into account at all times the state of the art, and to protect your
+          data and keep it strictly confidential.
         </p>
         <p className={legalParagraph}>
-          Nevertheless, users should be aware that security measures on the
-          Internet are not impregnable. In every case we respect the wishes of our
-          contacts regarding the processing of their information. Users are
-          responsible for the accuracy of the information they provide to us and
-          for keeping it up to date. Likewise, they will be responsible for any
-          loss or damage that may arise from the data supplied being false,
-          inaccurate or out of date.
+          Nevertheless, users should be aware that security measures on the Internet are not
+          impregnable. In every case we respect the wishes of our contacts regarding the processing
+          of their information. Users are responsible for the accuracy of the information they
+          provide to us and for keeping it up to date. Likewise, they will be responsible for any
+          loss or damage that may arise from the data supplied being false, inaccurate or out of
+          date.
         </p>
 
         <h2 className={legalHeading}>Data controller</h2>
@@ -69,16 +66,14 @@ export default function PrivacyPolicy() {
 
         <h2 className={legalHeading}>Purpose</h2>
         <p className={legalParagraph}>
-          <strong className={legalStrong}>Contact</strong>: We will only ask for
-          the information strictly necessary at any given time to provide our
-          services and to keep you informed of news and other content related to
-          the Company that may be of interest to you.
+          <strong className={legalStrong}>Contact</strong>: We will only ask for the information
+          strictly necessary at any given time to provide our services and to keep you informed of
+          news and other content related to the Company that may be of interest to you.
         </p>
         <p className={legalParagraph}>
-          <strong className={legalStrong}>Social media</strong>: We are present on
-          various social networks. You may provide personal data through our
-          profile; in that case, your data is processed for the purpose of
-          interacting through that channel.
+          <strong className={legalStrong}>Social media</strong>: We are present on various social
+          networks. You may provide personal data through our profile; in that case, your data is
+          processed for the purpose of interacting through that channel.
         </p>
 
         <h2 className={legalHeading}>Legal basis for processing</h2>
@@ -88,22 +83,19 @@ export default function PrivacyPolicy() {
 
         <h2 className={legalHeading}>Retention periods</h2>
         <p className={legalParagraph}>
-          We may access the data that users publish on our social media profile
-          for as long as they follow us and do not delete it. Contact details
-          provided to request information are not stored.
-          {" "}Each demo request is kept for twelve months (the six-month demo
-          period plus follow-up) and then deleted.
+          We may access the data that users publish on our social media profile for as long as they
+          follow us and do not delete it. Contact details provided to request information are not
+          stored. Each demo request is kept for twelve months (the six-month demo period plus
+          follow-up) and then deleted.
         </p>
 
         <h2 className={legalHeading}>Scheduling a meeting</h2>
         <p className={legalParagraph}>
-          Meetings are booked through Calendly, a third-party scheduling
-          service. Nothing from Calendly loads until you open the booking
-          dialog; once you do, Calendly sets its own cookies and collects the
-          details you enter, such as your name and email address, as an
-          independent data controller under its own privacy notice, which also
-          describes its cookies and any processing outside the European
-          Economic Area:
+          Meetings are booked through Calendly, a third-party scheduling service. Nothing from
+          Calendly loads until you open the booking dialog; once you do, Calendly sets its own
+          cookies and collects the details you enter, such as your name and email address, as an
+          independent data controller under its own privacy notice, which also describes its cookies
+          and any processing outside the European Economic Area:
         </p>
         <p className={legalParagraph}>
           Calendly:{" "}
@@ -119,11 +111,10 @@ export default function PrivacyPolicy() {
 
         <h2 className={legalHeading}>Requesting a demo</h2>
         <p className={legalParagraph}>
-          Demo requests are collected through Google Forms, a third-party form
-          service that holds requests on Elemwave&apos;s behalf. We collect your
-          name, affiliation, email address, industry sector and acceptance of
-          the beta and six-month terms for sending the demo and following up
-          on it.
+          Demo requests are collected through Google Forms, a third-party form service that holds
+          requests on Elemwave&apos;s behalf. We collect your name, affiliation, email address,
+          industry sector and acceptance of the beta and six-month terms for sending the demo and
+          following up on it.
         </p>
         <p className={legalParagraph}>
           Google Forms:{" "}
@@ -137,26 +128,17 @@ export default function PrivacyPolicy() {
           </a>
         </p>
 
-        <h2 className={legalHeading}>
-          Recipients and international data transfers
-        </h2>
+        <h2 className={legalHeading}>Recipients and international data transfers</h2>
         <p className={legalParagraph}>
-          The scheduling service and Google Forms receive the details described
-          above. Google Forms holds demo requests on Elemwave&apos;s behalf and
-          may store them outside the European Economic Area. When you provide
-          your data on our social media
-          profiles, you should be aware that those networks are also data
-          controllers and have their own privacy policies. You can consult them
-          here:
+          The scheduling service and Google Forms receive the details described above. Google Forms
+          holds demo requests on Elemwave&apos;s behalf and may store them outside the European
+          Economic Area. When you provide your data on our social media profiles, you should be
+          aware that those networks are also data controllers and have their own privacy policies.
+          You can consult them here:
         </p>
         <p className={legalParagraph}>
           Twitter/X:{" "}
-          <a
-            href="https://x.com/en/privacy"
-            className={legalLink}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href="https://x.com/en/privacy" className={legalLink} target="_blank" rel="noreferrer">
             https://x.com/en/privacy
           </a>
         </p>
@@ -174,18 +156,18 @@ export default function PrivacyPolicy() {
 
         <h2 className={legalHeading}>User rights</h2>
         <p className={legalParagraph}>
-          You may exercise your rights of access, rectification, erasure and
-          objection regarding your data, as well as your rights to restriction of
-          processing and data portability, by emailing{" "}
+          You may exercise your rights of access, rectification, erasure and objection regarding
+          your data, as well as your rights to restriction of processing and data portability, by
+          emailing{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className={legalLink}>
             {CONTACT_EMAIL}
           </a>{" "}
-          or by post to the address given above. You must provide proof of your
-          identity and use the subject line &ldquo;Data protection&rdquo;.
+          or by post to the address given above. You must provide proof of your identity and use the
+          subject line &ldquo;Data protection&rdquo;.
         </p>
         <p className={legalParagraph}>
-          If you are not satisfied with how your personal data is processed, you
-          have the right to lodge a complaint with the supervisory authority, the{" "}
+          If you are not satisfied with how your personal data is processed, you have the right to
+          lodge a complaint with the supervisory authority, the{" "}
           <a
             href="https://www.ctpdandalucia.es/"
             className={legalLink}

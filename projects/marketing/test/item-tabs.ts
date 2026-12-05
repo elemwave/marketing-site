@@ -13,7 +13,10 @@ import { SLIDES } from "@/lib/home-content";
  * itself states what it expects.
  */
 
-const PUBLIC_IMAGES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/images");
+const PUBLIC_IMAGES = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../public/images",
+);
 
 export function itemButton(name: string) {
   return screen.getByRole("button", { name });
@@ -42,7 +45,10 @@ const VIDEO_BUTTON_NAME = /^(Play|Pause) .+ video\b/;
  * and otherwise a video item's picture area, the button holding its still.
  */
 export function picture() {
-  return screen.queryByRole("img", { name: PICTURE_NAME }) ?? screen.getByRole("button", { name: VIDEO_BUTTON_NAME });
+  return (
+    screen.queryByRole("img", { name: PICTURE_NAME }) ??
+    screen.getByRole("button", { name: VIDEO_BUTTON_NAME })
+  );
 }
 
 /** The element showing a picture's image: the picture itself, or for a video item's button its first layer, the still. */
@@ -76,7 +82,9 @@ export function ownPictureOf(name: string) {
     tabUrl: backgroundUrl(itemButton(name).querySelector("span") as HTMLElement),
     inInteractiveControl: shown.closest("button, a") !== null,
   };
-  const another = screen.getAllByRole("button").find((button) => button !== itemButton(name)) as HTMLElement;
+  const another = screen
+    .getAllByRole("button")
+    .find((button) => button !== itemButton(name)) as HTMLElement;
   fireEvent.click(another);
   select(name);
   return { ...facts, urlAfterVisitingAnotherItem: backgroundUrl(pictureLayer(picture())) };
@@ -112,7 +120,10 @@ export function selection() {
 export function labelsAndTitles() {
   return screen.getAllByRole("button").map((button) => {
     fireEvent.click(button);
-    return { label: button.textContent, title: screen.getByRole("heading", { level: 3 }).textContent };
+    return {
+      label: button.textContent,
+      title: screen.getByRole("heading", { level: 3 }).textContent,
+    };
   });
 }
 
@@ -182,7 +193,10 @@ export function scrollsOnActivation(name: string) {
     return {
       calls: scroll.mock.calls.map((args, i) => {
         const target = scroll.mock.contexts[i] as Element;
-        return { options: args[0], onItemCard: target.contains(title) && target.contains(picture()) };
+        return {
+          options: args[0],
+          onItemCard: target.contains(title) && target.contains(picture()),
+        };
       }),
       focusStayed: document.activeElement === button,
     };
@@ -204,7 +218,9 @@ export function openedFresh(renderSection: () => unknown) {
     const buttons = screen.getAllByRole("button");
     return {
       pressed: pressedTabs(),
-      emphasised: buttons.filter((button) => button.querySelector(".font-semibold")).map((button) => button.textContent),
+      emphasised: buttons
+        .filter((button) => button.querySelector(".font-semibold"))
+        .map((button) => button.textContent),
       itemTitles: screen.queryAllByRole("heading", { level: 3 }).length,
       pictures: screen.queryAllByRole("img", { name: PICTURE_NAME }).length,
       scrolled: scroll.mock.calls.length,
@@ -244,7 +260,9 @@ export function serverMarkupFacts(element: ReactElement, labels: string[]) {
   const markup = serverMarkup(element);
   return {
     missingLabels: labels.filter((label) => !markup.includes(label)),
-    itemMarkup: ["<h3", "screenshot", 'aria-pressed="true"'].filter((part) => markup.includes(part)),
+    itemMarkup: ["<h3", "screenshot", 'aria-pressed="true"'].filter((part) =>
+      markup.includes(part),
+    ),
   };
 }
 
@@ -264,12 +282,18 @@ export function chooseInTurn(names: string[]) {
 }
 
 /** Chooses an item, leaves the section, shows it afresh, and reports what it then shows. */
-export function shownAfreshAfterChoosing(renderSection: () => { unmount: () => void }, chosen: string) {
+export function shownAfreshAfterChoosing(
+  renderSection: () => { unmount: () => void },
+  chosen: string,
+) {
   const { unmount } = renderSection();
   select(chosen);
   unmount();
 
   renderSection();
 
-  return { pressed: pressedTabs(), itemTitles: screen.queryAllByRole("heading", { level: 3 }).length };
+  return {
+    pressed: pressedTabs(),
+    itemTitles: screen.queryAllByRole("heading", { level: 3 }).length,
+  };
 }

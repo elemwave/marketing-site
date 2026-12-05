@@ -51,10 +51,7 @@ const paper = (title: string, doi: string): TextSegment => ({
 });
 
 /** The closing paragraph of a capability: two of the team's peer-reviewed papers on it, each with its venue and year. */
-const papers = (
-  first: [TextSegment, string],
-  second: [TextSegment, string],
-): TextSegment[] => [
+const papers = (first: [TextSegment, string], second: [TextSegment, string]): TextSegment[] => [
   "Peer-reviewed by the scientific community: ",
   first[0],
   ` (${first[1]}) and `,
@@ -73,7 +70,8 @@ export const TABS: SoftwareTab[] = [
     iconUrl: asset("solution-ew-workbench.jpg"),
     title: "The Workbench",
     imageUrl: asset("solution-ew-workbench.jpg"),
-    pictureLabel: "The Workbench video: Elemwave's own video of the workbench in use, defining an electromagnetic problem",
+    pictureLabel:
+      "The Workbench video: Elemwave's own video of the workbench in use, defining an electromagnetic problem",
     video: { src: asset("solution-ew-workbench.mp4"), aspectRatio: "1280 / 686" },
     paragraphs: [
       [
@@ -89,7 +87,8 @@ export const TABS: SoftwareTab[] = [
     iconUrl: asset("solution-fdtd-solver.png"),
     title: "FDTD solver",
     imageUrl: asset("solution-fdtd-solver.png"),
-    pictureLabel: "FDTD solver screenshot: grid definition around an aircraft model in Elemwave's FreeCAD workbench",
+    pictureLabel:
+      "FDTD solver screenshot: grid definition around an aircraft model in Elemwave's FreeCAD workbench",
     paragraphs: [
       "A time-domain solver written for EMC problems.",
       "Cable bundles branch and join, conductors carry their own resistance and inductance, and ngspice circuits close the network at every termination. Layered skins and thin slots are treated where they are, without meshing through them.",
@@ -276,7 +275,8 @@ export const PROBLEMS: SoftwareTab[] = [
     iconUrl: asset("problem-radiated-emissions.jpg"),
     title: "Radiated emissions",
     imageUrl: asset("problem-radiated-emissions.jpg"),
-    pictureLabel: "Radiated emissions video: Elemwave's own simulation of the field around a Vivaldi horn antenna",
+    pictureLabel:
+      "Radiated emissions video: Elemwave's own simulation of the field around a Vivaldi horn antenna",
     video: { src: asset("problem-radiated-emissions.mp4"), aspectRatio: "802 / 620" },
     paragraphs: [
       "Every harness and every surface radiates. Somewhere inside your platform, one cable or one opening is the reason a level crosses its limit — and finding which one after the prototype exists is expensive.",
@@ -289,7 +289,8 @@ export const PROBLEMS: SoftwareTab[] = [
     iconUrl: asset("problem-radiated-immunity.jpg"),
     title: "Radiated immunity",
     imageUrl: asset("problem-radiated-immunity.jpg"),
-    pictureLabel: "Radiated immunity video: Elemwave's own simulation of currents induced on an aircraft by high-intensity radiated fields",
+    pictureLabel:
+      "Radiated immunity video: Elemwave's own simulation of currents induced on an aircraft by high-intensity radiated fields",
     video: { src: asset("problem-radiated-immunity.mp4"), aspectRatio: "1278 / 720" },
     paragraphs: [
       "Threat fields arrive from outside — lightning pulses, radar, high-intensity radiated fields — and the question is what reaches the equipment inside.",
@@ -302,7 +303,8 @@ export const PROBLEMS: SoftwareTab[] = [
     iconUrl: asset("problem-conducted-susceptibility.jpg"),
     title: "Conducted susceptibility",
     imageUrl: asset("problem-conducted-susceptibility.jpg"),
-    pictureLabel: "Conducted susceptibility video: Elemwave's own simulation of currents on a cable run between two panels",
+    pictureLabel:
+      "Conducted susceptibility video: Elemwave's own simulation of currents on a cable run between two panels",
     video: { src: asset("problem-conducted-susceptibility.mp4"), aspectRatio: "1250 / 720" },
     paragraphs: [
       "A disturbance can enter through a power cable or a signal harness and reach one pin, one connector, or one piece of equipment — and what decides whether it is tolerated is how much of it arrives where it matters.",
@@ -326,7 +328,8 @@ export const PROBLEMS: SoftwareTab[] = [
     iconUrl: asset("problem-radar-cross-section.png"),
     title: "Radar cross section",
     imageUrl: asset("problem-radar-cross-section.png"),
-    pictureLabel: "Radar cross section screenshot: far-field detectors arranged around an aircraft model",
+    pictureLabel:
+      "Radar cross section screenshot: far-field detectors arranged around an aircraft model",
     paragraphs: [
       "Radar cross section answers a narrow question: how much of an incident wave comes back, and from where. Over a band of frequencies and angles, one geometry can behave very differently from the next.",
       "Time-domain runs give the whole band at once. Unstructured meshes follow curved geometry, conformal modelling keeps surfaces true on a regular grid, and the result is the signature across angles, not a single number.",
@@ -392,10 +395,7 @@ export const SLIDES: ScienceSlide[] = [
     journal: TAP,
   },
   {
-    logos: [
-      logo("logo-airbus.png", 410, 410),
-      logo("logo-ugr.png", 410, 410),
-    ],
+    logos: [logo("logo-airbus.png", 410, 410), logo("logo-ugr.png", 410, 410)],
     imageUrl: asset("publication-aircraft-shielding-s-fdtd.webp"),
     caption: "Analysis of aircraft shieldings for lightning indirect effects by a novel S-FDTD",
     paperUrl: doiUrl("10.1109/EMCEurope57790.2023.10274208"),
@@ -406,9 +406,7 @@ export const SLIDES: ScienceSlide[] = [
       logo("logo-amasya-university.png", 410, 410),
       logo("logo-ugr.png", 410, 410),
     ],
-    imageUrl: asset(
-      "publication-accelerating-finite-difference.webp",
-    ),
+    imageUrl: asset("publication-accelerating-finite-difference.webp"),
     caption:
       "Accelerating Finite-Difference Time-Domain (FDTD) Solvers using Voxels-in-Cell Method",
     paperUrl: doiUrl("10.1109/AP-S/INC-USNC-URSI52054.2024.10687154"),
@@ -421,8 +419,7 @@ export const SLIDES: ScienceSlide[] = [
       logo("logo-upc.png", 400, 319),
     ],
     imageUrl: asset("publication-siva-uav-emc.webp"),
-    caption:
-      "The SIVA UAV: a case study for the EMC analysis of composite air vehicles",
+    caption: "The SIVA UAV: a case study for the EMC analysis of composite air vehicles",
     paperUrl: doiUrl("10.1109/TEMC.2017.2648507"),
     journal: TEMC,
   },
@@ -470,8 +467,7 @@ export const SLIDES: ScienceSlide[] = [
       logo("logo-elemwave-affiliation.png", 530, 185),
     ],
     imageUrl: asset("publication-hv-bonding-network.webp"),
-    caption:
-      "Design of a High-Voltage Bonding Network for a Hybrid Electric Aircraft",
+    caption: "Design of a High-Voltage Bonding Network for a Hybrid Electric Aircraft",
     paperUrl: doiUrl("10.1109/EMCEurope65281.2026.11732955"),
   },
   {
@@ -481,15 +477,11 @@ export const SLIDES: ScienceSlide[] = [
       logo("logo-airbus.png", 410, 410),
     ],
     imageUrl: asset("publication-nonlinear-effects-esn-mockup.webp"),
-    caption:
-      "A Study of Nonlinear Effects on an Aircraft Electrical-Structure Network Mockup",
+    caption: "A Study of Nonlinear Effects on an Aircraft Electrical-Structure Network Mockup",
     paperUrl: doiUrl("10.1109/EMCEurope65281.2026.11732924"),
   },
   {
-    logos: [
-      logo("logo-ugr.png", 410, 410),
-      logo("logo-nlr.png", 530, 321),
-    ],
+    logos: [logo("logo-ugr.png", 410, 410), logo("logo-nlr.png", 530, 321)],
     imageUrl: asset("publication-multiwire-in-cell-parameters.webp"),
     caption:
       "Numerical Computation of Unshielded Multiwires In-Cell Parameters for Coupling Between FDTD and MTL Methods Using Multipolar Expansions",

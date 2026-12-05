@@ -11,16 +11,14 @@ export function PartnershipsNarrative() {
         </div>
         <div className="flex min-w-[min(100%,300px)] flex-[1_1_420px] flex-col gap-4">
           <p className="m-0 text-[16px] leading-[1.75] text-ink-muted">
-            Our work has connected us with leading aerospace and research
-            organisations, including Airbus and the University of Granada. Our
-            tools have integrated proprietary Airbus solvers, and our background
-            includes European initiatives such as HECATE, led by Collins
+            Our work has connected us with leading aerospace and research organisations, including
+            Airbus and the University of Granada. Our tools have integrated proprietary Airbus
+            solvers, and our background includes European initiatives such as HECATE, led by Collins
             Aerospace with partners like Airbus, Safran, and NLR.
           </p>
           <p className="m-0 text-[16px] leading-[1.75] text-ink-muted">
-            These collaborations reflect the standard we bring to every project:
-            rigorous engineering, clear communication, and software that
-            supports real decisions.
+            These collaborations reflect the standard we bring to every project: rigorous
+            engineering, clear communication, and software that supports real decisions.
           </p>
         </div>
       </div>

@@ -71,19 +71,20 @@ test("the strip presents exactly the four partners in order", async ({ page }) =
   const marks = page.getByRole("region", { name: "Partners" }).getByRole("img");
 
   await expect(marks).toHaveCount(PARTNER_NAMES.length);
-  expect(await marks.evaluateAll((images) => images.map((image) => image.getAttribute("alt")))).toEqual(
-    PARTNER_NAMES,
-  );
+  expect(
+    await marks.evaluateAll((images) => images.map((image) => image.getAttribute("alt"))),
+  ).toEqual(PARTNER_NAMES);
 });
 
 test("no former partner is on the page", async ({ page }) => {
   await page.goto("/partnerships");
 
-  const marks = await page
-    .locator("img")
-    .evaluateAll((images) =>
-      images.map((image) => ({ src: image.getAttribute("src") ?? "", alt: image.getAttribute("alt") ?? "" })),
-    );
+  const marks = await page.locator("img").evaluateAll((images) =>
+    images.map((image) => ({
+      src: image.getAttribute("src") ?? "",
+      alt: image.getAttribute("alt") ?? "",
+    })),
+  );
 
   for (const mark of marks) {
     for (const file of FORMER_PARTNER_FILES) {
@@ -99,7 +100,9 @@ async function markBoxesAt(page: Page, fraction: number, endOffsetMs = 0) {
     ({ fraction: at, endOffsetMs: offset }) => {
       const animation = document
         .getAnimations()
-        .find((candidate) => "animationName" in candidate && candidate.animationName === "logo-scroll");
+        .find(
+          (candidate) => "animationName" in candidate && candidate.animationName === "logo-scroll",
+        );
       if (!animation) throw new Error("the strip has no running logo-scroll animation");
       const duration = Number(animation.effect?.getComputedTiming().duration);
       animation.pause();
@@ -122,25 +125,35 @@ const VIEWPORTS = [
 ];
 
 for (const viewport of VIEWPORTS) {
-  test(`the strip has no empty stretch at ${viewport.width}x${viewport.height}`, { tag: "@desktop-only" }, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/partnerships");
-    await expect(page.getByRole("img", { name: "Airbus" })).toBeVisible();
+  test(
+    `the strip has no empty stretch at ${viewport.width}x${viewport.height}`,
+    { tag: "@desktop-only" },
+    async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/partnerships");
+      await expect(page.getByRole("img", { name: "Airbus" })).toBeVisible();
 
-    for (const [fraction, endOffsetMs] of [[0, 0], [0.5, 0], [1, 1]] as const) {
-      const boxes = (await markBoxesAt(page, fraction, endOffsetMs)).sort((a, b) => a.x - b.x);
+      for (const [fraction, endOffsetMs] of [
+        [0, 0],
+        [0.5, 0],
+        [1, 1],
+      ] as const) {
+        const boxes = (await markBoxesAt(page, fraction, endOffsetMs)).sort((a, b) => a.x - b.x);
 
-      expect(boxes[0].x, `first mark at ${fraction}`).toBeLessThanOrEqual(MARK_GAP_LIMIT);
-      const last = boxes[boxes.length - 1];
-      expect(last.x + last.width, `last mark at ${fraction}`).toBeGreaterThanOrEqual(
-        viewport.width - MARK_GAP_LIMIT,
-      );
-      for (let index = 1; index < boxes.length; index += 1) {
-        const gap = boxes[index].x - (boxes[index - 1].x + boxes[index - 1].width);
-        expect(gap, `gap before mark ${index} at ${fraction}`).toBeLessThanOrEqual(MARK_GAP_LIMIT);
+        expect(boxes[0].x, `first mark at ${fraction}`).toBeLessThanOrEqual(MARK_GAP_LIMIT);
+        const last = boxes[boxes.length - 1];
+        expect(last.x + last.width, `last mark at ${fraction}`).toBeGreaterThanOrEqual(
+          viewport.width - MARK_GAP_LIMIT,
+        );
+        for (let index = 1; index < boxes.length; index += 1) {
+          const gap = boxes[index].x - (boxes[index - 1].x + boxes[index - 1].width);
+          expect(gap, `gap before mark ${index} at ${fraction}`).toBeLessThanOrEqual(
+            MARK_GAP_LIMIT,
+          );
+        }
       }
-    }
-  });
+    },
+  );
 }
 
 test("the strip keeps its pace", { tag: "@desktop-only" }, async ({ page }) => {
@@ -152,7 +165,9 @@ test("the strip keeps its pace", { tag: "@desktop-only" }, async ({ page }) => {
     const row = document.querySelector<HTMLElement>(".animate-logo-scroll");
     const animation = document
       .getAnimations()
-      .find((candidate) => "animationName" in candidate && candidate.animationName === "logo-scroll");
+      .find(
+        (candidate) => "animationName" in candidate && candidate.animationName === "logo-scroll",
+      );
     if (!row || !animation) throw new Error("the strip has no running logo-scroll animation");
     const seconds = Number(animation.effect?.getComputedTiming().duration) / 1000;
     return row.getBoundingClientRect().width / 2 / seconds;

@@ -11,6 +11,7 @@ No response from the production environment SHALL instruct search engines
 not to index it or not to follow its links.
 
 #### Scenario: A crawler reaches production
+
 - **WHEN** a response is served from the production environment
 - **THEN** it carries no instruction keeping search engines from indexing it or following its links
 
@@ -21,6 +22,7 @@ that allows every crawler to crawl every path
 and names the address of the sitemap.
 
 #### Scenario: A crawler reads the robots policy
+
 - **WHEN** a crawler requests the robots policy
 - **THEN** the policy allows every user agent to crawl every path
 - **AND** it names the sitemap at the public site's address
@@ -33,6 +35,7 @@ every one at its canonical address on the public site,
 and no other address.
 
 #### Scenario: A crawler reads the sitemap
+
 - **WHEN** a crawler requests the sitemap
 - **THEN** it lists the home page, the partnerships page and the contact page
 - **AND** it lists the integrated policy and the privacy policy
@@ -47,6 +50,7 @@ tax identifier, postal address, telephone number, email address, brand mark,
 and public site address the site already shows people.
 
 #### Scenario: A crawler reads a listed page
+
 - **WHEN** a crawler fetches the home page, the partnerships page, the contact
   page, the integrated policy, or the privacy policy
 - **THEN** the page includes a machine-readable organisation record
@@ -64,6 +68,7 @@ and public site address the site already shows people.
 The organisation record MUST be the same on every page the sitemap lists.
 
 #### Scenario: A crawler compares listed pages
+
 - **WHEN** a crawler reads the organisation record on any two listed pages
 - **THEN** the two records describe the same organisation with the same facts
 
@@ -72,6 +77,7 @@ The organisation record MUST be the same on every page the sitemap lists.
 The not-found page MUST NOT include a machine-readable organisation record.
 
 #### Scenario: A crawler is served the not-found page
+
 - **WHEN** a crawler is served the not-found page
 - **THEN** the page includes no machine-readable organisation record
 
@@ -81,6 +87,7 @@ The organisation record MUST NOT change the robots policy, the sitemap,
 production remaining open to crawlers, or staging staying out of search results.
 
 #### Scenario: Listed pages carry the organisation record
+
 - **WHEN** the listed pages publish the organisation record
 - **THEN** the robots policy and the sitemap remain as they are
 - **AND** production responses still carry no instruction keeping search engines
@@ -96,6 +103,7 @@ Staging serves the public site's own robots policy,
 so this instruction, not that policy, is what keeps staging out of search results.
 
 #### Scenario: A crawler reaches staging
+
 - **WHEN** a response is served from the staging environment
 - **THEN** it instructs search engines not to index it
 - **AND** it instructs them not to follow its links

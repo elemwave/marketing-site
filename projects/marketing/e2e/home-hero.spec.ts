@@ -8,16 +8,36 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 const WIDTHS = [
-  360, 384, 387, 390, 393, 507, 511, 514, 628, 635, 642, 768, 820, 881, 886, 890, 1024, 1040, 1050, 1280, 1440, 1920,
+  360, 384, 387, 390, 393, 507, 511, 514, 628, 635, 642, 768, 820, 881, 886, 890, 1024, 1040, 1050,
+  1280, 1440, 1920,
 ] as const;
 
 type Width = (typeof WIDTHS)[number];
 
 /** Desktop and mobile Chromium lay the hero out alike, so the two projects share one table. */
 const CHROMIUM_HEIGHT_BEFORE: Record<Width, number> = {
-  360: 420, 384: 432.06, 387: 433.77, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
-  635: 503.89, 642: 476.28, 768: 547.67, 820: 558.28, 881: 607.67, 886: 608.97, 890: 609.91, 1024: 642.88,
-  1040: 646.86, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
+  360: 420,
+  384: 432.06,
+  387: 433.77,
+  390: 420,
+  393: 420,
+  507: 469.31,
+  511: 471.34,
+  514: 441.72,
+  628: 500.28,
+  635: 503.89,
+  642: 476.28,
+  768: 547.67,
+  820: 558.28,
+  881: 607.67,
+  886: 608.97,
+  890: 609.91,
+  1024: 642.88,
+  1040: 646.86,
+  1050: 577.5,
+  1280: 700,
+  1440: 700,
+  1920: 700,
 };
 
 /**
@@ -43,14 +63,52 @@ const CHROMIUM_HEIGHT_BEFORE: Record<Width, number> = {
 const HEIGHT_BEFORE: Record<string, Record<Width, number>> = {
   chromium: CHROMIUM_HEIGHT_BEFORE,
   firefox: {
-    360: 420, 384: 432.13, 387: 433.8, 390: 420, 393: 420, 507: 469.33, 511: 471.4, 514: 441.73, 628: 500.33,
-    635: 503.9, 642: 476.33, 768: 547.63, 820: 558.28, 881: 570.7, 886: 571.7, 890: 609.95, 1024: 642.87, 1040: 646.87,
-    1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
+    360: 420,
+    384: 432.13,
+    387: 433.8,
+    390: 420,
+    393: 420,
+    507: 469.33,
+    511: 471.4,
+    514: 441.73,
+    628: 500.33,
+    635: 503.9,
+    642: 476.33,
+    768: 547.63,
+    820: 558.28,
+    881: 570.7,
+    886: 571.7,
+    890: 609.95,
+    1024: 642.87,
+    1040: 646.87,
+    1050: 577.5,
+    1280: 700,
+    1440: 700,
+    1920: 700,
   },
   webkit: {
-    360: 420, 384: 432.06, 387: 433.75, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
-    635: 503.88, 642: 476.28, 768: 547.67, 820: 558.25, 881: 570.69, 886: 571.69, 890: 609.86, 1024: 642.83,
-    1040: 646.77, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
+    360: 420,
+    384: 432.06,
+    387: 433.75,
+    390: 420,
+    393: 420,
+    507: 469.31,
+    511: 471.34,
+    514: 441.72,
+    628: 500.28,
+    635: 503.88,
+    642: 476.28,
+    768: 547.67,
+    820: 558.25,
+    881: 570.69,
+    886: 571.69,
+    890: 609.86,
+    1024: 642.83,
+    1040: 646.77,
+    1050: 577.5,
+    1280: 700,
+    1440: 700,
+    1920: 700,
   },
   "mobile-chromium": CHROMIUM_HEIGHT_BEFORE,
 };
@@ -66,7 +124,9 @@ const subheading = (page: Page) => hero(page).getByText(SUBHEADING, { exact: tru
 async function contrastOverBand(page: Page) {
   return page.evaluate((text) => {
     const band = document.querySelector("main section") as HTMLElement;
-    const sub = Array.from(band.querySelectorAll("p")).find((p) => p.textContent === text) as HTMLElement;
+    const sub = Array.from(band.querySelectorAll("p")).find(
+      (p) => p.textContent === text,
+    ) as HTMLElement;
     const canvas = document.createElement("canvas");
     canvas.width = 1;
     canvas.height = 1;
@@ -119,22 +179,35 @@ async function boxes(page: Page) {
 
 async function expectBothInFull(page: Page, label: string) {
   const { band, heading, sub } = await boxes(page);
-  for (const [name, box] of [["heading", heading], ["subheading", sub]] as const) {
+  for (const [name, box] of [
+    ["heading", heading],
+    ["subheading", sub],
+  ] as const) {
     expect.soft(box.y, `${name} top at ${label}`).toBeGreaterThanOrEqual(band.y - 0.5);
-    expect.soft(box.y + box.height, `${name} bottom at ${label}`).toBeLessThanOrEqual(band.y + band.height + 0.5);
+    expect
+      .soft(box.y + box.height, `${name} bottom at ${label}`)
+      .toBeLessThanOrEqual(band.y + band.height + 0.5);
   }
-  expect.soft(sub.y, `subheading after heading at ${label}`).toBeGreaterThanOrEqual(heading.y + heading.height - 0.5);
-  const overflow = await hero(page).evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect
+    .soft(sub.y, `subheading after heading at ${label}`)
+    .toBeGreaterThanOrEqual(heading.y + heading.height - 0.5);
+  const overflow = await hero(page).evaluate(
+    (element) => element.scrollHeight - element.clientHeight,
+  );
   expect.soft(overflow, `hero overflow at ${label}`).toBeLessThanOrEqual(0);
 }
 
-test("keeps the hero as tall as it was before the opening changed, wherever the opening fits", async ({ page }) => {
+test("keeps the hero as tall as it was before the opening changed, wherever the opening fits", async ({
+  page,
+}) => {
   const expected = HEIGHT_BEFORE[test.info().project.name];
   expect(expected, "heights recorded for this browser project").toBeDefined();
   for (const width of WIDTHS) {
     await openAt(page, width);
     const box = await hero(page).boundingBox();
-    expect.soft(Math.abs((box?.height ?? 0) - expected[width]), `hero height at ${width}px`).toBeLessThanOrEqual(1);
+    expect
+      .soft(Math.abs((box?.height ?? 0) - expected[width]), `hero height at ${width}px`)
+      .toBeLessThanOrEqual(1);
   }
 });
 
@@ -165,7 +238,9 @@ test("asks the browser for no airplane picture and preloads none", async ({ page
   expect(preloadedPictures.filter((href) => !isSiteMark(href))).toEqual([]);
 });
 
-test("centres the heading and the subheading across the hero and the pair down it", async ({ page }) => {
+test("centres the heading and the subheading across the hero and the pair down it", async ({
+  page,
+}) => {
   for (const width of [360, 768, 1050, 1440]) {
     await openAt(page, width);
     const { band, heading, sub } = await boxes(page);
@@ -175,14 +250,21 @@ test("centres the heading and the subheading across the hero and the pair down i
       ["heading", heading, hero(page).getByRole("heading", { level: 1 })],
       ["subheading", sub, subheading(page)],
     ] as const) {
-      expect(Math.abs(box.x + box.width / 2 - centreAcross), `${name} across at ${width}px`).toBeLessThanOrEqual(1);
-      expect(await locator.evaluate((el) => getComputedStyle(el).textAlign), `${name} alignment at ${width}px`).toBe(
-        "center",
-      );
+      expect(
+        Math.abs(box.x + box.width / 2 - centreAcross),
+        `${name} across at ${width}px`,
+      ).toBeLessThanOrEqual(1);
+      expect(
+        await locator.evaluate((el) => getComputedStyle(el).textAlign),
+        `${name} alignment at ${width}px`,
+      ).toBe("center");
     }
 
     const pairCentreDown = (heading.y + sub.y + sub.height) / 2;
-    expect(Math.abs(pairCentreDown - (band.y + band.height / 2)), `pair down at ${width}px`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(pairCentreDown - (band.y + band.height / 2)),
+      `pair down at ${width}px`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
@@ -221,12 +303,16 @@ test("keeps the former headline's words out of what the hero presents, where its
     await openAt(page, width);
     const presented = await hero(page).ariaSnapshot();
     expect.soft(presented, `hero at ${width}px`).toContain(HEADING);
-    expect.soft(presented, `hero at ${width}px`).not.toMatch(/innovative solutions|electromagnetics simulations/i);
+    expect
+      .soft(presented, `hero at ${width}px`)
+      .not.toMatch(/innovative solutions|electromagnetics simulations/i);
     expect.soft(presented, `hero at ${width}px`).not.toMatch(/what does your platform emit/i);
   }
 });
 
-test("shows the heading as the page's single main heading with the subheading beneath it", async ({ page }) => {
+test("shows the heading as the page's single main heading with the subheading beneath it", async ({
+  page,
+}) => {
   await page.goto("/");
   const band = hero(page);
   const heading = page.getByRole("heading", { level: 1 });
@@ -245,7 +331,9 @@ test("shows the heading as the page's single main heading with the subheading be
   expect(subheadingBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 0.5);
 });
 
-test("sets the subheading smaller and lighter than the heading, with contrast of at least 4.5 to 1", async ({ page }) => {
+test("sets the subheading smaller and lighter than the heading, with contrast of at least 4.5 to 1", async ({
+  page,
+}) => {
   await page.goto("/");
   const heading = hero(page).getByRole("heading", { level: 1 });
   const style = (locator: typeof heading) =>
@@ -289,7 +377,9 @@ test.describe("with scripts switched off", () => {
       expect(box.y).toBeGreaterThanOrEqual(band.y);
       expect(box.y + box.height).toBeLessThanOrEqual(band.y + band.height);
     }
-    expect(Math.abs((band?.height ?? 0) - HEIGHT_BEFORE[test.info().project.name][1280])).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs((band?.height ?? 0) - HEIGHT_BEFORE[test.info().project.name][1280]),
+    ).toBeLessThanOrEqual(1);
   });
 });
 

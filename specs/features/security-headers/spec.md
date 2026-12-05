@@ -11,6 +11,7 @@ Every page response MUST instruct the browser
 to use the declared content type rather than guess one.
 
 #### Scenario: A browser loads a page
+
 - **WHEN** a browser receives any page of the site
 - **THEN** the response forbids content-type sniffing
 
@@ -20,6 +21,7 @@ Every page response MUST carry a content policy the browser enforces,
 never one the browser only reports.
 
 #### Scenario: A browser loads the home page
+
 - **WHEN** a browser receives the home page
 - **THEN** the response carries an enforcing content policy
 - **AND** it carries no report-only content policy
@@ -30,11 +32,13 @@ The content policy MUST admit the site's own inline scripts only by the hash of 
 and MUST NOT admit inline or evaluated script in general.
 
 #### Scenario: The policy governs scripts
+
 - **WHEN** the content policy's script rule is read
 - **THEN** it names a content hash for the inline scripts the pages carry
 - **AND** it permits neither inline script in general nor evaluated script
 
 #### Scenario: The number of inline scripts does not depend on the runtime that built the pages
+
 - **WHEN** the site is built
 - **THEN** each run of adjacent inline scripts that carry the page data is joined into one script
 - **AND** the content policy names the same number of hashes whichever Node version built the pages,
@@ -51,6 +55,7 @@ with a message naming the limit, the value's length, how far over it is
 and how many inline-script hashes the value carries.
 
 #### Scenario: The policy is too long for the browser-test server
+
 - **WHEN** the browser-test server's headers are produced from the built pages
 - **AND** the content policy is longer than 2,048 characters,
   or the value the deployment would send for those pages alone is longer than 1,783 characters
@@ -58,6 +63,7 @@ and how many inline-script hashes the value carries.
 - **AND** one message names every limit exceeded, with the value's length, the overshoot and the number of hashes
 
 #### Scenario: The deployed value is too long for the hosting provider
+
 - **WHEN** a deployment describes the infrastructure
 - **AND** the content policy value it would send, admitting the scripts of the pages being published
   and of those still published, is longer than 1,783 characters
@@ -66,6 +72,7 @@ and how many inline-script hashes the value carries.
   and that the quota can be raised on request
 
 #### Scenario: A value exactly at a limit is accepted
+
 - **WHEN** a value is exactly 2,048 characters for the browser-test server,
   or exactly 1,783 characters for the deployed response headers
 - **THEN** it is accepted
@@ -78,11 +85,13 @@ as well as those of the pages being published,
 and the next publication MUST stop admitting the scripts of pages it no longer replaces.
 
 #### Scenario: A visitor receives a previously published page during a publication
+
 - **WHEN** the deployed environment has switched to the new content policy
 - **AND** a visitor still receives a page from the previous publication
 - **THEN** the policy admits that page's inline scripts
 
 #### Scenario: Nothing has been published yet
+
 - **WHEN** an environment is published for the first time
 - **THEN** the policy admits only the inline scripts of the pages being published
 
@@ -93,16 +102,19 @@ including the scheduling provider's frame
 and the icon the dialog loads from the provider's asset host.
 
 #### Scenario: A visitor opens the home page
+
 - **WHEN** a visitor opens the home page
 - **THEN** the page shows its main heading
 - **AND** the browser reports no content policy violation
 
 #### Scenario: A visitor opens the booking dialog
+
 - **WHEN** a visitor opens the booking dialog from the home page
 - **THEN** the scheduling frame appears
 - **AND** the browser reports no content policy violation
 
 #### Scenario: A visitor chooses each challenge video
+
 - **WHEN** a visitor chooses Radiated emissions, Radiated immunity and
   Conducted susceptibility in turn on the home page
 - **THEN** each item's video loads from the site itself
@@ -116,6 +128,7 @@ forbid the page from being framed,
 and limit the referrer it sends to other origins.
 
 #### Scenario: A browser receives a response from the deployed environment
+
 - **WHEN** a browser receives any response from the deployed environment
 - **THEN** the response requires secure transport for a year, subdomains included
 - **AND** the content policy asks the browser to upgrade insecure requests
@@ -129,6 +142,7 @@ The sniffing instruction and the transport instruction the deployed environment 
 MUST be the ones the site's declared security-header policy names.
 
 #### Scenario: A browser receives a response from the deployed environment
+
 - **WHEN** a browser receives any response from the deployed environment
 - **THEN** the sniffing instruction is the one the declared policy names
 - **AND** the transport duration, subdomain inclusion, and preload request are the ones the declared policy names

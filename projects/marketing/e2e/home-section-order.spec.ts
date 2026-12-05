@@ -70,18 +70,26 @@ test("opens the booking dialog from Schedule a Call in its new place", async ({ 
   await expect(page.locator("iframe").first()).toBeVisible();
 });
 
-test("keeps Certifications within the screen's width now that it closes the page", async ({ page }) => {
+test("keeps Certifications within the screen's width now that it closes the page", async ({
+  page,
+}) => {
   await page.goto("/");
 
   const screenWidth = page.viewportSize()!.width;
-  const certificationsGrid = page.locator("#certifications").getByRole("article").first().locator("..");
+  const certificationsGrid = page
+    .locator("#certifications")
+    .getByRole("article")
+    .first()
+    .locator("..");
   const box = await certificationsGrid.boundingBox();
 
   expect(box).not.toBeNull();
   expect(box!.x + box!.width).toBeLessThanOrEqual(screenWidth);
 });
 
-test("keeps the Book a Meeting panel only as wide as its content on a wide screen", async ({ page }) => {
+test("keeps the Book a Meeting panel only as wide as its content on a wide screen", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
@@ -89,16 +97,19 @@ test("keeps the Book a Meeting panel only as wide as its content on a wide scree
   const fit = await panel.evaluate((el) => {
     const style = getComputedStyle(el);
     const innerWidth =
-      el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      el.getBoundingClientRect().width -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
     const contentWidth = Math.max(
-      ...Array.from(el.querySelectorAll("h2, p")).map((child) => child.getBoundingClientRect().width),
+      ...Array.from(el.querySelectorAll("h2, p")).map(
+        (child) => child.getBoundingClientRect().width,
+      ),
     );
     return { innerWidth, contentWidth };
   });
 
   expect(fit.innerWidth).toBeLessThanOrEqual(fit.contentWidth + 1);
 });
-
 
 /** The three section introductions, as the card's home-page document supplies them. */
 const CHALLENGES_INTRODUCTION =
@@ -113,17 +124,23 @@ for (const width of [1280, 393, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
 
-    const description = (name: string) => page.getByRole("heading", { name, exact: true })
-      .locator("xpath=following-sibling::p[1]");
+    const description = (name: string) =>
+      page.getByRole("heading", { name, exact: true }).locator("xpath=following-sibling::p[1]");
     const challenges = description("The challenges");
     const solution = description("Our Solution");
     const publications = description("Peer-Reviewed Publications");
     await expect(challenges).toBeVisible();
     await expect(challenges).toHaveText(CHALLENGES_INTRODUCTION);
-    await expect(challenges).not.toContainText("The electromagnetic questions a platform has to answer");
+    await expect(challenges).not.toContainText(
+      "The electromagnetic questions a platform has to answer",
+    );
     await expect(solution).toBeVisible();
     await expect(solution).toHaveText(SOLUTION_INTRODUCTION);
-    for (const previous of ["solutions predict what your platform emits and receives", "nothing rests on a black box", "Electromagnetic-compatibility simulation"]) {
+    for (const previous of [
+      "solutions predict what your platform emits and receives",
+      "nothing rests on a black box",
+      "Electromagnetic-compatibility simulation",
+    ]) {
       await expect(solution).not.toContainText(previous);
     }
     await expect(solution.locator("a")).toHaveCount(0);

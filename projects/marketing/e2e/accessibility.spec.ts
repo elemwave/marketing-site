@@ -27,8 +27,15 @@ const CONTACT: CoveredPage = { path: "/contact", name: "the contact page" };
 const PARTNERSHIPS: CoveredPage = { path: "/partnerships", name: "the partnerships page" };
 const TEAM: CoveredPage = { path: "/team", name: "the team page" };
 const PRIVACY_POLICY: CoveredPage = { path: "/privacy-policy", name: "the privacy policy page" };
-const INTEGRATED_POLICY: CoveredPage = { path: "/integrated-policy", name: "the integrated policy page" };
-const NO_PAGE: CoveredPage = { path: "/this-page-does-not-exist", name: "a path with no page", status: 404 };
+const INTEGRATED_POLICY: CoveredPage = {
+  path: "/integrated-policy",
+  name: "the integrated policy page",
+};
+const NO_PAGE: CoveredPage = {
+  path: "/this-page-does-not-exist",
+  name: "a path with no page",
+  status: 404,
+};
 
 const PHONE_VIEWPORT = { width: 375, height: 812 };
 
@@ -75,7 +82,9 @@ async function expectNoDefiniteFailure(page: Page, covered: CoveredPage, width: 
   const violations = (await definiteFailures(page))
     .map((violation) => ({
       ...violation,
-      nodes: violation.nodes.filter((node) => !isExcepted(covered, width, violation.id, node.target.join(" "))),
+      nodes: violation.nodes.filter(
+        (node) => !isExcepted(covered, width, violation.id, node.target.join(" ")),
+      ),
     }))
     .filter((violation) => violation.nodes.length > 0);
 
@@ -128,7 +137,10 @@ interface TabStop {
   readonly clip: Clip | null;
 }
 
-type StopVerdict = "passes" | "no visible focus indicator on" | "changes by itself, so focus cannot be told from motion, on";
+type StopVerdict =
+  | "passes"
+  | "no visible focus indicator on"
+  | "changes by itself, so focus cannot be told from motion, on";
 
 /**
  * Brings the page to a still, fully loaded state so a difference between captures can only come from
@@ -148,7 +160,9 @@ async function settlePage(page: Page) {
   });
   await page.waitForFunction(() => Array.from(document.images).every((image) => image.complete));
   await page.evaluate(async () => {
-    await Promise.all(Array.from(document.images).map((image) => image.decode().catch(() => undefined)));
+    await Promise.all(
+      Array.from(document.images).map((image) => image.decode().catch(() => undefined)),
+    );
     for (const video of Array.from(document.querySelectorAll("video"))) {
       video.pause();
       video.currentTime = 0;
@@ -163,7 +177,8 @@ async function settlePage(page: Page) {
 async function describeActiveElement(page: Page, order: number) {
   const snapshot = await page.locator(":focus").ariaSnapshot();
   const firstLine = snapshot.split("\n")[0].trim().replace(/^- /, "").replace(/:$/, "");
-  const name = firstLine || (await page.evaluate(() => document.activeElement?.tagName.toLowerCase() ?? ""));
+  const name =
+    firstLine || (await page.evaluate(() => document.activeElement?.tagName.toLowerCase() ?? ""));
   return `#${order} - ${name}`;
 }
 
@@ -230,7 +245,8 @@ async function captureFocusPair(page: Page, stop: TabStop & { clip: Clip }) {
   const unfocused = await capture();
   const unfocusedAgain = await capture();
   await page.evaluate(
-    ({ mark, order }) => document.querySelector<HTMLElement>(`[${mark}="${order}"]`)?.focus({ preventScroll: true }),
+    ({ mark, order }) =>
+      document.querySelector<HTMLElement>(`[${mark}="${order}"]`)?.focus({ preventScroll: true }),
     { mark: WALK_MARK, order: stop.order },
   );
   const focusedAgain = await capture();
@@ -254,7 +270,9 @@ async function judgeStop(page: Page, stop: TabStop): Promise<StopVerdict> {
   if (!unfocused.equals(unfocusedAgain)) {
     return "changes by itself, so focus cannot be told from motion, on";
   }
-  return focused.equals(unfocused) || focusedAgain.equals(unfocusedAgain) ? "no visible focus indicator on" : "passes";
+  return focused.equals(unfocused) || focusedAgain.equals(unfocusedAgain)
+    ? "no visible focus indicator on"
+    : "passes";
 }
 
 function isExceptedStop(covered: CoveredPage, verdict: StopVerdict, stop: TabStop) {
@@ -299,9 +317,14 @@ async function expectVisibleFocusIndicators(page: Page, covered: CoveredPage) {
   }
 
   const prefix = `${covered.name} at desktop width:`;
-  expect(cameRound, `${prefix} could not be walked within ${MAX_TAB_PRESSES} Tab presses`).toBe(true);
+  expect(cameRound, `${prefix} could not be walked within ${MAX_TAB_PRESSES} Tab presses`).toBe(
+    true,
+  );
   expect(visited, `${prefix} offers no Tab stop`).toBeGreaterThan(0);
-  const summary = [...failures].map(([reason, stops]) => [`${prefix} ${reason}:`, ...stops.map((stop) => `- ${stop}`)]);
+  const summary = [...failures].map(([reason, stops]) => [
+    `${prefix} ${reason}:`,
+    ...stops.map((stop) => `- ${stop}`),
+  ]);
   expect([...failures.values()].flat(), summary.flat().join("\n")).toEqual([]);
 }
 
@@ -311,35 +334,51 @@ test("the home page shows a visible focus indicator at every Tab stop", async ({
 test("the contact page shows a visible focus indicator at every Tab stop", async ({ page }) => {
   await expectVisibleFocusIndicators(page, CONTACT);
 });
-test("the partnerships page shows a visible focus indicator at every Tab stop", async ({ page }) => {
+test("the partnerships page shows a visible focus indicator at every Tab stop", async ({
+  page,
+}) => {
   await expectVisibleFocusIndicators(page, PARTNERSHIPS);
 });
 test("the team page shows a visible focus indicator at every Tab stop", async ({ page }) => {
   await expectVisibleFocusIndicators(page, TEAM);
 });
-test("the privacy policy page shows a visible focus indicator at every Tab stop", async ({ page }) => {
+test("the privacy policy page shows a visible focus indicator at every Tab stop", async ({
+  page,
+}) => {
   await expectVisibleFocusIndicators(page, PRIVACY_POLICY);
 });
-test("the integrated policy page shows a visible focus indicator at every Tab stop", async ({ page }) => {
+test("the integrated policy page shows a visible focus indicator at every Tab stop", async ({
+  page,
+}) => {
   await expectVisibleFocusIndicators(page, INTEGRATED_POLICY);
 });
 test("a path with no page shows a visible focus indicator at every Tab stop", async ({ page }) => {
   await expectVisibleFocusIndicators(page, NO_PAGE);
 });
 
-test("the home page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
+test("the home page at desktop width has no definite accessibility failure at rest", async ({
+  page,
+}) => {
   await expectNoDefiniteFailure(page, HOME, "desktop");
 });
-test("the contact page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
+test("the contact page at desktop width has no definite accessibility failure at rest", async ({
+  page,
+}) => {
   await expectNoDefiniteFailure(page, CONTACT, "desktop");
 });
-test("the partnerships page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
+test("the partnerships page at desktop width has no definite accessibility failure at rest", async ({
+  page,
+}) => {
   await expectNoDefiniteFailure(page, PARTNERSHIPS, "desktop");
 });
-test("the team page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
+test("the team page at desktop width has no definite accessibility failure at rest", async ({
+  page,
+}) => {
   await expectNoDefiniteFailure(page, TEAM, "desktop");
 });
-test("the privacy policy page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
+test("the privacy policy page at desktop width has no definite accessibility failure at rest", async ({
+  page,
+}) => {
   await expectNoDefiniteFailure(page, PRIVACY_POLICY, "desktop");
 });
 test("the integrated policy page at desktop width has no definite accessibility failure at rest", async ({
@@ -347,26 +386,38 @@ test("the integrated policy page at desktop width has no definite accessibility 
 }) => {
   await expectNoDefiniteFailure(page, INTEGRATED_POLICY, "desktop");
 });
-test("a path with no page at desktop width has no definite accessibility failure at rest", async ({ page }) => {
+test("a path with no page at desktop width has no definite accessibility failure at rest", async ({
+  page,
+}) => {
   await expectNoDefiniteFailure(page, NO_PAGE, "desktop");
 });
 
 test.describe("at phone width", () => {
   test.use({ viewport: PHONE_VIEWPORT });
 
-  test("the home page at phone width has no definite accessibility failure at rest", async ({ page }) => {
+  test("the home page at phone width has no definite accessibility failure at rest", async ({
+    page,
+  }) => {
     await expectNoDefiniteFailure(page, HOME, "phone");
   });
-  test("the contact page at phone width has no definite accessibility failure at rest", async ({ page }) => {
+  test("the contact page at phone width has no definite accessibility failure at rest", async ({
+    page,
+  }) => {
     await expectNoDefiniteFailure(page, CONTACT, "phone");
   });
-  test("the partnerships page at phone width has no definite accessibility failure at rest", async ({ page }) => {
+  test("the partnerships page at phone width has no definite accessibility failure at rest", async ({
+    page,
+  }) => {
     await expectNoDefiniteFailure(page, PARTNERSHIPS, "phone");
   });
-  test("the team page at phone width has no definite accessibility failure at rest", async ({ page }) => {
+  test("the team page at phone width has no definite accessibility failure at rest", async ({
+    page,
+  }) => {
     await expectNoDefiniteFailure(page, TEAM, "phone");
   });
-  test("the privacy policy page at phone width has no definite accessibility failure at rest", async ({ page }) => {
+  test("the privacy policy page at phone width has no definite accessibility failure at rest", async ({
+    page,
+  }) => {
     await expectNoDefiniteFailure(page, PRIVACY_POLICY, "phone");
   });
   test("the integrated policy page at phone width has no definite accessibility failure at rest", async ({
@@ -374,7 +425,9 @@ test.describe("at phone width", () => {
   }) => {
     await expectNoDefiniteFailure(page, INTEGRATED_POLICY, "phone");
   });
-  test("a path with no page at phone width has no definite accessibility failure at rest", async ({ page }) => {
+  test("a path with no page at phone width has no definite accessibility failure at rest", async ({
+    page,
+  }) => {
     await expectNoDefiniteFailure(page, NO_PAGE, "phone");
   });
 

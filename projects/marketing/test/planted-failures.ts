@@ -7,7 +7,8 @@ export interface PlantedFailure {
 
 function errorWithAStack(): Error {
   const error = new Error("secret internal detail");
-  error.stack = "Error: secret internal detail\n    at BrokenPricingTable (app/(site)/page.tsx:12:7)";
+  error.stack =
+    "Error: secret internal detail\n    at BrokenPricingTable (app/(site)/page.tsx:12:7)";
   return error;
 }
 

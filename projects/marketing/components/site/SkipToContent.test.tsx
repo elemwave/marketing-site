@@ -3,14 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SkipToContent } from "./SkipToContent";
 
 vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...rest
-  }: {
-    href: string;
-    children: React.ReactNode;
-  }) => (
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} data-framework-link="" {...rest}>
       {children}
     </a>

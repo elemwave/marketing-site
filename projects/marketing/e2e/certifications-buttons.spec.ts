@@ -114,9 +114,7 @@ test.describe("Certifications section document controls, at desktop widths", () 
     await openCertifications(page);
 
     const certificationsGrid = page.getByRole("article").first().locator("..");
-    const bookMeetingPanel = page
-      .getByRole("heading", { name: "Book a Meeting" })
-      .locator("../..");
+    const bookMeetingPanel = page.getByRole("heading", { name: "Book a Meeting" }).locator("../..");
 
     const gridBox = await boxOf(certificationsGrid);
     const panelBox = await boxOf(bookMeetingPanel);

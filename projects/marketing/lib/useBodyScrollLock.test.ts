@@ -23,10 +23,9 @@ describe("useBodyScrollLock", () => {
 
   it("restores the prior value, not always empty, once closed again", () => {
     document.body.style.overflow = "auto";
-    const { rerender } = renderHook(
-      ({ isOpen }) => useBodyScrollLock(isOpen),
-      { initialProps: { isOpen: true } },
-    );
+    const { rerender } = renderHook(({ isOpen }) => useBodyScrollLock(isOpen), {
+      initialProps: { isOpen: true },
+    });
     expect(document.body.style.overflow).toBe("hidden");
 
     rerender({ isOpen: false });

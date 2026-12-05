@@ -90,7 +90,9 @@ test("Escape closes the menu and returns focus to Open menu", async ({ page }) =
   await expect(control).toBeFocused();
 });
 
-test("clicking the backdrop closes the menu, returns focus, and paints the project's own scrim", async ({ page }) => {
+test("clicking the backdrop closes the menu, returns focus, and paints the project's own scrim", async ({
+  page,
+}) => {
   await page.goto("/");
   const control = page.getByRole("button", { name: "Open menu" });
 
@@ -123,7 +125,9 @@ test("clicking the backdrop closes the menu, returns focus, and paints the proje
   await expect(control).toBeFocused();
 });
 
-test("choosing Schedule a call inside the menu closes it and returns focus once the booking dialog closes", async ({ page }) => {
+test("choosing Schedule a call inside the menu closes it and returns focus once the booking dialog closes", async ({
+  page,
+}) => {
   await page.goto("/");
   const control = page.getByRole("button", { name: "Open menu" });
 

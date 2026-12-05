@@ -10,7 +10,5 @@ import { organisationRecord } from "@/lib/organisation-record";
 export function OrganisationRecord() {
   const jsonLd = JSON.stringify(organisationRecord()).replace(/</g, "\\u003c");
 
-  return (
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />;
 }

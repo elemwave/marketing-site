@@ -24,20 +24,21 @@ function ActionPanel({
         aria-hidden
         className="pointer-events-none absolute bottom-[200px] left-[-25%] h-[300px] w-[160%] blur-[30px]"
         style={{
-          background:
-            "radial-gradient(ellipse at center 30%, rgba(59,89,129,1), transparent 75%)",
+          background: "radial-gradient(ellipse at center 30%, rgba(59,89,129,1), transparent 75%)",
         }}
       />
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-[50px] left-[10%] h-[160px] w-[80%] blur-[18px]"
         style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(255,255,255,0.25), transparent 70%)",
+          background: "radial-gradient(ellipse at center, rgba(255,255,255,0.25), transparent 70%)",
         }}
       />
       <div className="relative flex flex-col items-center gap-[30px]">
-        <h2 id={headingId} className="m-0 font-heading text-[clamp(26px,3.5vw,44px)] font-medium uppercase tracking-[clamp(3px,0.7vw,8px)] text-white">
+        <h2
+          id={headingId}
+          className="m-0 font-heading text-[clamp(26px,3.5vw,44px)] font-medium uppercase tracking-[clamp(3px,0.7vw,8px)] text-white"
+        >
           {title}
         </h2>
         <p className="m-0 max-w-[680px] font-body text-[clamp(16px,1.5vw,19px)] font-light leading-[1.6] tracking-[1px] text-white/85">
@@ -77,8 +78,7 @@ export function BookMeeting() {
             rel="noreferrer"
             className={cn(pillButtonClassName, "min-w-[160px] justify-center")}
           >
-            Download a Demo{" "}
-            <span className="sr-only">(opens in a new tab)</span>
+            Download a Demo <span className="sr-only">(opens in a new tab)</span>
           </a>
         </ActionPanel>
       </div>

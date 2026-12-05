@@ -27,7 +27,11 @@ export function FailureScreen({ homeNavigation = "router" }: FailureScreenProps)
   return (
     <MessageBand heading={HEADING} lead={LEAD}>
       <div className="flex flex-wrap items-center justify-center gap-4">
-        <button type="button" className={pillButtonClassName} onClick={() => window.location.reload()}>
+        <button
+          type="button"
+          className={pillButtonClassName}
+          onClick={() => window.location.reload()}
+        >
           {RELOAD_LABEL}
         </button>
         {homeNavigation === "document" ? (

@@ -1,13 +1,13 @@
-import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { ROOT, executableLines, readRepoFile, sh } from '../../ci-gate/tests/sh.js';
+import { createRequire } from "node:module";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { ROOT, executableLines, readRepoFile, sh } from "../../ci-gate/tests/sh.js";
 
 // tools/ has no node_modules of its own, so the YAML parser comes from the
 // marketing workspace, which declares it as a development dependency.
-const { parse } = createRequire(path.join(ROOT, 'projects/marketing/package.json'))('yaml');
+const { parse } = createRequire(path.join(ROOT, "projects/marketing/package.json"))("yaml");
 
 function workflowJobs(lines) {
   const jobs = [];
@@ -25,7 +25,7 @@ function workflowJobs(lines) {
     }
     jobs.at(-1)?.lines.push(line);
   }
-  return jobs.map(({ name, lines: body }) => ({ name, text: body.join('\n'), lines: body }));
+  return jobs.map(({ name, lines: body }) => ({ name, text: body.join("\n"), lines: body }));
 }
 
 function jobSteps(jobLines) {
@@ -39,43 +39,46 @@ function jobSteps(jobLines) {
     }
     current?.push(line);
   }
-  return steps.map((body) => body.join('\n'));
+  return steps.map((body) => body.join("\n"));
 }
 
-describe('the Deploy workflow gate', () => {
-  const deployLines = executableLines(readRepoFile('.github/workflows/deploy.yml'));
-  const deployText = deployLines.join('\n');
+describe("the Deploy workflow gate", () => {
+  const deployLines = executableLines(readRepoFile(".github/workflows/deploy.yml"));
+  const deployText = deployLines.join("\n");
   const deployJobs = workflowJobs(deployLines);
-  const deployJob = deployJobs.find((job) => job.name === 'deploy');
+  const deployJob = deployJobs.find((job) => job.name === "deploy");
   const steps = jobSteps(deployJob?.lines ?? []);
 
-  it('reads the publication workflow it is meant to check', () => {
+  it("reads the publication workflow it is meant to check", () => {
     expect(deployJob).toBeDefined();
     expect(steps.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('grants nothing at workflow level, so the deploy job alone holds the token permissions its steps use', () => {
-    const workflow = parse(readRepoFile('.github/workflows/deploy.yml'));
+  it("grants nothing at workflow level, so the deploy job alone holds the token permissions its steps use", () => {
+    const workflow = parse(readRepoFile(".github/workflows/deploy.yml"));
     expect(workflow.permissions).toEqual({});
     expect(workflow.jobs.deploy.permissions).toEqual({
-      'id-token': 'write',
-      contents: 'read',
-      actions: 'read',
-      checks: 'read',
+      "id-token": "write",
+      contents: "read",
+      actions: "read",
+      checks: "read",
     });
   });
 
-  it('does not attach a GitHub environment to the publication job', () => {
+  it("does not attach a GitHub environment to the publication job", () => {
     expect(deployJob.text).not.toMatch(/^ {4}environment:/m);
   });
 
-  it('still names the published revision from the optional input or the dispatched commit', () => {
+  it("still names the published revision from the optional input or the dispatched commit", () => {
     expect(deployText).toMatch(/RELEASE_SHA: \${{ inputs\.target_sha \|\| github\.sha }}/);
   });
 
-  it('checks out the dispatched commit with full history before running the publication gate', () => {
+  it("checks out the dispatched commit with full history before running the publication gate", () => {
     const trustedCheckout = steps.findIndex(
-      (step) => /actions\/checkout@/.test(step) && /ref: \${{ github\.sha }}/.test(step) && /fetch-depth: 0/.test(step),
+      (step) =>
+        /actions\/checkout@/.test(step) &&
+        /ref: \${{ github\.sha }}/.test(step) &&
+        /fetch-depth: 0/.test(step),
     );
     const gate = steps.findIndex((step) => /scripts\/verify-publishable-revision\.sh/.test(step));
 
@@ -83,13 +86,14 @@ describe('the Deploy workflow gate', () => {
     expect(gate).toBeGreaterThan(trustedCheckout);
   });
 
-  it('runs the publication gate before Node is set up and before the named revision is checked out', () => {
+  it("runs the publication gate before Node is set up and before the named revision is checked out", () => {
     const gate = steps.findIndex((step) => /scripts\/verify-publishable-revision\.sh/.test(step));
     const setupNode = steps.findIndex((step) => /actions\/setup-node@/.test(step));
     const namedCheckout = steps.findIndex(
       (step) =>
         /actions\/checkout@/.test(step) &&
-        (/ref: \${{ env\.RELEASE_SHA }}/.test(step) || /ref: \${{ inputs\.target_sha }}/.test(step)),
+        (/ref: \${{ env\.RELEASE_SHA }}/.test(step) ||
+          /ref: \${{ inputs\.target_sha }}/.test(step)),
     );
 
     expect(gate).toBeGreaterThanOrEqual(0);
@@ -97,7 +101,7 @@ describe('the Deploy workflow gate', () => {
     expect(namedCheckout).toBeGreaterThan(gate);
   });
 
-  it('gives the gate the named revision, the dispatched branch, and the token used to read checks', () => {
+  it("gives the gate the named revision, the dispatched branch, and the token used to read checks", () => {
     const gate = steps.find((step) => /scripts\/verify-publishable-revision\.sh/.test(step));
 
     expect(gate).toBeDefined();
@@ -107,51 +111,66 @@ describe('the Deploy workflow gate', () => {
     expect(gate).toMatch(/GH_TOKEN: \${{ github\.token }}/);
   });
 
-  it('keeps the reason check as the first step and environment selection as the second', () => {
+  it("keeps the reason check as the first step and environment selection as the second", () => {
     expect(steps[0]).toMatch(/name: Require a reason for a publication\n/);
     expect(steps[1]).toMatch(/name: Select the environment for this branch\n/);
   });
 
-  const workflow = parse(readRepoFile('.github/workflows/deploy.yml'));
-  const reasonStep = (workflow.jobs?.deploy?.steps ?? []).find((step) => step.name === 'Require a reason for a publication');
+  const workflow = parse(readRepoFile(".github/workflows/deploy.yml"));
+  const reasonStep = (workflow.jobs?.deploy?.steps ?? []).find(
+    (step) => step.name === "Require a reason for a publication",
+  );
 
-  it('declares an optional string reason input and names a publish run and a record run by reason, revision and environment', () => {
+  it("declares an optional string reason input and names a publish run and a record run by reason, revision and environment", () => {
     const reason = workflow.on?.workflow_dispatch?.inputs?.reason;
-    expect(reason).toMatchObject({ type: 'string', required: false });
+    expect(reason).toMatchObject({ type: "string", required: false });
     expect(reason.description).toMatch(/required to publish by hand/);
-    const runName = workflow['run-name'] ?? '';
-    const environment = "github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name";
-    const revision = 'inputs.target_sha || github.sha';
-    expect(runName).toContain(`inputs.mode == 'record' && format('Record {0} as not published to {1}', ${revision}, ${environment})`);
-    expect(runName).toContain(`format('{0} · {1} to {2}', inputs.reason, ${revision}, ${environment})`);
+    const runName = workflow["run-name"] ?? "";
+    const environment =
+      "github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name";
+    const revision = "inputs.target_sha || github.sha";
+    expect(runName).toContain(
+      `inputs.mode == 'record' && format('Record {0} as not published to {1}', ${revision}, ${environment})`,
+    );
+    expect(runName).toContain(
+      `format('{0} · {1} to {2}', inputs.reason, ${revision}, ${environment})`,
+    );
   });
 
   // Runs the reason check's own script in an empty directory, the reason
   // reaching it only through the environment, as the step's `env` hands it on.
   function runReasonCheck(reason) {
-    const dir = mkdtempSync(path.join(tmpdir(), 'deploy-reason-'));
-    const result = sh(reasonStep?.run ?? 'exit 99', { cwd: dir, env: { REASON: reason } });
+    const dir = mkdtempSync(path.join(tmpdir(), "deploy-reason-"));
+    const result = sh(reasonStep?.run ?? "exit 99", { cwd: dir, env: { REASON: reason } });
     return { ...result, output: `${result.stdout}${result.stderr}`, dir };
   }
 
-  it('the reason check judges each reason of a table: an empty or space-only reason is refused saying a reason is required, a hostile reason runs nothing and no file appears, and an ordinary reason is accepted without being echoed', () => {
-    expect(reasonStep).toMatchObject({ if: "${{ inputs.mode == 'publish' }}", env: { REASON: '${{ inputs.reason }}' } });
-    expect(reasonStep.run).not.toContain('${{');
-    for (const reason of ['', '   ', ' \t \n ']) {
+  it("the reason check judges each reason of a table: an empty or space-only reason is refused saying a reason is required, a hostile reason runs nothing and no file appears, and an ordinary reason is accepted without being echoed", () => {
+    expect(reasonStep).toMatchObject({
+      if: "${{ inputs.mode == 'publish' }}",
+      env: { REASON: "${{ inputs.reason }}" },
+    });
+    expect(reasonStep.run).not.toContain("${{");
+    for (const reason of ["", "   ", " \t \n "]) {
       const run = runReasonCheck(reason);
       expect(run.status).not.toBe(0);
       expect(run.stdout).toMatch(/^::error title=Reason required::/m);
     }
-    for (const reason of ['$(touch x)', '`touch y`', 'first line\ntouch z', 'Republish after the cache incident']) {
+    for (const reason of [
+      "$(touch x)",
+      "`touch y`",
+      "first line\ntouch z",
+      "Republish after the cache incident",
+    ]) {
       const run = runReasonCheck(reason);
       expect(run.status).toBe(0);
-      expect(run.output).not.toContain(reason.split('\n')[0]);
-      expect(['x', 'y', 'z'].filter((name) => existsSync(path.join(run.dir, name)))).toEqual([]);
+      expect(run.output).not.toContain(reason.split("\n")[0]);
+      expect(["x", "y", "z"].filter((name) => existsSync(path.join(run.dir, name)))).toEqual([]);
     }
   });
 
-  it('a publish run with no reason takes a concurrency group of its own, and a run with a reason keeps the shared group', () => {
-    const { group, 'cancel-in-progress': cancelInProgress } = workflow.concurrency ?? {};
+  it("a publish run with no reason takes a concurrency group of its own, and a run with a reason keeps the shared group", () => {
+    const { group, "cancel-in-progress": cancelInProgress } = workflow.concurrency ?? {};
     expect(group).toBe(
       "deploy-${{ github.ref_name }}-${{ inputs.mode }}${{ inputs.mode == 'record' && format('-{0}', inputs.target_sha) || '' }}${{ inputs.mode == 'publish' && inputs.reason == '' && format('-refused-{0}', github.run_id) || '' }}",
     );
@@ -165,42 +184,51 @@ describe('the Deploy workflow gate', () => {
   // by the bucket paths it names. A deleting command whose target cannot be
   // read as a path of `$SITE_BUCKET` (another variable, an `s3api` call) is
   // judged a removal, because it cannot be shown to leave the prefix alone.
-  const FINGERPRINTED_PREFIX = '_next/static';
+  const FINGERPRINTED_PREFIX = "_next/static";
 
   function s3Commands(script) {
     return script
-      .replace(/\\\n\s*/g, ' ')
-      .split('\n')
-      .map((line) => line.trim().replace(/ {2,}/g, ' '))
+      .replace(/\\\n\s*/g, " ")
+      .split("\n")
+      .map((line) => line.trim().replace(/ {2,}/g, " "))
       .filter((line) => /^aws s3(api)? /.test(line));
   }
 
   function removesFingerprintedFiles(command) {
-    const deletes = /^aws s3 rm\b/.test(command) || /^aws s3api delete-objects?\b/.test(command) || /\s--delete\b/.test(command);
+    const deletes =
+      /^aws s3 rm\b/.test(command) ||
+      /^aws s3api delete-objects?\b/.test(command) ||
+      /\s--delete\b/.test(command);
     if (!deletes) return false;
-    const targets = command.replaceAll('${SITE_BUCKET}', '$SITE_BUCKET').replaceAll('"', '').match(/s3:\/\/\S+/g) ?? [];
+    const targets =
+      command
+        .replaceAll("${SITE_BUCKET}", "$SITE_BUCKET")
+        .replaceAll('"', "")
+        .match(/s3:\/\/\S+/g) ?? [];
     if (/^aws s3api /.test(command) || targets.length === 0) return true;
     const spared = command.includes(`--exclude "${FINGERPRINTED_PREFIX}/*"`);
     return targets.some((target) => {
       const match = /^s3:\/\/\$SITE_BUCKET(?:\/(.*))?$/.exec(target);
       if (!match) return true;
-      const key = match[1] ?? '';
+      const key = match[1] ?? "";
       if (key.startsWith(`${FINGERPRINTED_PREFIX}/`) || key === FINGERPRINTED_PREFIX) return true;
-      return !spared && (key === '' || FINGERPRINTED_PREFIX.startsWith(key.replace(/\/$/, '')));
+      return !spared && (key === "" || FINGERPRINTED_PREFIX.startsWith(key.replace(/\/$/, "")));
     });
   }
 
-  it('no step removes a fingerprinted file that is already published', () => {
-    const commands = Object.values(workflow.jobs ?? {}).flatMap((job) => (job.steps ?? []).flatMap((step) => s3Commands(step.run ?? '')));
+  it("no step removes a fingerprinted file that is already published", () => {
+    const commands = Object.values(workflow.jobs ?? {}).flatMap((job) =>
+      (job.steps ?? []).flatMap((step) => s3Commands(step.run ?? "")),
+    );
     expect(commands.length).toBeGreaterThanOrEqual(3);
     expect(commands.filter(removesFingerprintedFiles)).toEqual([]);
   });
 
-  it('the keeping rule judges each way of removing a fingerprinted file, whatever the spelling of the bucket', () => {
+  it("the keeping rule judges each way of removing a fingerprinted file, whatever the spelling of the bucket", () => {
     const removals = [
       'aws s3 sync out/_next/static "s3://$SITE_BUCKET/_next/static" --delete',
       'aws s3 sync out "s3://${SITE_BUCKET}" --delete --exclude "images/*"',
-      'aws s3 sync out s3://$SITE_BUCKET/ --delete',
+      "aws s3 sync out s3://$SITE_BUCKET/ --delete",
       'aws s3 sync out "s3://$SITE_BUCKET/_next" --delete',
       'aws s3 rm "s3://$SITE_BUCKET" --recursive',
       'aws s3 rm "s3://${SITE_BUCKET}/_next/static/chunks" --recursive',
@@ -216,19 +244,21 @@ describe('the Deploy workflow gate', () => {
     ];
     expect(removals.filter((command) => !removesFingerprintedFiles(command))).toEqual([]);
     expect(keeps.filter(removesFingerprintedFiles)).toEqual([]);
-    expect(s3Commands('# aws s3 rm s3://x\n  aws s3 sync a \\\n    "s3://$SITE_BUCKET" --delete')).toEqual(['aws s3 sync a "s3://$SITE_BUCKET" --delete']);
+    expect(
+      s3Commands('# aws s3 rm s3://x\n  aws s3 sync a \\\n    "s3://$SITE_BUCKET" --delete'),
+    ).toEqual(['aws s3 sync a "s3://$SITE_BUCKET" --delete']);
   });
 
   // The live check imports Playwright, but the job publishes the checked export
   // without the site's dependencies. So Playwright alone is installed beside the
   // script, at the version the site's lockfile pins, and the browser is the one
   // that Playwright drives rather than one for whatever npx would fetch.
-  describe('the live-publication browser', () => {
+  describe("the live-publication browser", () => {
     const indexOf = (pattern) => steps.findIndex((step) => pattern.test(step));
     const browserIndex = indexOf(/name: Install the live-publication browser\n/);
-    const browserStep = steps[browserIndex] ?? '';
+    const browserStep = steps[browserIndex] ?? "";
 
-    it('runs before the live environment is observed', () => {
+    it("runs before the live environment is observed", () => {
       expect(browserIndex).toBeGreaterThanOrEqual(0);
       expect(indexOf(/name: Observe the live environment\n/)).toBeGreaterThan(browserIndex);
     });
@@ -241,30 +271,33 @@ describe('the Deploy workflow gate', () => {
       );
     });
 
-    it('installs the browser through that Playwright, not through npx', () => {
-      expect(browserStep).toMatch(/scripts\/node_modules\/\.bin\/playwright install --with-deps chromium/);
+    it("installs the browser through that Playwright, not through npx", () => {
+      expect(browserStep).toMatch(
+        /scripts\/node_modules\/\.bin\/playwright install --with-deps chromium/,
+      );
       expect(browserStep).not.toMatch(/npx playwright/);
     });
   });
 
   it("keys the npm cache on the infrastructure's lock file and the manifest beside it", () => {
-    const setUpNode = (parse(readRepoFile('.github/workflows/deploy.yml')).jobs?.deploy?.steps ?? []).find(
-      (step) => step.name === 'Set up Node.js',
-    );
-    expect(setUpNode?.with?.cache).toBe('npm');
-    expect(String(setUpNode?.with?.['cache-dependency-path'] ?? '').trim().split('\n')).toEqual([
-      'infra/package-lock.json',
-      'infra/package.json',
-    ]);
+    const setUpNode = (
+      parse(readRepoFile(".github/workflows/deploy.yml")).jobs?.deploy?.steps ?? []
+    ).find((step) => step.name === "Set up Node.js");
+    expect(setUpNode?.with?.cache).toBe("npm");
+    expect(
+      String(setUpNode?.with?.["cache-dependency-path"] ?? "")
+        .trim()
+        .split("\n"),
+    ).toEqual(["infra/package-lock.json", "infra/package.json"]);
   });
 });
 
-describe('the CI dispatch of Deploy', () => {
-  const ciLines = executableLines(readRepoFile('.github/workflows/ci.yml'));
+describe("the CI dispatch of Deploy", () => {
+  const ciLines = executableLines(readRepoFile(".github/workflows/ci.yml"));
   const ciJobs = workflowJobs(ciLines);
-  const dispatch = ciJobs.find((job) => job.name === 'dispatch-deploy');
+  const dispatch = ciJobs.find((job) => job.name === "dispatch-deploy");
 
-  it('still dispatches Deploy only after the aggregator CI job on staging or main', () => {
+  it("still dispatches Deploy only after the aggregator CI job on staging or main", () => {
     expect(dispatch).toBeDefined();
     expect(dispatch.text).toMatch(/needs:\s*\[ci\]/);
     expect(dispatch.text).toMatch(
@@ -272,27 +305,30 @@ describe('the CI dispatch of Deploy', () => {
     );
   });
 
-  const RUN_ID = '4242';
-  const VERIFIED = 'a'.repeat(40);
-  const NEWER = 'b'.repeat(40);
-  const REPO = 'elemwave/marketing-site';
-  const TITLE = '[EWM-1] feat(home): publish the new hero';
-  const dispatchStep = (parse(readRepoFile('.github/workflows/ci.yml')).jobs?.['dispatch-deploy']?.steps ?? []).find(
-    (step) => step.name === 'Dispatch the Deploy workflow',
-  );
-  const dispatchScript = (dispatchStep?.run ?? '').replaceAll('${{ github.run_id }}', RUN_ID);
+  const RUN_ID = "4242";
+  const VERIFIED = "a".repeat(40);
+  const NEWER = "b".repeat(40);
+  const REPO = "elemwave/marketing-site";
+  const TITLE = "[EWM-1] feat(home): publish the new hero";
+  const dispatchStep = (
+    parse(readRepoFile(".github/workflows/ci.yml")).jobs?.["dispatch-deploy"]?.steps ?? []
+  ).find((step) => step.name === "Dispatch the Deploy workflow");
+  const dispatchScript = (dispatchStep?.run ?? "").replaceAll("${{ github.run_id }}", RUN_ID);
 
   // Runs the step's own script with a stand-in `gh` that logs every call and
   // answers `gh api` with `tip`, or fails it with `apiExit`.
-  function runDispatch({ branch = 'main', tip = VERIFIED, apiExit = 0, message = TITLE } = {}) {
-    const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-deploy-'));
-    const bin = path.join(dir, 'bin');
+  function runDispatch({ branch = "main", tip = VERIFIED, apiExit = 0, message = TITLE } = {}) {
+    const dir = mkdtempSync(path.join(tmpdir(), "dispatch-deploy-"));
+    const bin = path.join(dir, "bin");
     mkdirSync(bin);
-    const ghLog = path.join(dir, 'gh.log');
-    const summary = path.join(dir, 'summary.md');
-    const answer = apiExit === 0 ? `printf '%s' ${JSON.stringify(tip)}` : `echo 'HTTP 502: Bad Gateway' >&2; exit ${apiExit}`;
+    const ghLog = path.join(dir, "gh.log");
+    const summary = path.join(dir, "summary.md");
+    const answer =
+      apiExit === 0
+        ? `printf '%s' ${JSON.stringify(tip)}`
+        : `echo 'HTTP 502: Bad Gateway' >&2; exit ${apiExit}`;
     writeFileSync(
-      path.join(bin, 'gh'),
+      path.join(bin, "gh"),
       `#!/bin/sh
 {
   printf 'ARGS'
@@ -317,17 +353,17 @@ esac
         GITHUB_SHA: VERIFIED,
         GITHUB_REPOSITORY: REPO,
         GITHUB_STEP_SUMMARY: summary,
-        GH_TOKEN: 'stand-in',
+        GH_TOKEN: "stand-in",
       },
     });
-    const calls = existsSync(ghLog) ? readFileSync(ghLog, 'utf8').trim().split('\n') : [];
+    const calls = existsSync(ghLog) ? readFileSync(ghLog, "utf8").trim().split("\n") : [];
     return {
       ...result,
       output: `${result.stdout}${result.stderr}`,
       calls,
-      dispatches: calls.filter((call) => call.startsWith('ARGS|workflow|run|')),
-      reads: calls.filter((call) => call.startsWith('ARGS|api|')),
-      summary: existsSync(summary) ? readFileSync(summary, 'utf8') : '',
+      dispatches: calls.filter((call) => call.startsWith("ARGS|workflow|run|")),
+      reads: calls.filter((call) => call.startsWith("ARGS|api|")),
+      summary: existsSync(summary) ? readFileSync(summary, "utf8") : "",
       dir,
     };
   }
@@ -335,19 +371,19 @@ esac
   const dispatchArgs = (branch, reason) =>
     `ARGS|workflow|run|deploy.yml|--repo|${REPO}|--ref|${branch}|-f|target_sha=${VERIFIED}|-f|source_run_id=${RUN_ID}|-f|reason=${reason}`;
 
-  it('reads the dispatch step it runs', () => {
+  it("reads the dispatch step it runs", () => {
     expect(dispatchScript).toMatch(/gh workflow run deploy\.yml/);
   });
 
-  it('withholds the dispatch on main when the verified revision is not the newest revision of main', () => {
+  it("withholds the dispatch on main when the verified revision is not the newest revision of main", () => {
     const run = runDispatch({ tip: NEWER });
     expect(run.status).toBe(0);
     expect(run.dispatches).toEqual([]);
   });
 
-  it('names both revisions and the hand-started Deploy in the notice and the step summary when it withholds', () => {
+  it("names both revisions and the hand-started Deploy in the notice and the step summary when it withholds", () => {
     const run = runDispatch({ tip: NEWER });
-    const notice = run.stdout.split('\n').find((line) => line.startsWith('::notice::'));
+    const notice = run.stdout.split("\n").find((line) => line.startsWith("::notice::"));
     expect(notice).toBeDefined();
     for (const text of [notice, run.summary]) {
       expect(text).toContain(VERIFIED);
@@ -356,39 +392,42 @@ esac
     }
   });
 
-  it('dispatches on main when the verified revision is the newest revision of main', () => {
+  it("dispatches on main when the verified revision is the newest revision of main", () => {
     const run = runDispatch({ tip: VERIFIED });
     expect(run.status).toBe(0);
-    expect(run.dispatches).toEqual([dispatchArgs('main', TITLE)]);
+    expect(run.dispatches).toEqual([dispatchArgs("main", TITLE)]);
     expect(run.summary).toContain(`Dispatched Deploy from main for ${VERIFIED}`);
   });
 
-  it('dispatches on staging without reading the newest revision, even when that read would fail', () => {
-    const run = runDispatch({ branch: 'staging', apiExit: 1 });
+  it("dispatches on staging without reading the newest revision, even when that read would fail", () => {
+    const run = runDispatch({ branch: "staging", apiExit: 1 });
     expect(run.status).toBe(0);
     expect(run.reads).toEqual([]);
-    expect(run.dispatches).toEqual([dispatchArgs('staging', TITLE)]);
+    expect(run.dispatches).toEqual([dispatchArgs("staging", TITLE)]);
   });
 
-  it('gives the dispatch its reason from a table of commit messages: the first line, the automatic reason when that line is empty or only spaces, and a hostile message unexecuted', () => {
-    expect(dispatchStep?.env?.COMMIT_MESSAGE).toBe('${{ github.event.head_commit.message }}');
-    expect(dispatchStep?.run).not.toContain('head_commit');
+  it("gives the dispatch its reason from a table of commit messages: the first line, the automatic reason when that line is empty or only spaces, and a hostile message unexecuted", () => {
+    expect(dispatchStep?.env?.COMMIT_MESSAGE).toBe("${{ github.event.head_commit.message }}");
+    expect(dispatchStep?.run).not.toContain("head_commit");
     const automatic = `Automatic publication of ${VERIFIED} after CI`;
     const rows = [
       [`${TITLE}\n\nThe body explains the change.`, TITLE],
-      ['', automatic],
-      ['   \nA body under an empty title', automatic],
-      ['$(touch pwned) `touch pwned` "quoted"\ntouch pwned', '$(touch pwned) `touch pwned` "quoted"'],
+      ["", automatic],
+      ["   \nA body under an empty title", automatic],
+      [
+        '$(touch pwned) `touch pwned` "quoted"\ntouch pwned',
+        '$(touch pwned) `touch pwned` "quoted"',
+      ],
     ];
     for (const [message, reason] of rows) {
-      const run = runDispatch({ branch: 'staging', message });
+      const run = runDispatch({ branch: "staging", message });
       expect(run.status).toBe(0);
-      expect(run.dispatches).toEqual([dispatchArgs('staging', reason)]);
-      expect(existsSync(path.join(run.dir, 'pwned'))).toBe(false);
+      expect(run.dispatches).toEqual([dispatchArgs("staging", reason)]);
+      expect(existsSync(path.join(run.dir, "pwned"))).toBe(false);
     }
   });
 
-  it('decides afresh on each run against the newest revision it reads then', () => {
+  it("decides afresh on each run against the newest revision it reads then", () => {
     const first = runDispatch({ tip: NEWER });
     const second = runDispatch({ tip: VERIFIED });
     expect(first.dispatches).toEqual([]);
@@ -396,49 +435,53 @@ esac
     expect(second.reads).toEqual([`ARGS|api|repos/${REPO}/commits/main|--jq|.sha`]);
   });
 
-  it('fails on main, naming the read, when the newest revision cannot be read', () => {
+  it("fails on main, naming the read, when the newest revision cannot be read", () => {
     const run = runDispatch({ apiExit: 1 });
     expect(run.status).not.toBe(0);
     expect(run.dispatches).toEqual([]);
-    expect(run.stdout).toMatch(/^::error::.*newest revision of main could not be read.*HTTP 502: Bad Gateway/m);
+    expect(run.stdout).toMatch(
+      /^::error::.*newest revision of main could not be read.*HTTP 502: Bad Gateway/m,
+    );
   });
 
-  it('fails on main when the newest revision read is empty', () => {
-    const run = runDispatch({ tip: '' });
+  it("fails on main when the newest revision read is empty", () => {
+    const run = runDispatch({ tip: "" });
     expect(run.status).not.toBe(0);
     expect(run.dispatches).toEqual([]);
     expect(run.stdout).toMatch(/^::error::.*named no newest revision of main/m);
   });
 
-  it('fails on main, saying no newest revision was named, when the read answers null', () => {
-    const run = runDispatch({ tip: 'null' });
+  it("fails on main, saying no newest revision was named, when the read answers null", () => {
+    const run = runDispatch({ tip: "null" });
     expect(run.status).not.toBe(0);
     expect(run.dispatches).toEqual([]);
     expect(run.stdout).toMatch(/^::error::.*named no newest revision of main/m);
     expect(run.stdout).not.toMatch(/not a full revision name/);
   });
 
-  it('fails on main, naming the value, when the newest revision read is not a 40-character hexadecimal name', () => {
-    const short = 'c'.repeat(39);
+  it("fails on main, naming the value, when the newest revision read is not a 40-character hexadecimal name", () => {
+    const short = "c".repeat(39);
     const run = runDispatch({ tip: short });
     expect(run.status).not.toBe(0);
     expect(run.dispatches).toEqual([]);
-    expect(run.stdout).toMatch(new RegExp(`^::error::.*not a full revision name: '${short}'`, 'm'));
+    expect(run.stdout).toMatch(new RegExp(`^::error::.*not a full revision name: '${short}'`, "m"));
   });
 
-  it('fails on main, naming the value, when the newest revision read is 40 characters but not hexadecimal', () => {
-    const notHex = 'g'.repeat(40);
+  it("fails on main, naming the value, when the newest revision read is 40 characters but not hexadecimal", () => {
+    const notHex = "g".repeat(40);
     const run = runDispatch({ tip: notHex });
     expect(run.status).not.toBe(0);
     expect(run.dispatches).toEqual([]);
-    expect(run.stdout).toMatch(new RegExp(`^::error::.*not a full revision name: '${notHex}'`, 'm'));
+    expect(run.stdout).toMatch(
+      new RegExp(`^::error::.*not a full revision name: '${notHex}'`, "m"),
+    );
   });
 
-  it('keeps a production publication waiting for the running one and keeps the revision input that lets a person publish an earlier revision', () => {
-    const deployText = executableLines(readRepoFile('.github/workflows/deploy.yml')).join('\n');
-    const concurrency = /^concurrency:\n((?: {2}.*\n)+)/m.exec(`${deployText}\n`)?.[1] ?? '';
+  it("keeps a production publication waiting for the running one and keeps the revision input that lets a person publish an earlier revision", () => {
+    const deployText = executableLines(readRepoFile(".github/workflows/deploy.yml")).join("\n");
+    const concurrency = /^concurrency:\n((?: {2}.*\n)+)/m.exec(`${deployText}\n`)?.[1] ?? "";
     expect(concurrency).toContain("cancel-in-progress: ${{ github.ref_name != 'main' }}");
-    const inputs = /^ {4}inputs:\n((?: {6,}.*\n)+)/m.exec(`${deployText}\n`)?.[1] ?? '';
+    const inputs = /^ {4}inputs:\n((?: {6,}.*\n)+)/m.exec(`${deployText}\n`)?.[1] ?? "";
     expect(inputs).toMatch(/^ {6}target_sha:/m);
     expect(inputs).toMatch(/^ {6}source_run_id:/m);
   });

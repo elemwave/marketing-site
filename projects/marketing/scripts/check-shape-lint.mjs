@@ -46,17 +46,11 @@ const configFile = path.join(projectRoot, "eslint.shape.config.mjs");
 const mode = (() => {
   const argument = process.argv[2];
   if (argument === undefined || argument === "--check") return "check";
-  if (
-    argument === "--report" ||
-    argument === "--update" ||
-    argument === "--apply-drift"
-  ) {
+  if (argument === "--report" || argument === "--update" || argument === "--apply-drift") {
     return argument.slice(2);
   }
   console.error(`Unknown argument: ${argument}`);
-  console.error(
-    "Usage: check-shape-lint.mjs [--report | --update | --apply-drift]",
-  );
+  console.error("Usage: check-shape-lint.mjs [--report | --update | --apply-drift]");
   process.exit(2);
 })();
 
@@ -84,9 +78,7 @@ async function currentCounts() {
     }
     console.error("");
     console.error("Fix the syntax error first: an unparsed file reports no");
-    console.error(
-      "findings, which this gate would otherwise read as progress.",
-    );
+    console.error("findings, which this gate would otherwise read as progress.");
     process.exit(2);
   }
 
@@ -104,9 +96,7 @@ function readBaseline() {
   try {
     return JSON.parse(readFileSync(baselineFile, "utf8"));
   } catch (error) {
-    console.error(
-      `${path.basename(baselineFile)} is not valid JSON: ${error.message}`,
-    );
+    console.error(`${path.basename(baselineFile)} is not valid JSON: ${error.message}`);
     process.exit(2);
   }
   return {};
@@ -134,10 +124,7 @@ function runPinCheck(...args) {
 const counts = await currentCounts();
 
 if (mode === "update") {
-  writeFileSync(
-    baselineFile,
-    `${JSON.stringify(toBaseline(counts), null, 2)}\n`,
-  );
+  writeFileSync(baselineFile, `${JSON.stringify(toBaseline(counts), null, 2)}\n`);
   const recorded = runPinCheck("--record");
   if (recorded !== 0) process.exit(recorded);
   console.log(
@@ -151,17 +138,13 @@ const baseline = readBaseline();
 const { failures, improvements } = compareToBaseline(counts, baseline);
 
 if (mode === "report") {
-  console.log(
-    `Frontend shape findings against ${path.basename(baselineFile)}:`,
-  );
+  console.log(`Frontend shape findings against ${path.basename(baselineFile)}:`);
   if (failures.length > 0) console.log(formatFailures(failures));
   if (improvements.length > 0) console.log(formatImprovements(improvements));
   if (failures.length === 0 && improvements.length === 0) {
     console.log("  every recorded count is unchanged");
   }
-  console.log(
-    `\n${totalFindings(counts)} findings across ${Object.keys(counts).length} files.`,
-  );
+  console.log(`\n${totalFindings(counts)} findings across ${Object.keys(counts).length} files.`);
   process.exit(0);
 }
 
@@ -175,26 +158,14 @@ if (mode === "apply-drift") {
  * worth it — moves to the baseline diff, which a reviewer reads like any other
  * change. Everything that moved is named, in both directions, so nothing is
  * recorded quietly. */
-if (
-  mode === "apply-drift" &&
-  (failures.length > 0 || improvements.length > 0)
-) {
-  writeFileSync(
-    baselineFile,
-    `${JSON.stringify(toBaseline(counts), null, 2)}\n`,
-  );
-  console.error(
-    "Recorded the findings that moved, so this needs no second run:",
-  );
+if (mode === "apply-drift" && (failures.length > 0 || improvements.length > 0)) {
+  writeFileSync(baselineFile, `${JSON.stringify(toBaseline(counts), null, 2)}\n`);
+  console.error("Recorded the findings that moved, so this needs no second run:");
   if (failures.length > 0) console.error(formatFailures(failures));
   if (improvements.length > 0) console.error(formatImprovements(improvements));
   console.error("");
-  console.error(
-    "Simplify anyway if the complexity is yours — the recording books it,",
-  );
-  console.error(
-    "it does not justify it. Say what it buys when you commit, and if it is",
-  );
+  console.error("Simplify anyway if the complexity is yours — the recording books it,");
+  console.error("it does not justify it. Say what it buys when you commit, and if it is");
   console.error("not yours, commit it on its own.");
   process.exit(0);
 }
@@ -205,9 +176,7 @@ if (failures.length > 0) {
   console.error(formatFailures(failures));
   console.error("");
   console.error("Simplify rather than recording the finding. `npm run");
-  console.error(
-    "shape:report` shows the whole picture; re-record with `npm run",
-  );
+  console.error("shape:report` shows the whole picture; re-record with `npm run");
   console.error("shape:update` only when the complexity is deliberate and the");
   console.error("commit message says what it buys.");
   process.exit(1);
@@ -217,9 +186,7 @@ if (improvements.length > 0) {
   console.error(formatImprovements(improvements));
   console.error("");
   console.error("Good news, and the baseline must record it: re-record with");
-  console.error(
-    "`npm run shape:update` so the improvement is kept rather than",
-  );
+  console.error("`npm run shape:update` so the improvement is kept rather than");
   console.error("left as headroom for the next change.");
   process.exit(2);
 }

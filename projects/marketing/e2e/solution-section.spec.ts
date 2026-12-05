@@ -14,8 +14,7 @@ const MAX_PICTURE_HEIGHT = 460;
 const section = (page: Page) => page.locator("#software");
 const problems = (page: Page) => page.locator("#problems");
 
-const heightOf = (locator: Locator) =>
-  locator.evaluate((el) => el.getBoundingClientRect().height);
+const heightOf = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().height);
 
 const stillItem = (page: Page, item = STILL_ITEM) => {
   const card = section(page);
@@ -85,7 +84,9 @@ const holdPicture = async (page: Page, glob: string) => {
   return { release: () => releaseHeld() };
 };
 
-test("shows no item in either section when the home page first loads, and moves nothing", async ({ page }) => {
+test("shows no item in either section when the home page first loads, and moves nothing", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
@@ -106,7 +107,12 @@ test("shows no item in either section before the page's scripts run", async ({ b
  * Opens the item once with its picture and once with its picture failing, and
  * reports the picture area's height in each, once the title and text show.
  */
-const pictureAreaWhenPictureFails = async (browser: Browser, page: Page, name: string, glob: string) => {
+const pictureAreaWhenPictureFails = async (
+  browser: Browser,
+  page: Page,
+  name: string,
+  glob: string,
+) => {
   await page.goto("/");
   await chooseStillItem(page, name);
   const measured = await heightOf(stillItem(page, name).picture);
@@ -144,14 +150,24 @@ const pictureAreaWhilePictureArrives = async (page: Page, name: string, glob: st
   return { before, after: await heightOf(item.picture) };
 };
 
-test("keeps the item's title, text and picture area when its picture fails to load", async ({ browser, page }) => {
-  const { measured, failed } = await pictureAreaWhenPictureFails(browser, page, STILL_ITEM, STILL_PICTURE);
+test("keeps the item's title, text and picture area when its picture fails to load", async ({
+  browser,
+  page,
+}) => {
+  const { measured, failed } = await pictureAreaWhenPictureFails(
+    browser,
+    page,
+    STILL_ITEM,
+    STILL_PICTURE,
+  );
 
   expect(failed).toBeGreaterThanOrEqual(MIN_PICTURE_HEIGHT);
   expect(Math.abs(failed - measured)).toBeLessThanOrEqual(1);
 });
 
-test("shows the item's title and text and holds the picture area before its picture arrives", async ({ page }) => {
+test("shows the item's title and text and holds the picture area before its picture arrives", async ({
+  page,
+}) => {
   const { before, after } = await pictureAreaWhilePictureArrives(page, STILL_ITEM, STILL_PICTURE);
 
   expect(before).toBeGreaterThanOrEqual(MIN_PICTURE_HEIGHT);
@@ -162,32 +178,42 @@ test("shows the item's title and text and holds the picture area before its pict
 const settledScroll = async (page: Page) => {
   let last = Number.NaN;
   await expect
-    .poll(async () => {
-      const now = await page.evaluate(() => window.scrollY);
-      const settled = now === last;
-      last = now;
-      return settled;
-    }, { intervals: [150] })
+    .poll(
+      async () => {
+        const now = await page.evaluate(() => window.scrollY);
+        const settled = now === last;
+        last = now;
+        return settled;
+      },
+      { intervals: [150] },
+    )
     .toBe(true);
   return last;
 };
 
 for (const { item, glob } of SERVICE_ITEMS) {
-  test(`keeps ${item}'s title, text and picture area when its picture fails to load`, async ({ browser, page }) => {
+  test(`keeps ${item}'s title, text and picture area when its picture fails to load`, async ({
+    browser,
+    page,
+  }) => {
     const { measured, failed } = await pictureAreaWhenPictureFails(browser, page, item, glob);
 
     expect(failed).toBeGreaterThanOrEqual(MIN_PICTURE_HEIGHT);
     expect(Math.abs(failed - measured)).toBeLessThanOrEqual(1);
   });
 
-  test(`shows ${item}'s title and text and holds the picture area before its picture arrives`, async ({ page }) => {
+  test(`shows ${item}'s title and text and holds the picture area before its picture arrives`, async ({
+    page,
+  }) => {
     const { before, after } = await pictureAreaWhilePictureArrives(page, item, glob);
 
     expect(before).toBeGreaterThanOrEqual(MIN_PICTURE_HEIGHT);
     expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
   });
 
-  test(`leaves the page where it is when the shown ${item} tab is chosen again`, async ({ page }) => {
+  test(`leaves the page where it is when the shown ${item} tab is chosen again`, async ({
+    page,
+  }) => {
     // Reduced motion makes the page's own CSS scroll at once, so the position read
     // is the one the page has reached and not a point part-way through a smooth
     // scroll, which WebKit can leave standing still before it carries on.
@@ -214,19 +240,30 @@ test("shows no item in either section after a reload", async ({ page }) => {
   await page.goto("/");
   await problems(page).getByRole("button", { name: "Lightning" }).click();
   await section(page).getByRole("button", { name: "HPC" }).click();
-  await expect(problems(page).getByRole("button", { name: "Lightning" })).toHaveAttribute("aria-pressed", "true");
-  await expect(section(page).getByRole("button", { name: "HPC" })).toHaveAttribute("aria-pressed", "true");
+  await expect(problems(page).getByRole("button", { name: "Lightning" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(section(page).getByRole("button", { name: "HPC" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.reload();
 
   expect(await sectionsShown(page)).toEqual(TABS_ALONE);
 });
 
-test("shows no item in either section after the visitor leaves and comes back", async ({ page }) => {
+test("shows no item in either section after the visitor leaves and comes back", async ({
+  page,
+}) => {
   await page.goto("/");
   await problems(page).getByRole("button", { name: "Lightning" }).click();
   await section(page).getByRole("button", { name: "HPC" }).click();
-  await expect(section(page).getByRole("button", { name: "HPC" })).toHaveAttribute("aria-pressed", "true");
+  await expect(section(page).getByRole("button", { name: "HPC" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.goto("/contact");
   await page.goBack();
@@ -235,7 +272,9 @@ test("shows no item in either section after the visitor leaves and comes back", 
   expect(await sectionsShown(page)).toEqual(TABS_ALONE);
 });
 
-test("keeps every tab of both sections apart and inside the screen at a desktop width", async ({ page }) => {
+test("keeps every tab of both sections apart and inside the screen at a desktop width", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
 
@@ -252,7 +291,11 @@ test("keeps every tab of both sections apart and inside the screen at a desktop 
     }
     for (const [i, a] of boxes.entries()) {
       for (const b of boxes.slice(i + 1)) {
-        const overlap = a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        const overlap =
+          a.left < b.right - 1 &&
+          b.left < a.right - 1 &&
+          a.top < b.bottom - 1 &&
+          b.top < a.bottom - 1;
         expect(overlap, `${a.name} overlaps ${b.name}`).toBe(false);
       }
     }
@@ -282,7 +325,9 @@ test("brings the chosen Our Solution item into view when its tab is clicked", as
   await expect(lastTab).toBeFocused();
 });
 
-test("brings the chosen Our Solution item into view when its tab is activated from the keyboard", async ({ page }) => {
+test("brings the chosen Our Solution item into view when its tab is activated from the keyboard", async ({
+  page,
+}) => {
   const lastTab = await showSolutionTabs(page);
 
   await lastTab.focus();
@@ -338,16 +383,23 @@ test("stands both sections' circles in even rows of three on a phone", async ({ 
       expect(box.right, `${box.name} right edge`).toBeLessThanOrEqual(PHONE.width);
       expect(box.labelLeft, `${box.name} label left edge`).toBeGreaterThanOrEqual(box.left - 0.5);
       expect(box.labelRight, `${box.name} label right edge`).toBeLessThanOrEqual(box.right + 0.5);
-      expect(box.labelCentre, `${box.name} label centred under its circle`).toBeCloseTo(box.centre, 0);
+      expect(box.labelCentre, `${box.name} label centred under its circle`).toBeCloseTo(
+        box.centre,
+        0,
+      );
       expect(box.labelAlign, `${box.name} label lines centred`).toBe("center");
     }
 
-    const rows = [...new Set(boxes.map((box) => box.top))].map((top) => boxes.filter((box) => box.top === top));
+    const rows = [...new Set(boxes.map((box) => box.top))].map((top) =>
+      boxes.filter((box) => box.top === top),
+    );
     const fullRows = rows.slice(0, -1);
     expect(rows.length, "number of circle rows").toBe(Math.ceil(boxes.length / 3));
     for (const row of fullRows) {
       expect(row.map((box) => box.name).length, "circles in a full row").toBe(3);
-      row.forEach((box, column) => expect(box.centre, `${box.name} column centre`).toBeCloseTo(fullRows[0][column].centre, 0));
+      row.forEach((box, column) =>
+        expect(box.centre, `${box.name} column centre`).toBeCloseTo(fullRows[0][column].centre, 0),
+      );
     }
     const last = rows[rows.length - 1];
     const lastMiddle = (last[0].centre + last[last.length - 1].centre) / 2;
@@ -462,21 +514,36 @@ const chooseAnotherItem = async (page: Page, own: OwnPicture) => {
 };
 
 for (const own of Object.values(OWN_PICTURES)) {
-  test(`shows ${own.item}'s own picture whole, in the same area as another item's picture`, async ({ page }) => {
+  test(`shows ${own.item}'s own picture whole, in the same area as another item's picture`, async ({
+    page,
+  }) => {
     for (const width of OWN_PICTURE_WIDTHS) {
       const { reference, facts } = await measureOwnPictureAt(page, own, width);
 
       expect(facts.fit, `${own.item} fit at ${width} px`).toBe("contain");
       expect(facts.address, `${own.item} file at ${width} px`).toContain(own.file);
-      expect(Math.abs(facts.height - reference), `${own.item} height against the still-picture item at ${width} px`).toBeLessThanOrEqual(1);
-      expect(facts.height, `${own.item} height at ${width} px`).toBeGreaterThanOrEqual(MIN_PICTURE_HEIGHT);
-      expect(facts.height, `${own.item} height at ${width} px`).toBeLessThanOrEqual(MAX_PICTURE_HEIGHT);
-      expect(facts.insideControl, `${own.item} picture inside a link or button at ${width} px`).toBe(false);
+      expect(
+        Math.abs(facts.height - reference),
+        `${own.item} height against the still-picture item at ${width} px`,
+      ).toBeLessThanOrEqual(1);
+      expect(facts.height, `${own.item} height at ${width} px`).toBeGreaterThanOrEqual(
+        MIN_PICTURE_HEIGHT,
+      );
+      expect(facts.height, `${own.item} height at ${width} px`).toBeLessThanOrEqual(
+        MAX_PICTURE_HEIGHT,
+      );
+      expect(
+        facts.insideControl,
+        `${own.item} picture inside a link or button at ${width} px`,
+      ).toBe(false);
       expect(facts.decoded, `${own.item} file decoded at ${width} px`).toEqual(own.size);
     }
   });
 
-  test(`keeps ${own.item}'s title, text and picture area when its own picture fails to load`, async ({ browser, page }) => {
+  test(`keeps ${own.item}'s title, text and picture area when its own picture fails to load`, async ({
+    browser,
+    page,
+  }) => {
     const { failing, measured, card } = await openItemWhosePictureFails(browser, page, own);
 
     await expect(card.getByRole("heading", { level: 3, name: own.item })).toBeVisible();
@@ -489,7 +556,9 @@ for (const own of Object.values(OWN_PICTURES)) {
     await failing.close();
   });
 
-  test(`holds ${own.item}'s picture area while its own picture is still on its way`, async ({ page }) => {
+  test(`holds ${own.item}'s picture area while its own picture is still on its way`, async ({
+    page,
+  }) => {
     const held = await holdPicture(page, `**/images/${own.file}`);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await chooseItem(page, own.item, own.section);
@@ -506,7 +575,9 @@ for (const own of Object.values(OWN_PICTURES)) {
     expect(Math.abs((await heightOf(picture)) - before)).toBeLessThanOrEqual(1);
   });
 
-  test(`shows ${own.item}'s own picture again after another item and after a reload`, async ({ page }) => {
+  test(`shows ${own.item}'s own picture again after another item and after a reload`, async ({
+    page,
+  }) => {
     // The other item can be a video item, The Workbench first in Our Solution; the stand-in plays there, so the
     // next click does not wait on the browser decoding a real H.264 file.
     await routeChallengeVideosToFixture(page);

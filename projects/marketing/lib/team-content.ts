@@ -9,8 +9,7 @@ export interface TeamMember {
 export const TEAM_INTRO = {
   eyebrow: "Our team",
   heading: "The people behind Elemwave",
-  body:
-    "We're a small team of physicists and engineers in Granada. We write the solvers, publish the methods and support the teams that use them. Nothing inside Elemwave is licensed from a vendor: the physics is ours, the code is open, and when you ask a technical question you are talking to someone who writes it.",
+  body: "We're a small team of physicists and engineers in Granada. We write the solvers, publish the methods and support the teams that use them. Nothing inside Elemwave is licensed from a vendor: the physics is ours, the code is open, and when you ask a technical question you are talking to someone who writes it.",
 } as const;
 
 export const TEAM_MEMBERS: readonly TeamMember[] = [

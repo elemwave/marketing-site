@@ -48,7 +48,9 @@ test("a second pass changes nothing", () => {
 test("page data containing quotes, semicolons and escaped markup is carried through untouched", () => {
   const tricky = 'a;b"c\\u003c/script>';
   const out = coalesceFlightScripts(`${push(tricky)}${push("b")}`);
-  expect(out).toBe(`<script>self.__next_f.push([1,${JSON.stringify(tricky)}]);self.__next_f.push([1,"b"])</script>`);
+  expect(out).toBe(
+    `<script>self.__next_f.push([1,${JSON.stringify(tricky)}]);self.__next_f.push([1,"b"])</script>`,
+  );
 });
 
 describe("coalesceExport", () => {

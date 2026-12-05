@@ -9,6 +9,7 @@ the science behind it.
 The system SHALL serve the home page at the site root without authentication.
 
 #### Scenario: Visitor opens the site root
+
 - **WHEN** a visitor requests the site root path
 - **THEN** the system responds successfully and renders the home page
 
@@ -21,12 +22,14 @@ size, and assistive technology and keyboard focus meet the sections in that
 same order.
 
 #### Scenario: Visitor scrolls the home page
+
 - **WHEN** the home page has loaded, on a phone, a tablet or a desktop screen
 - **THEN** the hero heading, "The challenges", "Our Solution",
   "Peer-Reviewed Publications", "Book a Meeting", "Certifications", and the
   footer appear in that order from top to bottom
 
 #### Scenario: Visitor reaches the call to action after the publications
+
 - **WHEN** a visitor reads or tabs through the home page
 - **THEN** they meet "Book a Meeting" and its "Schedule a Call" control after
   "Peer-Reviewed Publications" and before "Certifications"
@@ -41,12 +44,14 @@ certificate and annex documents. Adding a further certification MUST NOT
 require a layout or code change.
 
 #### Scenario: Visitor views the Certifications section
+
 - **WHEN** the home page has loaded
 - **THEN** each certification shows its name, subtitle, body text and seal
   image
 - **AND** each seal image is labelled "\<certification name\> seal"
 
 #### Scenario: Visitor opens a certification's documents
+
 - **WHEN** the visitor activates a certification's "Certificate" control
 - **THEN** that certification's own certificate document opens in a new tab
 - **AND WHEN** the visitor activates that certification's "Annex" control
@@ -78,6 +83,7 @@ hero moves, so it offers no pause or resume control, and assistive technology
 meets the heading first and then the subheading.
 
 #### Scenario: Visitor opens the home page
+
 - **WHEN** a visitor opens the home page on a phone, a tablet or a desktop
   screen
 - **THEN** the hero shows the heading, centred, with the subheading centred
@@ -86,12 +92,14 @@ meets the heading first and then the subheading.
   alone, so the next section starts where it did
 
 #### Scenario: The opening needs more room than the hero's former height
+
 - **WHEN** the heading and subheading together need more height than the hero
   had, on the narrowest screens or with the visitor's text enlarged
 - **THEN** the hero grows by only what they need, and neither text is cut off,
   shrunk or hidden
 
 #### Scenario: The home page is still loading or runs no scripts
+
 - **WHEN** the home page is still loading, or the visitor's browser runs no
   scripts
 - **THEN** the hero shows the heading and the subheading as part of the page's
@@ -99,25 +107,30 @@ meets the heading first and then the subheading.
 - **AND** the page asks the browser to fetch no airplane picture for the hero
 
 #### Scenario: Visitor waits on the hero
+
 - **WHEN** the hero has been visible for any length of time
 - **THEN** it still shows the heading and subheading, and no picture ever
   appears
 
 #### Scenario: Visitor activates the hero
+
 - **WHEN** a visitor activates the hero, once or repeatedly
 - **THEN** nothing changes and no pause or resume control is presented
 
 #### Scenario: Visitor leaves the home page and returns
+
 - **WHEN** a visitor leaves the home page and returns to it, or reloads it
 - **THEN** the hero again shows the same heading and subheading
 
 #### Scenario: Visitor uses assistive technology or prefers reduced motion
+
 - **WHEN** a visitor moves through the hero with a screen reader, or their
   system asks for reduced motion
 - **THEN** they meet the heading and then the subheading, as text and not as a
   further heading, and no image, image description or "A320 CAD model" label
 
 #### Scenario: Someone asks for the former hero picture
+
 - **WHEN** anyone asks the site for the A320 CAD-model picture the hero used to
   show
 - **THEN** the site answers that the picture does not exist
@@ -131,6 +144,7 @@ Selecting an item in one section leaves the other section's selection
 unchanged, whether that section shows an item or none.
 
 #### Scenario: Visitor opens the home page before choosing an item
+
 - **WHEN** the home page has loaded, or is reloaded, or the visitor leaves it
   and returns to it, including by the browser's Back button, and the visitor
   has not chosen a tab in a section
@@ -142,6 +156,7 @@ unchanged, whether that section shows an item or none.
 - **AND** neither section causes the page to scroll
 
 #### Scenario: Visitor selects a tab
+
 - **WHEN** the visitor activates an item tab
 - **THEN** that tab becomes the active tab
 - **AND** the card shows the selected tab's title, paragraphs, and picture
@@ -149,6 +164,7 @@ unchanged, whether that section shows an item or none.
   thumbnail or the animation
 
 #### Scenario: Activating a tab brings its item into view
+
 - **WHEN** the visitor activates an item tab, by pointer, touch (on its
   circle picture or its label) or keyboard, and the
   section's item card is not wholly inside the window — as when the tabs wrap
@@ -160,6 +176,7 @@ unchanged, whether that section shows an item or none.
 - **THEN** the page does not move
 
 #### Scenario: On a phone the tab circles stand in an even grid
+
 - **WHEN** either section is shown in a window narrower than 640 px
 - **THEN** every tab takes the same width, a third of the row, so the circles
   stand in rows of three on shared column centres, with a last row of fewer
@@ -169,6 +186,7 @@ unchanged, whether that section shows an item or none.
 - **AND** at 640 px and wider each tab is as wide as its label
 
 #### Scenario: Assistive technology reads the item tabs
+
 - **WHEN** either section's items are shown, at any point
 - **THEN** no tab is indicated as selected before the visitor has chosen one;
   once an item is shown, exactly one of that section's item tabs is indicated
@@ -180,6 +198,7 @@ unchanged, whether that section shows an item or none.
   and picture area have changed
 
 #### Scenario: Named software in the section is a link
+
 - **WHEN** the section names a piece of software in the place its tab links
   it: FreeCAD in The Workbench tab, opensemba/fdtd in the FDTD solver tab,
   opensemba/dgtd in the DGTD solver tab, opensemba/tulip in the Cable Solver
@@ -204,6 +223,7 @@ own simulation as an animation published with the site, played once the
 visitor chooses the item.
 
 #### Scenario: Visitor opens the home page at The challenges
+
 - **WHEN** the home page has loaded
 - **THEN** The challenges offers exactly five items, each with the same label
   on its tab and as its title, in this order: Radiated emissions, Radiated
@@ -216,6 +236,7 @@ visitor chooses the item.
   reflect. Getting those answers right is cheaper than discovering them later."
 
 #### Scenario: Visitor reads the application items
+
 - **WHEN** the visitor selects Radiated emissions
 - **THEN** its three paragraphs open with every harness and surface radiating
   and one cable or opening being the reason a level crosses its limit, say
@@ -252,6 +273,7 @@ visitor chooses the item.
 - **AND** no application item links a paper
 
 #### Scenario: Three applications show Elemwave's own simulation videos
+
 - **WHEN** the visitor selects Radiated emissions, Radiated immunity or
   Conducted susceptibility
 - **THEN** its picture area plays that item's own simulation by itself, with no
@@ -277,18 +299,21 @@ visitor chooses the item.
   keyboard, holding the picture it reached, and resume it the same way
 
 #### Scenario: A video item's tab shows the video's thumbnail
+
 - **WHEN** the home page has loaded
 - **THEN** the Radiated emissions, Radiated immunity and Conducted
   susceptibility tab circles show the centre of that item's thumbnail, served
   by the site itself and never by another host
 
 #### Scenario: No video is downloaded before a video item is chosen
+
 - **WHEN** a visitor opens the home page, scrolls through it or chooses any
   other item
 - **THEN** the browser requests no video file, and the page makes no request
   to any video service or other host for the challenge videos
 
 #### Scenario: Visitor who prefers reduced motion chooses a video item
+
 - **WHEN** a visitor whose system asks for reduced motion selects any of the
   three video items
 - **THEN** its picture area shows the video's thumbnail whole, with its name,
@@ -299,6 +324,7 @@ visitor chooses the item.
 - **THEN** the video is removed and focus moves to the thumbnail
 
 #### Scenario: The thumbnail stands in until the video plays
+
 - **WHEN** a video item is chosen and its video has not started yet, cannot be
   downloaded or fails while playing
 - **THEN** the item's title and text are shown in full at once, and the picture
@@ -310,6 +336,7 @@ visitor chooses the item.
 - **THEN** the video is fetched again and asked to play
 
 #### Scenario: A browser that does not start the video by itself
+
 - **WHEN** a video item is chosen in a browser, or a power-saving mode, that
   does not start even a muted video by itself
 - **THEN** the picture area shows the thumbnail and is named "Play" and the
@@ -318,6 +345,7 @@ visitor chooses the item.
 - **THEN** the video starts
 
 #### Scenario: Visitor activates the picture area several times quickly
+
 - **WHEN** the visitor activates a video item's picture area several times in
   quick succession, even while the video is still starting
 - **THEN** the video ends paused or playing as the last activation asked
@@ -325,6 +353,7 @@ visitor chooses the item.
   says what activating it would now do
 
 #### Scenario: Visitor moves between video items
+
 - **WHEN** the visitor chooses the tab of the video item already shown
 - **THEN** the video carries on from where it is
 - **AND WHEN** the visitor moves to another item, or switches quickly between
@@ -354,6 +383,7 @@ simulations Elemwave runs for the visitor as a service. No item names or links
 ParaView.
 
 #### Scenario: Visitor opens the home page
+
 - **WHEN** the home page has loaded
 - **THEN** the section offers exactly eleven items, each with the same label on
   its tab and as its title, in this order: The Workbench, FDTD solver, DGTD
@@ -375,6 +405,7 @@ ParaView.
 - **AND** that paragraph contains no link
 
 #### Scenario: Visitor reads the capability items
+
 - **WHEN** the visitor selects Multilayer surface impedances
 - **THEN** its text says that surfaces a few microns thick in a model metres
   across — carbon-fibre skins, metallised coatings, paint over metal — are
@@ -395,6 +426,7 @@ ParaView.
   staircase error, and names where surface accuracy matters
 
 #### Scenario: Visitor reads the solver and approach items
+
 - **WHEN** the visitor selects Open and auditable
 - **THEN** its text says that Elemwave is built on open-source tools, FreeCAD,
   Gmsh and opensemba among them, with a battery of tests the whole stack must
@@ -437,6 +469,7 @@ ParaView.
   earlier paragraphs left on the page
 
 #### Scenario: Visitor reads the Material characterisation service item
+
 - **WHEN** the visitor selects Material characterisation service
 - **THEN** its text opens with the problem the measurements answer — numbers a
   model needs that datasheets do not give — and then says that Elemwave
@@ -456,6 +489,7 @@ ParaView.
 - **THEN** the item stays shown as it was and the page does not move
 
 #### Scenario: Visitor reads the Simulation service item
+
 - **WHEN** the visitor selects Simulation service
 - **THEN** its text, in two to four paragraphs, opens with the problem the
   service answers — a simulation needs a machine, set-up solvers and the time
@@ -475,6 +509,7 @@ ParaView.
 - **THEN** the item stays shown as it was and the page does not move
 
 #### Scenario: Visitor reads The Workbench item
+
 - **WHEN** the visitor selects The Workbench
 - **THEN** its text reads exactly "Geometry, materials, sources, ports and
   meshing in one place, inside FreeCAD. The Workbench is where an
@@ -485,6 +520,7 @@ ParaView.
 - **AND** it links nothing else and no paper
 
 #### Scenario: The Workbench shows Elemwave's own recording of the workbench in use
+
 - **WHEN** the visitor selects The Workbench
 - **THEN** its picture area plays, by itself and with no further click, a video
   the site itself serves, muted and with no sound track, starting again from its
@@ -506,6 +542,7 @@ ParaView.
   recording, served by the site itself
 
 #### Scenario: The Workbench video behaves as the challenge videos do
+
 - **WHEN** a visitor opens the home page, scrolls through it or chooses any
   other item
 - **THEN** the browser requests no video file for The Workbench
@@ -528,6 +565,7 @@ ParaView.
   and nothing plays or is heard out of sight
 
 #### Scenario: Each capability links the team's peer-reviewed papers
+
 - **WHEN** the visitor selects Multilayer surface impedances, Cable Solver or
   Conformal modelling
 - **THEN** its text ends by linking two peer-reviewed papers on it by
@@ -535,6 +573,7 @@ ParaView.
   address in a new tab
 
 #### Scenario: Each item shows a picture of its own
+
 - **WHEN** the visitor selects any item, in either section
 - **THEN** it shows a picture of its subject that no other item on the page
   shows, whose accessible name names the item
@@ -573,12 +612,14 @@ The science section MUST let the visitor move between publication slides using
 previous/next controls and per-slide dots, wrapping at both ends.
 
 #### Scenario: Visitor advances the carousel
+
 - **WHEN** the visitor activates the next control on the last slide
 - **THEN** the first slide becomes active
 - **AND WHEN** the visitor activates a specific dot
 - **THEN** that dot's slide becomes active
 
 #### Scenario: Assistive technology reads the science carousel
+
 - **WHEN** the science publications are shown, at any point
 - **THEN** exactly one publication dot is indicated as current, both visually
   and to assistive technology, and it is the dot whose picture is shown
@@ -588,6 +629,7 @@ previous/next controls and per-slide dots, wrapping at both ends.
   changed
 
 #### Scenario: Visitor moves between papers with and without a journal
+
 - **WHEN** the visitor moves between papers, whether or not their publication
   records name a journal
 - **THEN** the publication picture, the previous and next controls and the
@@ -603,16 +645,19 @@ No journal-name text or journal link SHALL appear beneath publication images;
 publication records, images, affiliation logos and carousel controls remain.
 
 #### Scenario: Visitor opens the shown paper
+
 - **WHEN** the visitor clicks the shown publication picture
 - **THEN** the paper's publication page, reached through its DOI, opens in a
   new window
 - **AND** the pointer shows the picture is clickable on hover
 
 #### Scenario: Visitor views a paper with or without journal metadata
+
 - **WHEN** any paper is shown, including a paper whose record names a journal
 - **THEN** no journal-name caption or journal link appears beneath its image
 
 #### Scenario: Keyboard and assistive technology reach the paper link
+
 - **WHEN** a keyboard user tabs through the section
 - **THEN** the paper link receives focus with a
   visible outline
@@ -620,6 +665,7 @@ publication records, images, affiliation logos and carousel controls remain.
   "(opens in a new window)"
 
 #### Scenario: Only the shown paper's links exist
+
 - **WHEN** another paper is shown
 - **THEN** the links belong to the paper now shown, and no other paper's link
   can be clicked, focused or announced
@@ -632,6 +678,7 @@ background by at least the ratio required of a non-text control (WCAG
 1.4.11). The current dot is unaffected.
 
 #### Scenario: Visitor views the science carousel dots
+
 - **WHEN** the science carousel dots are shown
 - **THEN** each unused dot meets the non-text contrast minimum against the
   page
@@ -646,6 +693,7 @@ that target. The dots SHALL sit side by side with no gap between their
 targets, so neighbouring circles are 24 pixels apart centre to centre.
 
 #### Scenario: Visitor chooses a publication with a dot
+
 - **WHEN** the science carousel dots are shown, at either width
 - **THEN** each dot can be chosen anywhere within a 24 by 24 CSS pixel target
 - **AND** no dot's target overlaps a neighbouring dot's target
@@ -661,6 +709,7 @@ publication picture and the slide previous and next controls — MUST NOT
 move when those pictures finish arriving.
 
 #### Scenario: Partner-mark pictures have not yet arrived
+
 - **WHEN** the home page science section is first laid out
 - **AND** the partner-mark pictures have not yet arrived
 - **THEN** the partner-mark row already occupies the height it will have once
@@ -671,16 +720,19 @@ move when those pictures finish arriving.
   pictures finish arriving
 
 #### Scenario: Visitor changes science slide after the pictures have arrived
+
 - **WHEN** the partner-mark pictures have arrived
 - **AND** the visitor changes from one science slide to another
 - **THEN** the publication picture does not move
 
 #### Scenario: Wide viewport uses the restored height cap
+
 - **WHEN** the science section is laid out on a wide viewport
 - **THEN** a square partner mark displays at the restored desktop height cap,
   205 pixels, the cap the section had before EWM-123
 
 #### Scenario: Narrow viewport uses the restored displayed size
+
 - **WHEN** the science section is laid out on a narrow viewport
 - **THEN** the partner marks shrink and wrap, a square mark displaying 64
   pixels high, the size it had before EWM-123
@@ -688,6 +740,7 @@ move when those pictures finish arriving.
   the desktop cap
 
 #### Scenario: Visitor prefers reduced motion
+
 - **WHEN** the visitor prefers reduced motion
 - **THEN** the reserved partner-mark space is the same: the reservation is
   about layout, not motion
@@ -698,6 +751,7 @@ On first load, the home page MUST ask the browser to fetch at high priority
 only the pictures that are visible in the first view.
 
 #### Scenario: Visitor first opens the home page
+
 - **WHEN** a visitor first opens the home page
 - **THEN** the page does not ask the browser to fetch at high priority any
   science-section organisation mark, including the mark on the slide that is
@@ -708,10 +762,12 @@ only the pictures that are visible in the first view.
 - **AND** the footer mark is not fetched at high priority
 
 #### Scenario: Visitor advances the science carousel
+
 - **WHEN** a visitor advances the science carousel
 - **THEN** that slide's organisation marks still appear
 
 #### Scenario: Visitor opens contact or a legal page
+
 - **WHEN** a visitor first opens contact or a legal page
 - **THEN** this requirement places no limit on that page's first-load picture
   fetching
@@ -721,6 +777,7 @@ only the pictures that are visible in the first view.
 The science section's heading SHALL read "Peer-Reviewed Publications".
 
 #### Scenario: Visitor reads the section heading
+
 - **WHEN** the home page has loaded
 - **THEN** the science section heading reads "Peer-Reviewed Publications"
 - **AND** no heading reads "The Science Behind Us"
@@ -736,6 +793,7 @@ Each science slide's logo row SHALL hold only the logos of institutions the
 authors are affiliated with.
 
 #### Scenario: Visitor looks at a publication slide
+
 - **WHEN** any science slide is shown
 - **THEN** its logo row shows no European Union, funding agency or funding
   programme logo
@@ -744,6 +802,7 @@ authors are affiliated with.
 ### Requirement: Science section shows the supplied high-voltage bonding network paper
 
 #### Scenario: Visitor reaches the newly supplied paper
+
 - **WHEN** the visitor uses the carousel controls or dots
 - **THEN** a slide captioned "Design of a High-Voltage Bonding Network for a
   Hybrid Electric Aircraft" is reachable, with a picture of the paper's first
@@ -759,6 +818,7 @@ the site owner supplied, showing its first page and its authors'
 affiliation logos.
 
 #### Scenario: Visitor reaches the nonlinear-effects paper
+
 - **WHEN** the visitor uses the carousel controls or dots
 - **THEN** a slide captioned "A Study of Nonlinear Effects on an Aircraft
   Electrical-Structure Network Mockup" is reachable, with a picture of the
@@ -773,6 +833,7 @@ parameters paper the site owner supplied, showing its first page and its
 authors' affiliation logos.
 
 #### Scenario: Visitor reaches the multiwire in-cell parameters paper
+
 - **WHEN** the visitor uses the carousel controls or dots
 - **THEN** a slide captioned "Numerical Computation of Unshielded Multiwires
   In-Cell Parameters for Coupling Between FDTD and MTL Methods Using
@@ -790,6 +851,7 @@ Aerospace Centre's or that of any other organisation the partnerships page no
 longer presents as a partner, is labelled with its own organisation name.
 
 #### Scenario: Visitor looks at a science-section partner mark
+
 - **WHEN** a partner organisation mark is shown in the science section
 - **THEN** it is labelled with the same name that organisation's mark uses on
   the partnerships page, or with its own organisation name where the
@@ -802,6 +864,7 @@ box they are shown in, so they stay sharp on dense screens without shipping
 unused resolution in either dimension.
 
 #### Scenario: Visitor is shown an organisation mark
+
 - **WHEN** an organisation mark is shown in the science section (including the
   Elemwave mark on the high-voltage bonding network slide and the Royal
   Netherlands Aerospace Centre mark on the multiwire in-cell parameters slide)
@@ -821,6 +884,7 @@ weigh in the same band as the science-section publication picture that already
 ships as a compressed photograph of similar dimensions.
 
 #### Scenario: Visitor is shown a science-section publication picture
+
 - **WHEN** a science-section publication picture is shown
 - **THEN** it still fills the current frame (at most 980 CSS pixels wide and
   640 CSS pixels tall, cropped from the top)
@@ -828,6 +892,7 @@ ships as a compressed photograph of similar dimensions.
   in the several-hundred-kilobyte band of an uncompressed raster of every pixel
 
 #### Scenario: Visitor reads a science-section publication picture
+
 - **WHEN** a science-section publication picture is shown
 - **THEN** the paper's title, authors, the affiliations printed in the frame
   and the abstract with its index terms are readable
@@ -841,6 +906,7 @@ the booking dialog, where the visitor starts the meeting-scheduling flow.
 "Download a Demo" instead opens the external demo request form.
 
 #### Scenario: Visitor uses a booking call to action
+
 - **WHEN** the visitor activates "Schedule a call" or "Schedule a meeting"
 - **THEN** a modal dialog opens containing the embedded scheduler
 
@@ -855,17 +921,20 @@ replacing or moving the original page, sending a request, or opening the
 booking dialog.
 
 #### Scenario: Visitor views the panels on a wide screen
+
 - **WHEN** the page is viewed at 1440 CSS pixels wide
 - **THEN** the panels sit side by side with equal widths, a visible gap and
   level top edges, and the demo panel is outside the meeting panel
 
 #### Scenario: Visitor views the panels on a phone
+
 - **WHEN** the page is viewed at 393 CSS pixels wide
 - **THEN** the demo panel sits below the meeting panel with a visible gap
 - **AND** both panels and all their contents fit within the screen
 - **AND** both actions are at least 24 by 24 CSS pixels
 
 #### Scenario: Keyboard user requests a demo
+
 - **WHEN** the user tabs from Schedule a Call
 - **THEN** Download a Demo receives focus and is announced as
   "Download a Demo (opens in a new tab)"
@@ -873,15 +942,18 @@ booking dialog.
 - **THEN** the request form opens separately and the home page stays in place
 
 #### Scenario: The external form cannot be reached
+
 - **WHEN** the form destination fails
 - **THEN** the new tab shows the browser or service error
 - **AND** the home page remains usable, including Schedule a Call
 
 #### Scenario: Visitor closes the form and opens it again
+
 - **WHEN** the visitor closes its tab and activates Download a Demo again
 - **THEN** another form tab opens and the home page stays in place
 
 #### Scenario: Visitor activates the control repeatedly
+
 - **WHEN** Download a Demo is activated more than once
 - **THEN** each activation opens the form and sends no submission
 
@@ -892,6 +964,7 @@ so the visitor books the meeting without leaving the site.
 The site performs no email verification of its own.
 
 #### Scenario: Visitor opens the booking dialog
+
 - **WHEN** the visitor opens the booking dialog from any booking call to
   action
 - **THEN** the Calendly scheduler opens over the page
@@ -900,10 +973,12 @@ The site performs no email verification of its own.
 - **AND** every booking call to action opens that same page
 
 #### Scenario: Visitor reopens the booking dialog
+
 - **WHEN** the visitor closes the dialog and opens it again
 - **THEN** a single fresh scheduler is shown, never a stacked duplicate
 
 #### Scenario: Visitor closes the booking dialog
+
 - **WHEN** the visitor presses Escape, selects the close control, or selects
   the scrim behind the dialog
 - **THEN** the dialog closes
@@ -917,6 +992,7 @@ Every page SHALL expose its unique content as exactly one primary-content
 landmark, distinct from the header, navigation and footer.
 
 #### Scenario: Visitor lands on a page
+
 - **WHEN** a visitor opens the home page, the contact page, the partnerships
   page, the team page, the privacy policy, the integrated policy, or a path that
   has no page
@@ -931,6 +1007,7 @@ keyboard user to that landmark without passing through the header controls.
 The control SHALL stay visually unobtrusive until it receives keyboard focus.
 
 #### Scenario: Keyboard user arrives at the top of a page
+
 - **WHEN** a keyboard user arrives at the top of the home page, the contact
   page, the partnerships page, the team page, the privacy policy, the integrated
   policy, or a path that has no page
@@ -939,6 +1016,7 @@ The control SHALL stay visually unobtrusive until it receives keyboard focus.
 - **AND** they do not have to move through the header's own controls first
 
 #### Scenario: Visitor who does not use the skip control
+
 - **WHEN** a visitor views any of those pages without moving keyboard focus to
   the skip control
 - **THEN** the page's appearance is unchanged by the control's presence
@@ -949,11 +1027,13 @@ The brand logo in the header MUST return the visitor to the home page, at its
 top.
 
 #### Scenario: Visitor activates the logo on the home page
+
 - **WHEN** the visitor activates the logo on the home page
 - **THEN** the page moves to its own top
 - **AND** that movement honours the visitor's stated motion preference
 
 #### Scenario: Visitor activates the logo on another page
+
 - **WHEN** the visitor activates the logo on any other page
 - **THEN** the home page is presented
 
@@ -965,6 +1045,7 @@ currently on.
 Legal pages are reached from the footer and are not primary pages.
 
 #### Scenario: Visitor looks at the navigation
+
 - **WHEN** any page has loaded
 - **THEN** the navigation lists every primary page the site serves
 - **AND WHEN** that page is itself a primary page
@@ -972,16 +1053,19 @@ Legal pages are reached from the footer and are not primary pages.
   to assistive technology
 
 #### Scenario: Visitor selects another page
+
 - **WHEN** the visitor selects a navigation entry other than the current one
 - **THEN** that page is presented, with its own entry now indicated as current
 
 #### Scenario: Visitor views the site on a narrow screen
+
 - **WHEN** the header's contents do not fit the width available
 - **THEN** the navigation entries are replaced by a control that reveals them
 - **AND** no part of the header is cut off, and the page does not scroll
   sideways
 
 #### Scenario: Visitor reveals the navigation on a narrow screen
+
 - **WHEN** the visitor activates that control
 - **THEN** the navigation entries and the scheduling action are presented, as a
   modal dialog
@@ -995,6 +1079,7 @@ Legal pages are reached from the footer and are not primary pages.
   regains focus once the booking dialog is itself closed
 
 #### Scenario: Assistive technology reads the navigation
+
 - **WHEN** any page is read by assistive technology, at any width
 - **THEN** each navigation entry is announced once
 - **AND** the control reports whether the entries are currently revealed
@@ -1008,6 +1093,7 @@ would navigate to. On every other page, the logo MUST navigate to the home
 page.
 
 #### Scenario: Visitor activates the logo on the home page
+
 - **WHEN** the visitor activates the logo on the home page
 - **THEN** the page scrolls to its own top rather than reloading or
   navigating
@@ -1015,6 +1101,7 @@ page.
   same way as the rest of the site
 
 #### Scenario: Visitor activates the logo on another page
+
 - **WHEN** the visitor activates the logo on any page other than the home
   page
 - **THEN** the home page is presented
@@ -1026,11 +1113,13 @@ address in the footer of every page, and those values MUST be identical
 wherever they appear.
 
 #### Scenario: Visitor reads the footer
+
 - **WHEN** any page has loaded
 - **THEN** the footer states the company's email address, telephone number, and
   postal address
 
 #### Scenario: Visitor compares the footer between pages
+
 - **WHEN** the visitor moves between pages
 - **THEN** the footer presents identical content on each
 
@@ -1041,6 +1130,7 @@ that begins in 2021 and ends in the year the published site was produced,
 so the notice never advertises a stale year.
 
 #### Scenario: Visitor reads the copyright notice
+
 - **WHEN** any page has loaded
 - **THEN** the copyright period ends in the year that publication took place
 
@@ -1050,6 +1140,7 @@ The footer of every page MUST state the company's registered name, its tax
 identification number and its entry in the mercantile registry.
 
 #### Scenario: Visitor checks who operates the site
+
 - **WHEN** any page has loaded
 - **THEN** the footer states the registered company name and its tax
   identification number
@@ -1062,11 +1153,13 @@ The site MUST tell crawlers that its pages may be indexed and MUST publish a
 sitemap listing every page it serves at the production address.
 
 #### Scenario: Crawler reads the crawling rules
+
 - **WHEN** a crawler requests the robots file
 - **THEN** every page is allowed to be crawled
 - **AND** the location of the sitemap is given
 
 #### Scenario: Crawler reads the sitemap
+
 - **WHEN** a crawler requests the sitemap
 - **THEN** it lists every primary page and every legal page at the production
   address, and no other page
@@ -1079,10 +1172,12 @@ description, its address, the brand name and a branded preview image.
 The not-found page MUST NOT declare a canonical address.
 
 #### Scenario: Search engine reaches a page through an alternative address
+
 - **WHEN** a page is reached through an address other than its production one
 - **THEN** the page names its production address as canonical
 
 #### Scenario: Visitor shares a link to a page
+
 - **WHEN** a link to any page is shared somewhere that renders link previews
 - **THEN** the preview shows that page's title followed by the brand, its
   description and the branded preview image
@@ -1095,6 +1190,7 @@ A request for a path the site does not serve MUST present a not-found page that
 keeps the site header and footer and leads the visitor back to the home page.
 
 #### Scenario: Visitor follows a broken link
+
 - **WHEN** a visitor requests a path that has no page
 - **THEN** the page states that it was not found, as its primary heading
 - **AND** the site header and the site footer are both present
@@ -1114,6 +1210,7 @@ record and MUST NOT declare a canonical address. The wording is a placeholder
 until Elemwave approves it.
 
 #### Scenario: A page's own content fails
+
 - **WHEN** a component of the page's own content fails while it is drawn
 - **THEN** the failure screen takes the page's place, between the site header
   and the site footer, which stay and keep working
@@ -1125,6 +1222,7 @@ until Elemwave approves it.
 - **AND** the browser tab keeps the failed page's own title
 
 #### Scenario: The site-wide frame fails
+
 - **WHEN** the part of the site that draws every page's frame fails, the
   booking dialog's provider included
 - **THEN** a last-resort failure screen replaces the whole document, with no
@@ -1141,12 +1239,13 @@ Where a picture fails to load, the page MUST still convey what the picture
 was for, through its alt text or accessible label.
 
 #### Scenario: An image fails to load
+
 - **WHEN** an image on the page fails to load
 - **THEN** its alt text or accessible label is shown in its place
 
 ## Notes
 
-- The header navigation lists only pages that exist. 
+- The header navigation lists only pages that exist.
 - The not-found page has no navigation entry, so no entry is indicated as current.
 - Images are served locally from `public/images/`; organisation marks and
   science-section publication pictures are published at a size matching how they

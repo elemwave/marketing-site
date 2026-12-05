@@ -19,9 +19,7 @@ describe("the footer's placement in the page shell", () => {
   it("should anchor to the bottom of the flex column via margin-top: auto", () => {
     renderFooter();
 
-    expect(screen.getByRole("contentinfo", { name: "Footer" })).toHaveClass(
-      "mt-auto",
-    );
+    expect(screen.getByRole("contentinfo", { name: "Footer" })).toHaveClass("mt-auto");
   });
 });
 
@@ -57,12 +55,8 @@ describe("the footer's column titles", () => {
     expect(footerHeading).toHaveClass("sr-only");
 
     for (const name of COLUMN_TITLES) {
-      expect(
-        within(footer).getByRole("heading", { level: 3, name }),
-      ).toBeInTheDocument();
-      expect(
-        within(footer).queryByRole("heading", { level: 2, name }),
-      ).not.toBeInTheDocument();
+      expect(within(footer).getByRole("heading", { level: 3, name })).toBeInTheDocument();
+      expect(within(footer).queryByRole("heading", { level: 2, name })).not.toBeInTheDocument();
     }
   });
 
@@ -71,21 +65,11 @@ describe("the footer's column titles", () => {
 
     const headings = screen.getAllByRole("heading");
     expect(headings).toHaveLength(5);
-    expect(headings[0]).toBe(
-      screen.getByRole("heading", { level: 1, name: "Contact" }),
-    );
-    expect(headings[1]).toBe(
-      screen.getByRole("heading", { level: 2, name: "Footer" }),
-    );
-    expect(headings[2]).toBe(
-      screen.getByRole("heading", { level: 3, name: "Policies" }),
-    );
-    expect(headings[3]).toBe(
-      screen.getByRole("heading", { level: 3, name: "Quick Links" }),
-    );
-    expect(headings[4]).toBe(
-      screen.getByRole("heading", { level: 3, name: "Get In Touch" }),
-    );
+    expect(headings[0]).toBe(screen.getByRole("heading", { level: 1, name: "Contact" }));
+    expect(headings[1]).toBe(screen.getByRole("heading", { level: 2, name: "Footer" }));
+    expect(headings[2]).toBe(screen.getByRole("heading", { level: 3, name: "Policies" }));
+    expect(headings[3]).toBe(screen.getByRole("heading", { level: 3, name: "Quick Links" }));
+    expect(headings[4]).toBe(screen.getByRole("heading", { level: 3, name: "Get In Touch" }));
   });
 });
 
@@ -122,9 +106,10 @@ describe("the footer's quick links", () => {
       "href",
       "/contact",
     );
-    expect(
-      within(quickLinks!).getByRole("link", { name: "Partnerships" }),
-    ).toHaveAttribute("href", "/partnerships");
+    expect(within(quickLinks!).getByRole("link", { name: "Partnerships" })).toHaveAttribute(
+      "href",
+      "/partnerships",
+    );
     expect(
       within(quickLinks!).getByRole("button", { name: "Schedule a meeting" }),
     ).toBeInTheDocument();

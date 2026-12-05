@@ -11,10 +11,12 @@ The system SHALL serve each legal document at its own stable path without
 authentication.
 
 #### Scenario: Visitor opens the integrated policy
+
 - **WHEN** a visitor requests the integrated policy path
 - **THEN** the system responds successfully and renders the integrated policy
 
 #### Scenario: Visitor opens the privacy policy
+
 - **WHEN** a visitor requests the privacy policy path
 - **THEN** the system responds successfully and renders the privacy policy
 
@@ -24,11 +26,13 @@ Each legal page MUST present the site header and the site footer, so a visitor c
 navigate onwards from a legal page as from any other page.
 
 #### Scenario: Visitor arrives directly on a legal page
+
 - **WHEN** a legal page has loaded
 - **THEN** the site header and the site footer are both present
 - **AND** the brand logo returns the visitor to the home page
 
 #### Scenario: Visitor checks where they are in the navigation
+
 - **WHEN** a legal page has loaded
 - **THEN** no primary navigation entry is indicated as the current page,
   because legal pages are reached from the footer and have no entry of their own
@@ -39,6 +43,7 @@ The scheduling action offered in the header and footer MUST behave on a legal pa
 exactly as it does on the home page.
 
 #### Scenario: Visitor schedules from a legal page
+
 - **WHEN** the visitor activates the scheduling action on a legal page
 - **THEN** the booking dialog opens with the scheduling widget
 
@@ -49,11 +54,13 @@ measured reading column, using headings, paragraphs and lists to reflect the
 document's own structure.
 
 #### Scenario: Visitor reads a legal document
+
 - **WHEN** a legal page has loaded
 - **THEN** the document title is the page's primary heading
 - **AND** the document body follows in reading order beneath it
 
 #### Scenario: Visitor reads the browser tab
+
 - **WHEN** a legal page has loaded
 - **THEN** the browser tab names the document once, followed by the brand once
 
@@ -67,6 +74,7 @@ demo-request disclosure is permitted as an English addition before its
 Spanish source is updated; updating that source remains a follow-up.
 
 #### Scenario: A policy approved in Spanish is published on the site
+
 - **WHEN** an approved policy exists only in Spanish
 - **THEN** the page presents a faithful English translation of that text
 - **AND** the document body, the page title and the footer link for it are in
@@ -78,6 +86,7 @@ The legal document body, and the footer link labels for it, MUST declare
 their language so that assistive technology pronounces them correctly.
 
 #### Scenario: Screen reader enters a legal document
+
 - **WHEN** a screen reader enters the legal document body
 - **THEN** it switches pronunciation to the document's declared language
 - **AND WHEN** it leaves the document body
@@ -89,6 +98,7 @@ The footer MUST offer a link to each published legal document, from every page o
 the site.
 
 #### Scenario: Visitor looks for the policies
+
 - **WHEN** a visitor reaches the footer of any page
 - **THEN** a link to each legal document is present
 - **AND** following a link opens the corresponding legal page
@@ -99,6 +109,7 @@ The privacy policy MUST identify the data controller, publish a contact address 
 data-protection enquiries, and point the visitor at the supervisory authority.
 
 #### Scenario: Visitor wants to exercise a data right
+
 - **WHEN** the visitor reads the privacy policy
 - **THEN** the controller's identity and postal address are stated
 - **AND** a contact address for data-protection enquiries is offered as a usable
@@ -114,6 +125,7 @@ language it is published in, so assistive technology reads it with the correct
 pronunciation.
 
 #### Scenario: A screen reader reaches a legal document
+
 - **WHEN** a screen reader enters the document body on a legal page
 - **THEN** it switches pronunciation to the document's declared language
 - **AND** it switches back on leaving the document body
@@ -121,6 +133,7 @@ pronunciation.
   language
 
 #### Scenario: Visitor wants to know who handles a meeting booking
+
 - **WHEN** the visitor reads the privacy policy
 - **THEN** it states that meetings are booked through a named third-party
   scheduling service, which sets its own cookies once the booking dialog is opened
@@ -132,6 +145,7 @@ The policy MUST disclose the form service, collected details, purpose,
 retention and possible storage outside the European Economic Area.
 
 #### Scenario: Visitor wants to know who handles a demo request
+
 - **WHEN** the visitor reads the privacy policy
 - **THEN** it names the third-party form service and lists name, affiliation,
   email address, industry sector and acceptance of the terms as collected
@@ -139,10 +153,12 @@ retention and possible storage outside the European Economic Area.
 - **AND** it links to the service's privacy notice in a new tab
 
 #### Scenario: Visitor wants to know how long a demo request is kept
+
 - **WHEN** the visitor reads the privacy policy
 - **THEN** it states that each request is kept for twelve months then deleted
 
 #### Scenario: Visitor wants to know where a demo request is held
+
 - **WHEN** the visitor reads the privacy policy
 - **THEN** it says the form service holds requests on Elemwave's behalf and
   may store them outside the European Economic Area
@@ -150,11 +166,13 @@ retention and possible storage outside the European Economic Area.
   or that no international transfers are planned
 
 #### Scenario: Visitor follows a third-party privacy link
+
 - **WHEN** the visitor follows a link to a third party's own privacy policy
 - **THEN** that policy opens without replacing the visitor's place in the Elemwave
   policy
 
 #### Scenario: Visitor follows the supervisory authority link
+
 - **WHEN** the visitor follows the link to the supervisory authority
 - **THEN** that destination opens without replacing the visitor's place in the
   Elemwave policy

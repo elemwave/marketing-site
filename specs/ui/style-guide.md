@@ -31,29 +31,29 @@ consumed as Tailwind utilities (e.g. `bg-navy-950`, `text-ink-muted`,
 
 ### Colour
 
-| Token | Value | Usage |
-|---|---|---|
-| `--color-navy-950` | `#020B1A` | Darkest navy — header, hero, footer backgrounds; active carousel dot; arrow buttons |
-| `--color-navy-900` | `#030F2A` | Hero CTA text |
-| `--color-navy-800` | `#0F1E36` | Book-a-meeting gradient top, tab circle backing, header/book CTA text |
-| `--color-navy-700` | `#122949` | Base link colour, book-a-meeting gradient bottom, arrow hover |
-| `--color-blue-500` | `#2A64B8` | Link hover |
-| `--color-surface` | `#F5F7FA` | Light section background (software, science) |
-| `--color-ink` | `#000000` | Section headings, underline bars, tab card titles, subtitles |
-| `--color-ink-muted` | `#6B6B6B` | Body/description/bullet text |
-| `--color-blue-200` | `#9FC3FF` | Nav and contact-panel link hover, on navy |
-| `--color-dot-idle` | `#7a8490` | Inactive carousel dot |
-| `--color-pill-hover` | `#dfe7f2` | Pill button hover background |
+| Token                | Value     | Usage                                                                               |
+| -------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `--color-navy-950`   | `#020B1A` | Darkest navy — header, hero, footer backgrounds; active carousel dot; arrow buttons |
+| `--color-navy-900`   | `#030F2A` | Hero CTA text                                                                       |
+| `--color-navy-800`   | `#0F1E36` | Book-a-meeting gradient top, tab circle backing, header/book CTA text               |
+| `--color-navy-700`   | `#122949` | Base link colour, book-a-meeting gradient bottom, arrow hover                       |
+| `--color-blue-500`   | `#2A64B8` | Link hover                                                                          |
+| `--color-surface`    | `#F5F7FA` | Light section background (software, science)                                        |
+| `--color-ink`        | `#000000` | Section headings, underline bars, tab card titles, subtitles                        |
+| `--color-ink-muted`  | `#6B6B6B` | Body/description/bullet text                                                        |
+| `--color-blue-200`   | `#9FC3FF` | Nav and contact-panel link hover, on navy                                           |
+| `--color-dot-idle`   | `#7a8490` | Inactive carousel dot                                                               |
+| `--color-pill-hover` | `#dfe7f2` | Pill button hover background                                                        |
 
 Colours used inline rather than as tokens, because no Tailwind utility applies
 (gradients, glows) or an opacity modifier covers it:
 
-| Value | Usage |
-|---|---|
-| `rgba(0,170,255,0.25 → 0.05 → transparent)` | Blue glow gradient (header, footer) |
-| `rgba(59,89,129,1)` | Book-a-meeting upper glow |
-| `rgba(255,255,255,0.25)` | Book-a-meeting lower glow |
-| `rgba(2,1,1,0.33)` | Publication frame border (implemented as `border-black/30`) |
+| Value                                       | Usage                                                       |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| `rgba(0,170,255,0.25 → 0.05 → transparent)` | Blue glow gradient (header, footer)                         |
+| `rgba(59,89,129,1)`                         | Book-a-meeting upper glow                                   |
+| `rgba(255,255,255,0.25)`                    | Book-a-meeting lower glow                                   |
+| `rgba(2,1,1,0.33)`                          | Publication frame border (implemented as `border-black/30`) |
 
 Text on navy uses white with an opacity modifier, not a token: `text-white/85`
 (book-a-meeting paragraph), `text-white/75` (idle header nav links),
@@ -152,14 +152,14 @@ glow above it belongs to the header. All are non-interactive
 inline `background:radial-gradient(...)` and `filter:blur(...)` — no Tailwind
 utility equivalent, so inline style is the sanctioned exception here.
 
-| Placement | Geometry | Blur | Gradient |
-|---|---|---|---|
-| Header | `bottom:-40px; left:-10%; width:120%; height:180px` | 20px | `ellipse at center`, `rgba(0,170,255,0.25)` → `rgba(0,170,255,0.05)` → transparent 70% |
-| Footer | `bottom:-15px; left:-10%; width:120%; height:160px` | 18px | same as header |
-| Meeting/demo panel (upper) | `bottom:200px; left:-25%; width:160%; height:300px` | 30px | `ellipse at center 30%`, `rgba(59,89,129,1)` → transparent 75% |
-| Meeting/demo panel (lower) | `bottom:-50px; left:10%; width:80%; height:160px` | 18px | `ellipse at center`, `rgba(255,255,255,0.25)` → transparent 70% |
-| Contact panel | `bottom:-50px; left:-20%; width:140%; height:200px` | 24px | `ellipse at center`, `rgba(0,170,255,0.25)` → transparent 70% |
-| Partner panel | `bottom:-60px; left:-10%; width:120%; height:220px` | 24px | `ellipse at center`, `rgba(0,170,255,0.25)` → transparent 70% |
+| Placement                  | Geometry                                            | Blur | Gradient                                                                               |
+| -------------------------- | --------------------------------------------------- | ---- | -------------------------------------------------------------------------------------- |
+| Header                     | `bottom:-40px; left:-10%; width:120%; height:180px` | 20px | `ellipse at center`, `rgba(0,170,255,0.25)` → `rgba(0,170,255,0.05)` → transparent 70% |
+| Footer                     | `bottom:-15px; left:-10%; width:120%; height:160px` | 18px | same as header                                                                         |
+| Meeting/demo panel (upper) | `bottom:200px; left:-25%; width:160%; height:300px` | 30px | `ellipse at center 30%`, `rgba(59,89,129,1)` → transparent 75%                         |
+| Meeting/demo panel (lower) | `bottom:-50px; left:10%; width:80%; height:160px`   | 18px | `ellipse at center`, `rgba(255,255,255,0.25)` → transparent 70%                        |
+| Contact panel              | `bottom:-50px; left:-20%; width:140%; height:200px` | 24px | `ellipse at center`, `rgba(0,170,255,0.25)` → transparent 70%                          |
+| Partner panel              | `bottom:-60px; left:-10%; width:120%; height:220px` | 24px | `ellipse at center`, `rgba(0,170,255,0.25)` → transparent 70%                          |
 
 The contact panel glow has **two** stops, not the header and footer's three: it
 drops straight from `rgba(0,170,255,0.25)` to transparent with no `0.05`
@@ -179,11 +179,11 @@ ancestor.
 Animation is plain CSS. The project has no animation dependency, and adding one
 needs an ADR under `docs/aircury/capabilities/frontend.md` §6.
 
-| Where | What | Duration |
-|---|---|---|
-| Partner marquee | Linear translation of the logo strip by half its width, looping | 4s a card in a half (64s for four partners) |
-| Challenge videos | Elemwave's own simulation videos in The challenges' picture area, published with the site: muted, looping, with no controls; mounted and downloaded only once the item is chosen, and never when reduced motion is requested, so the thumbnail stays and no content is lost; the thumbnail shows until the video plays; the video itself is a native button named `Pause …` or `Play …` that pauses and resumes it, as the partner strip's button does | The video's own length |
-| Everything else | Colour transitions on hover | 0.25s ease |
+| Where            | What                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Duration                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Partner marquee  | Linear translation of the logo strip by half its width, looping                                                                                                                                                                                                                                                                                                                                                                                        | 4s a card in a half (64s for four partners) |
+| Challenge videos | Elemwave's own simulation videos in The challenges' picture area, published with the site: muted, looping, with no controls; mounted and downloaded only once the item is chosen, and never when reduced motion is requested, so the thumbnail stays and no content is lost; the thumbnail shows until the video plays; the video itself is a native button named `Pause …` or `Play …` that pauses and resumes it, as the partner strip's button does | The video's own length                      |
+| Everything else  | Colour transitions on hover                                                                                                                                                                                                                                                                                                                                                                                                                            | 0.25s ease                                  |
 
 The marquee renders its list in **two halves, end to end**, and translates by
 exactly `-50%`. Each half repeats the list until it holds at least fifteen
@@ -303,6 +303,7 @@ it fall to the document body. Per-surface detail lives in each page's
   icon is inline SVG, never a glyph character — the source design's `☰`
   renders inconsistently across platforms and cannot be stroked or sized like
   the rest of the iconography.
+
 - **ContactDetail** — an uppercase label above its value, 6px apart, inside the
   navy contact panel. Rendered as `<dt>` / `<dd>` within one `<dl>`, which is
   what a run of label/value pairs is.
@@ -384,19 +385,19 @@ There are no media queries. The `max` of each clamp is the desktop value.
 
 Section padding (top / horizontal / bottom):
 
-| Section | Padding |
-|---|---|
-| Header | `14px clamp(20px,4vw,56px)` |
-| Contact | `clamp(48px,7vw,96px) clamp(20px,4vw,56px)` (symmetric); card columns `clamp(32px,5vw,64px)` |
-| Partnerships hero | `clamp(48px,7vw,100px) clamp(20px,4vw,56px) clamp(56px,8vw,110px)` |
-| Partner marquee | `0 0 clamp(40px,5vw,64px)`; strip inset `clamp(24px,3vw,45px)`; pulled up under the hero by `clamp(-56px,-3vw,-40px)` |
-| Partnerships narrative | `clamp(48px,7vw,96px) clamp(20px,4vw,56px)` (symmetric) |
-| Become a partner | `0 clamp(20px,4vw,56px) clamp(56px,8vw,100px)`; inner panel `clamp(48px,7vw,80px) clamp(24px,4.5vw,60px)` |
-| Hero | `clamp(28px,4vw,50px) clamp(20px,4vw,48px)` (symmetric) |
-| Software | `clamp(48px,7vw,88px) clamp(20px,4vw,56px) clamp(56px,8vw,110px)` |
-| Science | `clamp(24px,4vw,40px) clamp(20px,4vw,56px) clamp(56px,8vw,100px)` |
-| Book a meeting | `clamp(48px,6vw,80px) clamp(20px,4vw,56px) clamp(56px,8vw,100px)`; inner panel `clamp(48px,7vw,90px) clamp(24px,4.5vw,60px) clamp(56px,8.5vw,110px)` |
-| Footer | `clamp(40px,5vw,64px) clamp(20px,6vw,88px) 32px` |
+| Section                | Padding                                                                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header                 | `14px clamp(20px,4vw,56px)`                                                                                                                          |
+| Contact                | `clamp(48px,7vw,96px) clamp(20px,4vw,56px)` (symmetric); card columns `clamp(32px,5vw,64px)`                                                         |
+| Partnerships hero      | `clamp(48px,7vw,100px) clamp(20px,4vw,56px) clamp(56px,8vw,110px)`                                                                                   |
+| Partner marquee        | `0 0 clamp(40px,5vw,64px)`; strip inset `clamp(24px,3vw,45px)`; pulled up under the hero by `clamp(-56px,-3vw,-40px)`                                |
+| Partnerships narrative | `clamp(48px,7vw,96px) clamp(20px,4vw,56px)` (symmetric)                                                                                              |
+| Become a partner       | `0 clamp(20px,4vw,56px) clamp(56px,8vw,100px)`; inner panel `clamp(48px,7vw,80px) clamp(24px,4.5vw,60px)`                                            |
+| Hero                   | `clamp(28px,4vw,50px) clamp(20px,4vw,48px)` (symmetric)                                                                                              |
+| Software               | `clamp(48px,7vw,88px) clamp(20px,4vw,56px) clamp(56px,8vw,110px)`                                                                                    |
+| Science                | `clamp(24px,4vw,40px) clamp(20px,4vw,56px) clamp(56px,8vw,100px)`                                                                                    |
+| Book a meeting         | `clamp(48px,6vw,80px) clamp(20px,4vw,56px) clamp(56px,8vw,100px)`; inner panel `clamp(48px,7vw,90px) clamp(24px,4.5vw,60px) clamp(56px,8.5vw,110px)` |
+| Footer                 | `clamp(40px,5vw,64px) clamp(20px,6vw,88px) 32px`                                                                                                     |
 
 Max widths: hero h1 780px · hero subheading 640px · section descriptions 820px · tab circle rows 1100px · software card 1240px ·
 science carousel 1180px ·
@@ -408,19 +409,19 @@ footer container and copyright 1240px · footer tagline 320px.
 
 Flexible columns (`flex-basis` + `min-width`), all wrapping:
 
-| Block | Basis | Min width |
-|---|---|---|
-| Hero text | `1 1 440px` | `min(100%, 340px)`, max 700px |
-| Software text | `1 1 380px` | `min(100%, 320px)` |
-| Software image | `1 1 480px` | `min(100%, 320px)` |
-| Contact intro | `1 1 400px` | `min(100%, 320px)` |
-| Contact panel | `1 1 360px` | `min(100%, 300px)` |
-| Partnerships heading | `1 1 380px` | `min(100%, 300px)` |
-| Partnerships prose | `1 1 420px` | `min(100%, 300px)` |
-| Footer brand | `2 1 280px` | 240px |
-| Footer Policies | `1 1 160px` | 150px |
-| Footer Quick Links | `1 1 180px` | 160px |
-| Footer Get In Touch | `1 1 220px` | 200px |
+| Block                | Basis       | Min width                     |
+| -------------------- | ----------- | ----------------------------- |
+| Hero text            | `1 1 440px` | `min(100%, 340px)`, max 700px |
+| Software text        | `1 1 380px` | `min(100%, 320px)`            |
+| Software image       | `1 1 480px` | `min(100%, 320px)`            |
+| Contact intro        | `1 1 400px` | `min(100%, 320px)`            |
+| Contact panel        | `1 1 360px` | `min(100%, 300px)`            |
+| Partnerships heading | `1 1 380px` | `min(100%, 300px)`            |
+| Partnerships prose   | `1 1 420px` | `min(100%, 300px)`            |
+| Footer brand         | `2 1 280px` | 240px                         |
+| Footer Policies      | `1 1 160px` | 150px                         |
+| Footer Quick Links   | `1 1 180px` | 160px                         |
+| Footer Get In Touch  | `1 1 220px` | 200px                         |
 
 **The `min(100%, Xpx)` form on the hero, software, contact and partnerships
 columns is load-bearing.** A
@@ -520,15 +521,15 @@ narrowest viewports rather than being clipped by the band.
 - **Footer**: 4-column flex (brand / Policies / Quick Links / Get In Touch) +
   centred copyright, with the company registration beneath it at 12px.
 - **Page shell**: `body` is a full-viewport flex column (`display: flex;
-  flex-direction: column; min-height: 100dvh;`). The element that actually
+flex-direction: column; min-height: 100dvh;`). The element that actually
   precedes `<footer>` — `main`, on every route including not-found, since the
   root layout supplies it uniformly — carries `flex: 1 1 auto` via the
   shared landmark's id selector `#main-content`, so on a page shorter than the
   viewport the content area's own background grows to meet the footer instead
   of leaving plain `body` background between them. That element's own last
   child (`#main-content > :last-child`) also carries `flex: 1 1
-  auto`, plus `display: flex; flex-direction: column; justify-content:
-  center;`, so the page's own visible content is centred within whatever
+auto`, plus `display: flex; flex-direction: column; justify-content:
+center;`, so the page's own visible content is centred within whatever
   leftover height it grows into, rather than left at the top of it with the
   growth reading as a second, unstyled gap below the content — this is the
   one rule every page sharing the shell relies on for that centring; no page
@@ -623,6 +624,7 @@ change anyway.
 
 This exception does not generalise. Everything else on the site still scales
 fluidly, and a second breakpoint needs its own justification, not this one.
+
 - Column floors use `min(100%, Xpx)` so they collapse rather than force a
   horizontal scrollbar on narrow screens. See "Layout metrics".
 

@@ -1,11 +1,7 @@
 import { BookingTrigger } from "@/components/booking/BookingTrigger";
 import { pillButtonClassName } from "@/components/site/PillButton";
 import { cn } from "@/lib/cn";
-import {
-  ADDRESS_LINES,
-  CONTACT_EMAIL,
-  CONTACT_PHONE,
-} from "@/lib/site-content";
+import { ADDRESS_LINES, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/site-content";
 import { ContactDetail } from "./ContactDetail";
 
 const panelLink = "text-white transition-colors hover:text-blue-200";
@@ -26,13 +22,12 @@ export function ContactSection() {
           </h1>
           <div aria-hidden className="h-[3px] w-16 rounded-[3px] bg-ink" />
           <p className="m-0 text-[16px] leading-[1.7] text-ink-muted">
-            Have an electromagnetic simulation, EMC, RF, or engineering software
-            challenge? We would be pleased to hear from you.
+            Have an electromagnetic simulation, EMC, RF, or engineering software challenge? We would
+            be pleased to hear from you.
           </p>
           <p className="m-0 text-[15px] leading-[1.7] text-ink-muted">
-            Elemwave S.L. is based in Granada, Spain, and works with engineering
-            and research teams on specialist computational electromagnetics
-            projects.
+            Elemwave S.L. is based in Granada, Spain, and works with engineering and research teams
+            on specialist computational electromagnetics projects.
           </p>
         </div>
 
@@ -65,9 +60,7 @@ export function ContactSection() {
             </ContactDetail>
           </dl>
 
-          <BookingTrigger
-            className={cn(pillButtonClassName, "relative mt-1 self-start")}
-          >
+          <BookingTrigger className={cn(pillButtonClassName, "relative mt-1 self-start")}>
             Schedule a call
           </BookingTrigger>
         </div>

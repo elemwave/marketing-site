@@ -55,7 +55,9 @@ export async function runPublicationCheck(input, ports) {
 export async function fetchLive(url, { credentials, followRedirects } = {}) {
   const headers = {};
   if (credentials?.username && credentials?.password) {
-    const encoded = Buffer.from(`${credentials.username}:${credentials.password}`).toString("base64");
+    const encoded = Buffer.from(`${credentials.username}:${credentials.password}`).toString(
+      "base64",
+    );
     headers.Authorization = `Basic ${encoded}`;
   }
 
@@ -99,7 +101,9 @@ export function homePageFromBrowserResult({
 }
 
 function ownAssetKind(origin, request) {
-  return new URL(request.url()).origin === new URL(origin).origin ? ASSET_KINDS[request.resourceType()] : undefined;
+  return new URL(request.url()).origin === new URL(origin).origin
+    ? ASSET_KINDS[request.resourceType()]
+    : undefined;
 }
 
 function recordOwnAssets(page, origin) {
@@ -174,17 +178,32 @@ function chromiumMissing() {
   );
 }
 
-const DECLARATION_PATH = resolve(import.meta.dirname, "..", "..", "..", "config", "security-headers.json");
+const DECLARATION_PATH = resolve(
+  import.meta.dirname,
+  "..",
+  "..",
+  "..",
+  "config",
+  "security-headers.json",
+);
 
 function readDeclarationFile() {
   return JSON.parse(readFileSync(DECLARATION_PATH, "utf8"));
 }
 
-function declaredHeadersFrom({ contentTypeOptions, strictTransportSecurity, frameOptions, referrerPolicy }) {
+function declaredHeadersFrom({
+  contentTypeOptions,
+  strictTransportSecurity,
+  frameOptions,
+  referrerPolicy,
+}) {
   return { contentTypeOptions, strictTransportSecurity, frameOptions, referrerPolicy };
 }
 
-export function readInputFromEnv(env = process.env, { readDeclaration = readDeclarationFile } = {}) {
+export function readInputFromEnv(
+  env = process.env,
+  { readDeclaration = readDeclarationFile } = {},
+) {
   const origin = env.SITE_URL;
   const intendedRevision = env.RELEASE_SHA;
   const environment = env.ENVIRONMENT;
@@ -202,7 +221,9 @@ export function readInputFromEnv(env = process.env, { readDeclaration = readDecl
       : undefined;
 
   if (environmentKind === "pre-production" && (!credentials.username || !credentials.password)) {
-    throw new Error("STAGING_BASIC_AUTH_USER and STAGING_BASIC_AUTH_PASSWORD are required for staging");
+    throw new Error(
+      "STAGING_BASIC_AUTH_USER and STAGING_BASIC_AUTH_PASSWORD are required for staging",
+    );
   }
 
   const declaredHeaders = declaredHeadersFrom(readDeclaration());

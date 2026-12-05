@@ -22,25 +22,33 @@ const CONFIG_LOAD_ALLOWANCE_MS = 15_000;
 const isIgnored = (relativePath) => linter.isPathIgnored(path.join(appRoot, relativePath));
 
 describe("the app lint's ignored paths", () => {
-  it("ignores the Playwright report and test results the browser tests leave behind", async () => {
-    for (const file of [
-      "playwright-report/trace/sw.bundle.js",
-      "playwright-report/trace/assets/codeMirrorModule-probe.js",
-      "test-results/smoke-chromium/probe.js",
-    ]) {
-      expect(await isIgnored(file), file).toBe(true);
-    }
-  }, CONFIG_LOAD_ALLOWANCE_MS);
+  it(
+    "ignores the Playwright report and test results the browser tests leave behind",
+    async () => {
+      for (const file of [
+        "playwright-report/trace/sw.bundle.js",
+        "playwright-report/trace/assets/codeMirrorModule-probe.js",
+        "test-results/smoke-chromium/probe.js",
+      ]) {
+        expect(await isIgnored(file), file).toBe(true);
+      }
+    },
+    CONFIG_LOAD_ALLOWANCE_MS,
+  );
 
-  it("still lints the app's source, tests and configuration", async () => {
-    for (const file of [
-      "app/layout.tsx",
-      "components/site/Header.tsx",
-      "e2e/smoke.spec.ts",
-      "playwright.config.ts",
-      "scripts/lint-plugins.test.mjs",
-    ]) {
-      expect(await isIgnored(file), file).toBe(false);
-    }
-  }, CONFIG_LOAD_ALLOWANCE_MS);
+  it(
+    "still lints the app's source, tests and configuration",
+    async () => {
+      for (const file of [
+        "app/layout.tsx",
+        "components/site/Header.tsx",
+        "e2e/smoke.spec.ts",
+        "playwright.config.ts",
+        "scripts/lint-plugins.test.mjs",
+      ]) {
+        expect(await isIgnored(file), file).toBe(false);
+      }
+    },
+    CONFIG_LOAD_ALLOWANCE_MS,
+  );
 });

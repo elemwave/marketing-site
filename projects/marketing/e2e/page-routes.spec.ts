@@ -27,9 +27,7 @@ const ROUTES = [
 ] satisfies RouteCase[];
 
 test("route table has no duplicate canonical paths", () => {
-  const canonicalPaths = ROUTES.map(({ path }) =>
-    path === "/" ? path : path.replace(/\/$/, ""),
-  );
+  const canonicalPaths = ROUTES.map(({ path }) => (path === "/" ? path : path.replace(/\/$/, "")));
 
   expect(new Set(canonicalPaths).size).toBe(canonicalPaths.length);
 });
@@ -234,14 +232,12 @@ for (const path of FOOTER_OUTLINE_ROUTES) {
 
     await expect(page.getByRole("contentinfo", { name: "Footer" })).toBeVisible();
 
-    const footerOutline = await page
-      .locator("footer h2, footer h3")
-      .evaluateAll((headings) =>
-        headings.map((heading) => ({
-          level: Number(heading.tagName.substring(1)),
-          name: heading.textContent?.trim().replace(/\s+/g, " "),
-        })),
-      );
+    const footerOutline = await page.locator("footer h2, footer h3").evaluateAll((headings) =>
+      headings.map((heading) => ({
+        level: Number(heading.tagName.substring(1)),
+        name: heading.textContent?.trim().replace(/\s+/g, " "),
+      })),
+    );
 
     expect(footerOutline).toEqual([
       { level: 2, name: "Footer" },

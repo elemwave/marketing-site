@@ -53,9 +53,7 @@ describe("the root layout", () => {
     const banner = screen.getByRole("banner");
     const main = screen.getByRole("main");
     const contentinfo = screen.getByRole("contentinfo");
-    expect(
-      banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       main.compareDocumentPosition(contentinfo) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

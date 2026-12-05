@@ -7,8 +7,8 @@ export function PartnershipsHero() {
           Partnerships Built On Technical Trust
         </h1>
         <p className="mx-auto mt-7 max-w-[640px] text-[clamp(16px,1.5vw,18px)] font-light leading-[1.7] text-white/85">
-          The best engineering partnerships are built through reliable delivery,
-          technical depth, and confidence under demanding conditions.
+          The best engineering partnerships are built through reliable delivery, technical depth,
+          and confidence under demanding conditions.
         </p>
       </div>
     </section>

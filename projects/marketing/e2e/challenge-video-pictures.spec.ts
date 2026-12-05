@@ -34,8 +34,22 @@ const STILL_PSNR_DB = 50;
  * holds 35 × 30 + 1 pictures.
  */
 const INTERPOLATED_VIDEOS = [
-  { file: "problem-radiated-immunity.mp4", ownPictures: 35, framesPerOwnPicture: 30, pictures: 1_051, holdFrames: 31, firstMovingSecond: 4 },
-  { file: "problem-conducted-susceptibility.mp4", ownPictures: 61, framesPerOwnPicture: 10, pictures: 610, holdFrames: 10, firstMovingSecond: 2 },
+  {
+    file: "problem-radiated-immunity.mp4",
+    ownPictures: 35,
+    framesPerOwnPicture: 30,
+    pictures: 1_051,
+    holdFrames: 31,
+    firstMovingSecond: 4,
+  },
+  {
+    file: "problem-conducted-susceptibility.mp4",
+    ownPictures: 61,
+    framesPerOwnPicture: 10,
+    pictures: 610,
+    holdFrames: 10,
+    firstMovingSecond: 2,
+  },
 ] as const;
 
 interface Interval {
@@ -57,7 +71,10 @@ interface Decoded {
 }
 
 for (const video of INTERPOLATED_VIDEOS) {
-  test(`holds generated pictures between the simulation's own at every interval ${video.file} moves`, async ({ page, browserName }, testInfo) => {
+  test(`holds generated pictures between the simulation's own at every interval ${video.file} moves`, async ({
+    page,
+    browserName,
+  }, testInfo) => {
     // The file is the same in every browser, so one desktop Chromium project decodes it and the others skip the case.
     test.skip(
       browserName !== "chromium" || testInfo.project.name !== "chromium",
@@ -72,7 +89,11 @@ for (const video of INTERPOLATED_VIDEOS) {
 
     const decoded: Decoded | string = await page.evaluate(
       async ({ address, codec, description, samples, perSecond, last, lastOwn }) => {
-        const config = { codec, description: new Uint8Array(description), hardwareAcceleration: "prefer-software" as const };
+        const config = {
+          codec,
+          description: new Uint8Array(description),
+          hardwareAcceleration: "prefer-software" as const,
+        };
         if (!(await VideoDecoder.isConfigSupported(config)).supported) {
           return `this browser's WebCodecs cannot decode ${codec}`;
         }
@@ -138,7 +159,10 @@ for (const video of INTERPOLATED_VIDEOS) {
           const b = kept.get((k + 1) * perSecond)!;
           intervals.push({ k, ab: psnr(a, b), ma: psnr(m, a), mb: psnr(m, b) });
         }
-        const hold = kept.has(lastOwn) && kept.has(last) ? psnr(kept.get(lastOwn)!, kept.get(last)!) : -Infinity;
+        const hold =
+          kept.has(lastOwn) && kept.has(last)
+            ? psnr(kept.get(lastOwn)!, kept.get(last)!)
+            : -Infinity;
         return { intervals, output: shown, hold };
       },
       {
@@ -158,21 +182,39 @@ for (const video of INTERPOLATED_VIDEOS) {
     // The file holds exactly its pictures, its last own picture's hold counted, and that hold is one picture to the end:
     // the picture where the hold starts, the last own picture, matches the file's last.
     expect(decoded.output, `pictures ${video.file} decodes to`).toBe(video.pictures);
-    expect(decoded.hold, "PSNR between the last own picture and the file's last picture").toBeGreaterThan(STILL_PSNR_DB);
+    expect(
+      decoded.hold,
+      "PSNR between the last own picture and the file's last picture",
+    ).toBeGreaterThan(STILL_PSNR_DB);
 
     // Every interval between two of the simulation's own pictures, up to the last one, which the file holds to its end.
     const between = decoded.intervals.filter((second) => second.k <= video.ownPictures - 2);
-    expect(between.map((second) => second.k)).toEqual(Array.from({ length: video.ownPictures - 1 }, (_, k) => k));
+    expect(between.map((second) => second.k)).toEqual(
+      Array.from({ length: video.ownPictures - 1 }, (_, k) => k),
+    );
 
     const visibleBeforeTheFirstMovingSecond = between
       .filter((second) => second.k < video.firstMovingSecond && second.ab < STILL_PSNR_DB)
       .map((second) => `k=${second.k}: own pictures ${second.ab.toFixed(2)} dB apart`);
-    expect(visibleBeforeTheFirstMovingSecond, "an interval treated as still shows a visible change").toEqual([]);
+    expect(
+      visibleBeforeTheFirstMovingSecond,
+      "an interval treated as still shows a visible change",
+    ).toEqual([]);
 
     const repeated = between
       .filter((second) => second.k >= video.firstMovingSecond)
-      .filter((second) => second.ma < second.ab + GENERATED_MARGIN_DB || second.mb < second.ab + GENERATED_MARGIN_DB)
-      .map((second) => `k=${second.k}: own pictures ${second.ab.toFixed(2)} dB apart, middle ${second.ma.toFixed(2)} / ${second.mb.toFixed(2)} dB`);
-    expect(repeated, "intervals whose middle picture is not generated between the simulation's own").toEqual([]);
+      .filter(
+        (second) =>
+          second.ma < second.ab + GENERATED_MARGIN_DB ||
+          second.mb < second.ab + GENERATED_MARGIN_DB,
+      )
+      .map(
+        (second) =>
+          `k=${second.k}: own pictures ${second.ab.toFixed(2)} dB apart, middle ${second.ma.toFixed(2)} / ${second.mb.toFixed(2)} dB`,
+      );
+    expect(
+      repeated,
+      "intervals whose middle picture is not generated between the simulation's own",
+    ).toEqual([]);
   });
 }

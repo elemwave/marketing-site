@@ -23,10 +23,7 @@ export function Header() {
        * overflow-hidden band without the 120%-wide layer causing horizontal
        * scroll, and so the glow never paints over whatever follows the header.
        */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className="absolute -bottom-10 left-[-10%] h-[180px] w-[120%] blur-[20px]"
           style={{

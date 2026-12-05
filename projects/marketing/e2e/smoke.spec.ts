@@ -6,7 +6,10 @@ test("a visitor can reach the home page and open the booking dialog", async ({ p
   await expect(page).toHaveTitle(/Elemwave/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: /schedule a meeting/i }).first().click();
+  await page
+    .getByRole("button", { name: /schedule a meeting/i })
+    .first()
+    .click();
 
   const scheduler = page.locator("iframe").first();
   await expect(scheduler).toBeVisible();

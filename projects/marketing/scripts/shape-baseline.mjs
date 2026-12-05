@@ -34,8 +34,7 @@ export function countByFileAndRule(results, root) {
       if (!message.ruleId) continue;
 
       counts[relative] ??= {};
-      counts[relative][message.ruleId] =
-        (counts[relative][message.ruleId] ?? 0) + 1;
+      counts[relative][message.ruleId] = (counts[relative][message.ruleId] ?? 0) + 1;
     }
   }
 
@@ -106,9 +105,7 @@ function findVanished(counts, baseline) {
 }
 
 function byFileThenRule(left, right) {
-  return (
-    left.file.localeCompare(right.file) || left.rule.localeCompare(right.rule)
-  );
+  return left.file.localeCompare(right.file) || left.rule.localeCompare(right.rule);
 }
 
 /** Sorted by file and by rule, so re-recording one file is a small diff. */

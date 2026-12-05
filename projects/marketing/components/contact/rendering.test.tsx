@@ -2,11 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ContactSection } from "./ContactSection";
 import { BookingModalProvider } from "../booking/BookingModalProvider";
-import {
-  ADDRESS_LINES,
-  CONTACT_EMAIL,
-  CONTACT_PHONE,
-} from "@/lib/site-content";
+import { ADDRESS_LINES, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/site-content";
 
 vi.mock("react-calendly", () => ({ PopupModal: () => <div data-testid="calendly" /> }));
 
@@ -25,9 +21,10 @@ describe("the contact section", () => {
 
   it("offers the telephone number as a dial link", () => {
     render(withBooking(<ContactSection />));
-    expect(
-      screen.getByRole("link", { name: CONTACT_PHONE.display }),
-    ).toHaveAttribute("href", CONTACT_PHONE.href);
+    expect(screen.getByRole("link", { name: CONTACT_PHONE.display })).toHaveAttribute(
+      "href",
+      CONTACT_PHONE.href,
+    );
   });
 
   it("states the postal address", () => {
@@ -46,8 +43,6 @@ describe("the contact section", () => {
 
   it("offers the booking call to action", () => {
     render(withBooking(<ContactSection />));
-    expect(
-      screen.getByRole("button", { name: "Schedule a call" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule a call" })).toBeInTheDocument();
   });
 });

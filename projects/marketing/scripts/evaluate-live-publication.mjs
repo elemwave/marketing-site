@@ -3,7 +3,11 @@ const PARTNERSHIPS_HEADING = "Partnerships Built On Technical Trust";
 const NOT_FOUND_HEADING = "Page not found";
 const SEARCH_EXCLUSION = "noindex, nofollow";
 const SECURITY_HEADERS = [
-  { name: "strict-transport-security", declared: "strictTransportSecurity", normalise: directiveList },
+  {
+    name: "strict-transport-security",
+    declared: "strictTransportSecurity",
+    normalise: directiveList,
+  },
   { name: "x-content-type-options", declared: "contentTypeOptions", normalise: token },
   { name: "x-frame-options", declared: "frameOptions", normalise: token },
   { name: "referrer-policy", declared: "referrerPolicy", normalise: token },
@@ -58,10 +62,7 @@ function evaluateHomePage(observed = {}) {
   if (!heading) {
     return fail("home-page", "missing heading");
   }
-  return fail(
-    "home-page",
-    `heading was ${JSON.stringify(heading)}, not the marketing headline`,
-  );
+  return fail("home-page", `heading was ${JSON.stringify(heading)}, not the marketing headline`);
 }
 
 function evaluateContentPolicy(observed = {}) {
@@ -119,10 +120,7 @@ function evaluateUnauthorised(observed = {}) {
   if (observed.status === 401 && authenticate.startsWith("Basic")) {
     return pass("unauthorised");
   }
-  return fail(
-    "unauthorised",
-    `credential-gate probe returned ${observed.status}`,
-  );
+  return fail("unauthorised", `credential-gate probe returned ${observed.status}`);
 }
 
 function evaluateSearchExclusion(observed = {}, { required }) {
@@ -152,7 +150,10 @@ function evaluateSecurityHeader(expected, { path, headers }, { name, normalise }
   if (normalise(received) === normalise(expected)) {
     return pass("security-header");
   }
-  return fail("security-header", `${path} ${name} was ${JSON.stringify(received)}, expected ${JSON.stringify(expected)}`);
+  return fail(
+    "security-header",
+    `${path} ${name} was ${JSON.stringify(received)}, expected ${JSON.stringify(expected)}`,
+  );
 }
 
 function token(value) {
@@ -179,7 +180,10 @@ function kindsNotRequested(requested) {
 }
 
 function isServedAsset({ kind, status, contentType }) {
-  const mediaType = String(contentType ?? "").split(";")[0].trim().toLowerCase();
+  const mediaType = String(contentType ?? "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
   return status === 200 && ASSET_KINDS[kind].mediaTypes.includes(mediaType);
 }
 
@@ -192,7 +196,10 @@ function evaluateHomePageScripts({ pageErrors: count }) {
   if (count === 0) {
     return pass("home-page-scripts");
   }
-  return fail("home-page-scripts", `the home page (/) raised ${count} script error${count === 1 ? "" : "s"}`);
+  return fail(
+    "home-page-scripts",
+    `the home page (/) raised ${count} script error${count === 1 ? "" : "s"}`,
+  );
 }
 
 function header(headers, name) {

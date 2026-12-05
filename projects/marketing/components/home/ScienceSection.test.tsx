@@ -4,9 +4,7 @@ import { ScienceSection } from "./ScienceSection";
 import { SLIDES } from "@/lib/home-content";
 
 function dots() {
-  return SLIDES.map((_, i) =>
-    screen.getByRole("button", { name: `Go to slide ${i + 1}` }),
-  );
+  return SLIDES.map((_, i) => screen.getByRole("button", { name: `Go to slide ${i + 1}` }));
 }
 
 function linkTo(url: string | undefined) {
@@ -23,9 +21,7 @@ describe("ScienceSection", () => {
   it("titles the section Peer-Reviewed Publications", () => {
     render(<ScienceSection />);
 
-    expect(
-      screen.getByRole("heading", { name: "Peer-Reviewed Publications" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Peer-Reviewed Publications" })).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "The Science Behind Us" }),
     ).not.toBeInTheDocument();
@@ -34,15 +30,20 @@ describe("ScienceSection", () => {
   it("retains Peer-Reviewed Publications introductory description", () => {
     render(<ScienceSection />);
 
-    const description = screen.getByRole("heading", { name: "Peer-Reviewed Publications" })
+    const description = screen
+      .getByRole("heading", { name: "Peer-Reviewed Publications" })
       .parentElement?.querySelector("h2 + div + p");
 
     expect(description?.textContent).toBe(
       "Decades of peer-reviewed, published work on the physics behind every result. Our methods have been through review and against measurement, with universities, research centres and industrial partners — not assembled for a product launch, or hidden behind a trademark.",
     );
-    expect(screen.getByRole("heading", { level: 2, name: "Peer-Reviewed Publications" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Peer-Reviewed Publications" }),
+    ).toBeInTheDocument();
     expect(description).not.toHaveTextContent("We publish what we build");
-    expect(description).not.toHaveTextContent("Developed and validated through academic publications and joint projects");
+    expect(description).not.toHaveTextContent(
+      "Developed and validated through academic publications and joint projects",
+    );
     expect(description).not.toHaveTextContent("advancement of computational electromagnetics");
   });
 
@@ -148,8 +149,9 @@ describe("ScienceSection", () => {
 
     expect(journal).toBeDefined();
     expect(screen.queryByText(journal!.name)).toBeNull();
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual([SLIDES[0].paperUrl]);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      SLIDES[0].paperUrl,
+    ]);
   });
 
   it("shows no journal link after selecting another journal paper", () => {
@@ -157,8 +159,9 @@ describe("ScienceSection", () => {
 
     fireEvent.click(dots()[3]);
     expect(screen.queryByText(SLIDES[3].journal!.name)).toBeNull();
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual([SLIDES[3].paperUrl]);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      SLIDES[3].paperUrl,
+    ]);
   });
 
   it("names the paper link for the paper and the new window", () => {
@@ -181,7 +184,10 @@ describe("ScienceSection", () => {
   it("gives the paper link a visible focus style class", () => {
     render(<ScienceSection />);
 
-    expect(linkTo(SLIDES[0].paperUrl)).toHaveClass("focus-visible:outline", "focus-visible:outline-2");
+    expect(linkTo(SLIDES[0].paperUrl)).toHaveClass(
+      "focus-visible:outline",
+      "focus-visible:outline-2",
+    );
   });
 
   it("has no paper link or journal link for papers that are not shown", () => {

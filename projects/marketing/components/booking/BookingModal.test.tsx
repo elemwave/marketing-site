@@ -14,7 +14,9 @@ afterEach(() => {
 
 describe("BookingModal", () => {
   it("renders nothing while closed, so no scheduler loads unasked", () => {
-    render(<BookingModal calendlyUrl="https://calendly.test/x" isOpen={false} onClose={() => {}} />);
+    render(
+      <BookingModal calendlyUrl="https://calendly.test/x" isOpen={false} onClose={() => {}} />,
+    );
 
     expect(screen.queryByTestId("calendly")).not.toBeInTheDocument();
   });
@@ -52,7 +54,9 @@ describe("BookingModal", () => {
     rerender(<BookingModal calendlyUrl="https://calendly.test/x" isOpen onClose={() => {}} />);
     expect(document.body.style.overflow).toBe("hidden");
 
-    rerender(<BookingModal calendlyUrl="https://calendly.test/x" isOpen={false} onClose={() => {}} />);
+    rerender(
+      <BookingModal calendlyUrl="https://calendly.test/x" isOpen={false} onClose={() => {}} />,
+    );
     expect(document.body.style.overflow).toBe("auto");
   });
 
@@ -62,7 +66,9 @@ describe("BookingModal", () => {
       <BookingModal calendlyUrl="https://calendly.test/x" isOpen onClose={onClose} />,
     );
 
-    rerender(<BookingModal calendlyUrl="https://calendly.test/x" isOpen={false} onClose={onClose} />);
+    rerender(
+      <BookingModal calendlyUrl="https://calendly.test/x" isOpen={false} onClose={onClose} />,
+    );
     fireEvent.keyDown(window, { key: "Escape" });
 
     expect(onClose).not.toHaveBeenCalled();

@@ -14,7 +14,9 @@ describe("the page-level failure screen", () => {
   it("should show the failure screen's heading in place of the page", () => {
     render(<ErrorPage error={thrownError} />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Something went wrong" }),
+    ).toBeInTheDocument();
   });
 
   it("should add no header or footer of its own", () => {
@@ -40,7 +42,9 @@ describe("the page-level failure screen", () => {
     ({ thrown, leaks }) => {
       render(<ErrorPage error={thrown} />);
 
-      expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Something went wrong" }),
+      ).toBeInTheDocument();
       for (const leak of leaks) {
         expect(document.body.textContent).not.toContain(leak);
       }

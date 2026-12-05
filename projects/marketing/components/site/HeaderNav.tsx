@@ -25,12 +25,7 @@ export function HeaderNav() {
   const currentPath = usePathname();
   const isHome = currentPath === "/";
   const logo = (
-    <Image
-      src={LOGO}
-      alt="Elemwave"
-      priority
-      className="block h-[clamp(44px,7vw,64px)] w-auto"
-    />
+    <Image src={LOGO} alt="Elemwave" priority className="block h-[clamp(44px,7vw,64px)] w-auto" />
   );
 
   return (

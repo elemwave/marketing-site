@@ -32,14 +32,22 @@ export const CHALLENGE_VIDEO_FILE = /\/images\/(?:problem|solution)-[a-z-]+\.mp4
 export function fulfilWithChallengeVideoFixture(route: Route) {
   const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] ?? "");
   if (!range) {
-    return route.fulfill({ status: 200, contentType: "video/webm", headers: { "accept-ranges": "bytes" }, body: FIXTURE });
+    return route.fulfill({
+      status: 200,
+      contentType: "video/webm",
+      headers: { "accept-ranges": "bytes" },
+      body: FIXTURE,
+    });
   }
   const start = Number(range[1]);
   const end = range[2] ? Math.min(Number(range[2]), FIXTURE.length - 1) : FIXTURE.length - 1;
   return route.fulfill({
     status: 206,
     contentType: "video/webm",
-    headers: { "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${FIXTURE.length}` },
+    headers: {
+      "accept-ranges": "bytes",
+      "content-range": `bytes ${start}-${end}/${FIXTURE.length}`,
+    },
     body: FIXTURE.subarray(start, end + 1),
   });
 }
@@ -51,7 +59,9 @@ export function routeChallengeVideosToFixture(page: Page) {
 
 /** Skips a case that needs playback where this browser cannot play the stand-in. */
 export async function requirePlayableChallengeVideoFixture(page: Page) {
-  const answer = await page.evaluate(() => document.createElement("video").canPlayType('video/webm; codecs="vp9"'));
+  const answer = await page.evaluate(() =>
+    document.createElement("video").canPlayType('video/webm; codecs="vp9"'),
+  );
   // A browser build without VP9 cannot play the stand-in, so a case that needs playback is skipped there rather than failed.
   test.skip(!answer, "this browser cannot play the WebM stand-in");
 }

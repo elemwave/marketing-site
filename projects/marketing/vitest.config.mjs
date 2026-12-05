@@ -10,7 +10,10 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      { find: /^.+\.(png|jpe?g|gif|webp|avif|svg)$/, replacement: path.resolve(rootDir, "test/image-stub.ts") },
+      {
+        find: /^.+\.(png|jpe?g|gif|webp|avif|svg)$/,
+        replacement: path.resolve(rootDir, "test/image-stub.ts"),
+      },
       { find: "@", replacement: rootDir },
     ],
   },

@@ -15,10 +15,10 @@ not drift.
 
 ## Baseline
 
-| What | Revision |
-| :--- | :--- |
-| Example, last checked | `37fd0cc069c3f463ff665c9030ca1b690081ea46` (staging, 5 December 2026) |
-| The site, as it stood at that comparison | `796104196626` (staging; main was at `94713cef64c6`) |
+| What                                     | Revision                                                              |
+| :--------------------------------------- | :-------------------------------------------------------------------- |
+| Example, last checked                    | `37fd0cc069c3f463ff665c9030ca1b690081ea46` (staging, 5 December 2026) |
+| The site, as it stood at that comparison | `796104196626` (staging; main was at `94713cef64c6`)                  |
 
 The comparison of 5 December 2026 read only what Example changed after
 `742199eb`.
@@ -203,8 +203,8 @@ the site at staging `89eedb7009c5` (25 November 2026).
 
 ## History
 
-| Compared on | Example revision | Taken | Set aside |
-| :--- | :--- | :--- | :--- |
-| Earlier, single practices with Example as the model | Not recorded | EWM-108, EWM-178 | Not recorded |
-| 30 November 2026 | `742199ebfc93` (staging) | EWM-199 to EWM-213; comments on EWM-20, EWM-21, EWM-31, EWM-177, EWM-181, EWM-186 and EWM-193 | § Left out |
-| 5 December 2026 | `37fd0cc069c3` (staging) | Nothing | All 14 cards: EXA-750, 751 and 765 (no sign-in, proxy or API), EXA-754, 755, 756, 759 and 769 (no image scanning, and none of those packages), EXA-758 and 761 (already as the cards allow), EXA-762 and 763 (the site neither makes the claim nor has the test), EXA-764 (a client site without dark mode) and EXA-766 (one browser worker, on GitHub's runners) |
+| Compared on                                         | Example revision         | Taken                                                                                         | Set aside                                                                                                                                                                                                                                                                                                                                                         |
+| :-------------------------------------------------- | :----------------------- | :-------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Earlier, single practices with Example as the model | Not recorded             | EWM-108, EWM-178                                                                              | Not recorded                                                                                                                                                                                                                                                                                                                                                      |
+| 30 November 2026                                    | `742199ebfc93` (staging) | EWM-199 to EWM-213; comments on EWM-20, EWM-21, EWM-31, EWM-177, EWM-181, EWM-186 and EWM-193 | § Left out                                                                                                                                                                                                                                                                                                                                                        |
+| 5 December 2026                                     | `37fd0cc069c3` (staging) | Nothing                                                                                       | All 14 cards: EXA-750, 751 and 765 (no sign-in, proxy or API), EXA-754, 755, 756, 759 and 769 (no image scanning, and none of those packages), EXA-758 and 761 (already as the cards allow), EXA-762 and 763 (the site neither makes the claim nor has the test), EXA-764 (a client site without dark mode) and EXA-766 (one browser worker, on GitHub's runners) |

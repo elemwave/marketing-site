@@ -9,7 +9,9 @@ vi.mock("react-calendly", () => ({ PopupModal: () => <div data-testid="calendly"
 describe("the privacy policy", () => {
   it("should say the form service holds demo requests on Elemwave's behalf and may store them outside the European Economic Area", () => {
     render(<PrivacyPolicy />);
-    const heading = screen.getByRole("heading", { name: "Recipients and international data transfers" });
+    const heading = screen.getByRole("heading", {
+      name: "Recipients and international data transfers",
+    });
     expect(heading.nextElementSibling).toHaveTextContent("Google Forms");
     expect(heading.nextElementSibling).toHaveTextContent("on Elemwave's behalf");
     expect(heading.nextElementSibling).toHaveTextContent("outside the European Economic Area");
@@ -22,7 +24,9 @@ describe("the privacy policy", () => {
 
   it("should no longer say that only the scheduling service receives data", () => {
     const { container } = render(<PrivacyPolicy />);
-    expect(container).not.toHaveTextContent("Apart from the scheduling service described above, data is never disclosed to third parties");
+    expect(container).not.toHaveTextContent(
+      "Apart from the scheduling service described above, data is never disclosed to third parties",
+    );
   });
 
   it("should link to Google's own privacy notice", () => {
@@ -34,7 +38,9 @@ describe("the privacy policy", () => {
   it("should keep each demo request for twelve months and then delete it", () => {
     render(<PrivacyPolicy />);
     const heading = screen.getByRole("heading", { name: "Retention periods" });
-    expect(heading.nextElementSibling).toHaveTextContent(/demo request.*twelve months.*then deleted/i);
+    expect(heading.nextElementSibling).toHaveTextContent(
+      /demo request.*twelve months.*then deleted/i,
+    );
   });
 
   it("should explain that demo requests are collected through Google Forms, with the details asked for and why", () => {
@@ -134,9 +140,7 @@ describe("the legal page identity", () => {
     expect(privacyMetadata.description).toBe(
       "How Elemwave processes personal data under the GDPR and Spain's Organic Law 3/2018, and the rights you can exercise.",
     );
-    expect(privacyMetadata.alternates?.canonical).toBe(
-      "https://www.elemwave.com/privacy-policy",
-    );
+    expect(privacyMetadata.alternates?.canonical).toBe("https://www.elemwave.com/privacy-policy");
     expect(privacyMetadata.openGraph?.title).toBe("Privacy policy | Elemwave");
     expect(privacyMetadata.openGraph?.description).toBe(
       "How Elemwave processes personal data under the GDPR and Spain's Organic Law 3/2018, and the rights you can exercise.",

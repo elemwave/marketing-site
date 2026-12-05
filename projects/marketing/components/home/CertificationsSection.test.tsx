@@ -6,9 +6,7 @@ import { CERTIFICATIONS } from "@/lib/home-content";
 describe("CertificationsSection", () => {
   it("shows the Certifications heading", () => {
     render(<CertificationsSection />);
-    expect(
-      screen.getByRole("heading", { name: "Certifications" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Certifications" })).toBeInTheDocument();
   });
 
   it("renders exactly one card per certification, however many there are", () => {
@@ -25,9 +23,7 @@ describe("CertificationsSection", () => {
   for (const certification of CERTIFICATIONS) {
     it(`gives ${certification.name} its own seal, certificate and annex links`, () => {
       render(<CertificationsSection />);
-      const card = screen
-        .getByRole("heading", { name: certification.name })
-        .closest("article")!;
+      const card = screen.getByRole("heading", { name: certification.name }).closest("article")!;
 
       const seal = within(card).getByAltText(`${certification.name} seal`);
       expect(seal).toBeInTheDocument();

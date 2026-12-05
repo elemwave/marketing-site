@@ -14,10 +14,7 @@ import { beforeAll, describe, expect, it } from "vitest";
  * silent, would leave `npm run lint` green while checking nothing; each case
  * here fails if its rule stops reporting.
  */
-const projectRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * The first lint builds the whole ESLint configuration cold: about 3 s on an
@@ -67,10 +64,7 @@ describe("eslint-config-next plugins under the installed ESLint", () => {
   });
 
   it("reports import/no-anonymous-default-export for an anonymous default", async () => {
-    const ids = await ruleIdsFor(
-      "components/probe.tsx",
-      "export default () => null;\n",
-    );
+    const ids = await ruleIdsFor("components/probe.tsx", "export default () => null;\n");
     expect(ids).toContain("import/no-anonymous-default-export");
   });
 });

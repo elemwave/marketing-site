@@ -14,29 +14,29 @@
  * Usage: node tools/audit-gate/run.js --scope <marketing|infrastructure>
  */
 
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { NPM_AUDIT_ARGUMENTS } from './audit-command.js';
-import { describeMissingAuditReport, evaluateAuditReport } from './evaluate-audit-report.js';
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { NPM_AUDIT_ARGUMENTS } from "./audit-command.js";
+import { describeMissingAuditReport, evaluateAuditReport } from "./evaluate-audit-report.js";
 
-const ALLOWLIST_PATH = new URL('../../config/audit-allowlist.json', import.meta.url);
+const ALLOWLIST_PATH = new URL("../../config/audit-allowlist.json", import.meta.url);
 
 function parseScope(argv) {
-  const flagIndex = argv.indexOf('--scope');
+  const flagIndex = argv.indexOf("--scope");
   const scope = flagIndex === -1 ? undefined : argv[flagIndex + 1];
 
   if (!scope) {
-    throw new Error('Missing required argument: --scope <marketing|infrastructure>');
+    throw new Error("Missing required argument: --scope <marketing|infrastructure>");
   }
 
   return scope;
 }
 
 function readAllowances(scope) {
-  const allowlist = JSON.parse(readFileSync(ALLOWLIST_PATH, 'utf8'));
+  const allowlist = JSON.parse(readFileSync(ALLOWLIST_PATH, "utf8"));
 
   if (!Object.hasOwn(allowlist, scope)) {
-    const known = Object.keys(allowlist).join(', ');
+    const known = Object.keys(allowlist).join(", ");
     throw new Error(`Unknown scope "${scope}". config/audit-allowlist.json defines: ${known}.`);
   }
 
@@ -51,42 +51,44 @@ function readAllowances(scope) {
  */
 function runNpmAudit() {
   let stdout;
-  let stderr = '';
+  let stderr = "";
 
   try {
-    stdout = execFileSync('npm', NPM_AUDIT_ARGUMENTS, {
-      encoding: 'utf8',
+    stdout = execFileSync("npm", NPM_AUDIT_ARGUMENTS, {
+      encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (error) {
-    stdout = error.stdout ?? '';
-    stderr = error.stderr || (stdout.trim() ? '' : error.message);
+    stdout = error.stdout ?? "";
+    stderr = error.stderr || (stdout.trim() ? "" : error.message);
   }
 
   try {
     return JSON.parse(stdout);
   } catch {
-    throw new Error(describeMissingAuditReport([stdout, stderr].filter((text) => text.trim()).join('\n')));
+    throw new Error(
+      describeMissingAuditReport([stdout, stderr].filter((text) => text.trim()).join("\n")),
+    );
   }
 }
 
 function describeFinding(finding) {
   return [
-    `  ${finding.package} (${finding.severity}) ${finding.range ?? ''}`.trimEnd(),
-    `    ${finding.title ?? 'no title'}`,
+    `  ${finding.package} (${finding.severity}) ${finding.range ?? ""}`.trimEnd(),
+    `    ${finding.title ?? "no title"}`,
     `    ${finding.advisory}`,
     ...finding.nodes.map((node) => `    at ${node}`),
-  ].join('\n');
+  ].join("\n");
 }
 
 function report({ failures, expired, unused }, scope) {
   if (failures.length > 0) {
     console.error(`Unallowed high or critical advisories in scope "${scope}":\n`);
-    console.error(failures.map(describeFinding).join('\n\n'));
+    console.error(failures.map(describeFinding).join("\n\n"));
     console.error(
-      '\nFix the dependency, or record a justified, time-boxed exception in ' +
-        'config/audit-allowlist.json.\n',
+      "\nFix the dependency, or record a justified, time-boxed exception in " +
+        "config/audit-allowlist.json.\n",
     );
   }
 
@@ -96,7 +98,7 @@ function report({ failures, expired, unused }, scope) {
       console.error(`${describeFinding(finding)}\n    expired on ${finding.expires}`);
       console.error(`    reason given: ${finding.reason}\n`);
     }
-    console.error('Re-check whether the advisory is still unfixable, then extend or remove it.\n');
+    console.error("Re-check whether the advisory is still unfixable, then extend or remove it.\n");
   }
 
   if (unused.length > 0) {
@@ -104,7 +106,7 @@ function report({ failures, expired, unused }, scope) {
     for (const allowance of unused) {
       console.error(`  ${allowance.package} — ${allowance.advisory}`);
     }
-    console.error('\nRemove them so the allowlist keeps describing real exceptions.\n');
+    console.error("\nRemove them so the allowlist keeps describing real exceptions.\n");
   }
 }
 
@@ -119,7 +121,7 @@ function main() {
   if (!blocked) {
     const allowed = allowances.length;
     const suffix =
-      allowed === 0 ? '' : ` (${allowed} recorded exception${allowed === 1 ? '' : 's'})`;
+      allowed === 0 ? "" : ` (${allowed} recorded exception${allowed === 1 ? "" : "s"})`;
     console.log(`Vulnerability gate passed for scope "${scope}"${suffix}.`);
     return;
   }

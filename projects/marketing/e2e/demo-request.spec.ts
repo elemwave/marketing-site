@@ -7,10 +7,12 @@ const demoName = "Download a Demo (opens in a new tab)";
 test.use({ reducedMotion: "reduce" });
 
 test.beforeEach(async ({ context, page }) => {
-  await context.route(formRoute, (route) => route.fulfill({
-    contentType: "text/html",
-    body: "<!doctype html><html lang='en'><title>Demo request</title><h1>Demo request</h1></html>",
-  }));
+  await context.route(formRoute, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<!doctype html><html lang='en'><title>Demo request</title><h1>Demo request</h1></html>",
+    }),
+  );
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
 });
@@ -23,7 +25,9 @@ async function openForm(page: Page) {
   return form;
 }
 
-test("gives meeting and demo requests separate equal peer panels on a wide screen", async ({ page }) => {
+test("gives meeting and demo requests separate equal peer panels on a wide screen", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const meeting = page.getByRole("region", { name: "Book a Meeting", exact: true });
   const demo = page.getByRole("region", { name: "Download a Demo", exact: true });
@@ -31,8 +35,11 @@ test("gives meeting and demo requests separate equal peer panels on a wide scree
   await expect(meeting.getByRole("link", { name: demoName })).toHaveCount(0);
   await expect(demo.getByRole("link", { name: demoName })).toBeVisible();
   await expect(demo.getByRole("button")).toHaveCount(0);
-  expect(await meeting.evaluate((element) => element.nextElementSibling?.getAttribute("aria-labelledby")))
-    .toBe(await demo.getAttribute("aria-labelledby"));
+  expect(
+    await meeting.evaluate((element) =>
+      element.nextElementSibling?.getAttribute("aria-labelledby"),
+    ),
+  ).toBe(await demo.getAttribute("aria-labelledby"));
   const bookingBox = (await meeting.boundingBox())!;
   const demoBox = (await demo.boundingBox())!;
   expect(Math.abs(bookingBox.y - demoBox.y)).toBeLessThanOrEqual(1);
@@ -40,7 +47,9 @@ test("gives meeting and demo requests separate equal peer panels on a wide scree
   expect(demoBox.x).toBeGreaterThan(bookingBox.x + bookingBox.width);
 });
 
-test("stacks the separate demo panel below the meeting panel on a phone without overflow", async ({ page }) => {
+test("stacks the separate demo panel below the meeting panel on a phone without overflow", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 393, height: 851 });
   const meeting = page.getByRole("region", { name: "Book a Meeting", exact: true });
   const demo = page.getByRole("region", { name: "Download a Demo", exact: true });
@@ -66,7 +75,9 @@ test("stacks the separate demo panel below the meeting panel on a phone without 
   }
 });
 
-test("opens the demo request form in a new tab and leaves the home page where it was", async ({ page }) => {
+test("opens the demo request form in a new tab and leaves the home page where it was", async ({
+  page,
+}) => {
   await page.getByRole("link", { name: demoName }).scrollIntoViewIfNeeded();
   const scroll = await page.evaluate(() => window.scrollY);
   await openForm(page);
@@ -84,7 +95,10 @@ test("opens the demo request form from the keyboard alone", async ({ page, conte
   await expect(await opened).toHaveURL(formURL);
 });
 
-test("leaves the home page usable when the demo request form cannot be reached", async ({ page, context }) => {
+test("leaves the home page usable when the demo request form cannot be reached", async ({
+  page,
+  context,
+}) => {
   await context.route(formRoute, (route) => route.abort("internetdisconnected"));
   await context.route("https://calendly.com/**", (route) => route.fulfill({ body: "Scheduler" }));
   const opened = context.waitForEvent("page", { timeout: 5000 });
@@ -105,7 +119,10 @@ test("opens the form again in a fresh tab after its tab is closed", async ({ pag
   expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 });
 
-test("opens the form once per activation and sends nothing on the visitor's behalf", async ({ page, context }) => {
+test("opens the form once per activation and sends nothing on the visitor's behalf", async ({
+  page,
+  context,
+}) => {
   const methods: string[] = [];
   context.on("request", (request) => {
     if (formRoute.test(request.url())) methods.push(request.method());

@@ -32,11 +32,10 @@ const gitPath = findExecutable("git");
 const hasTools = Boolean(bashPath && gitPath);
 
 const git = (cwd, ...args) =>
-  execFileSync(
-    gitPath,
-    ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args],
-    { cwd, stdio: "pipe" },
-  );
+  execFileSync(gitPath, ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args], {
+    cwd,
+    stdio: "pipe",
+  });
 
 const lines = (count) => Array.from({ length: count }, (_, i) => `// ${i}\n`).join("");
 

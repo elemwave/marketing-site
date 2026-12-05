@@ -7,4 +7,4 @@
  *
  * Node built-ins only, like the rest of the gate.
  */
-export const NPM_AUDIT_ARGUMENTS = ['audit', '--json'];
+export const NPM_AUDIT_ARGUMENTS = ["audit", "--json"];

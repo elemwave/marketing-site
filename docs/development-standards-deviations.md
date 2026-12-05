@@ -69,6 +69,7 @@ An entry under Reopened was decided once and the condition it named for reopenin
 
   The repository is public, so every job runs on GitHub-hosted runners, which are fresh for every job; each job pinned to them says why beside its `runs-on` (Jose Diaz, at promotion, 5 Dec 2026).
   Reopen when: the repository becomes private, or it may otherwise select the internal runners.
+
 - **The production build fails on any warning nobody has accepted** (required of every project, under Continuous integration › Production build).
   Not brought to the site's static export (`next build`, with Turbopack): Next.js has no setting that fails its build on a warning, and the standards rule out a reader of a tool's output built by the project itself; `turbopack.ignoreIssue` can silence an issue, but nothing fails the build on one left unsilenced. The infrastructure's CDK synthesis does meet it: `make test-infrastructure` fails on any warning annotation not acknowledged at its construct (EWM-233, 5 Dec 2026).
   Reopen when: Next.js offers a setting that fails its build on a warning nobody has accepted.

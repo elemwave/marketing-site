@@ -6,9 +6,9 @@
  * the allowances for its ecosystem, and today's date.
  */
 
-const BLOCKING_SEVERITIES = new Set(['high', 'critical']);
+const BLOCKING_SEVERITIES = new Set(["high", "critical"]);
 const ISO_CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const REQUIRED_ALLOWANCE_FIELDS = ['advisory', 'package', 'nodes', 'expires', 'reason'];
+const REQUIRED_ALLOWANCE_FIELDS = ["advisory", "package", "nodes", "expires", "reason"];
 
 /**
  * What npm's answer says when the advisory service could not be reached: a
@@ -23,12 +23,12 @@ const UNREACHABLE_ADVISORY_SERVICE = new RegExp(
     String.raw`\b(?:429|500|502|503|504)\s+(?:Too Many Requests|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b`,
     String.raw`temporary failure in name resolution|network is unreachable|connection (?:reset|timed out)`,
     String.raw`network timeout at:|socket hang up`,
-  ].join('|'),
-  'i',
+  ].join("|"),
+  "i",
 );
 
 function isObject(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -43,7 +43,11 @@ function isObject(value) {
  * known about whether an exception still applies.
  */
 function assertCompleteAuditReport(report) {
-  if (isObject(report) && typeof report.auditReportVersion === 'number' && isObject(report.vulnerabilities)) {
+  if (
+    isObject(report) &&
+    typeof report.auditReportVersion === "number" &&
+    isObject(report.vulnerabilities)
+  ) {
     return;
   }
 
@@ -57,8 +61,8 @@ function assertCompleteAuditReport(report) {
  */
 export function describeMissingAuditReport(npmSaid) {
   const outage = UNREACHABLE_ADVISORY_SERVICE.test(npmSaid)
-    ? ' The advisory service could not be reached, so this is an outage, not a clean audit; run the gate again once it can be reached.'
-    : '';
+    ? " The advisory service could not be reached, so this is an outage, not a clean audit; run the gate again once it can be reached."
+    : "";
 
   return `npm audit did not return an audit report, so nothing was audited.${outage}\nnpm said:\n${npmSaid}`;
 }
@@ -83,7 +87,7 @@ function assertWellFormedAllowance(allowance, index, today) {
   if (!ISO_CALENDAR_DATE.test(allowance.expires)) {
     throw new Error(
       `Allowance ${index} ("${allowance.package}") has expiry "${allowance.expires}"; ` +
-        'expected an ISO calendar date in YYYY-MM-DD form.',
+        "expected an ISO calendar date in YYYY-MM-DD form.",
     );
   }
 
@@ -122,7 +126,7 @@ function collectFindings(report) {
 
   for (const vulnerability of Object.values(report.vulnerabilities)) {
     for (const via of vulnerability.via ?? []) {
-      if (typeof via === 'string') {
+      if (typeof via === "string") {
         continue;
       }
 
@@ -162,9 +166,7 @@ export function evaluateAuditReport({ report, allowances, today }) {
   const expired = [];
 
   for (const finding of findings) {
-    const allowance = allowances.find(
-      (candidate) => describesSameAdvisory(candidate, finding),
-    );
+    const allowance = allowances.find((candidate) => describesSameAdvisory(candidate, finding));
 
     if (allowance && today > allowance.expires) {
       expired.push({ ...finding, expires: allowance.expires, reason: allowance.reason });

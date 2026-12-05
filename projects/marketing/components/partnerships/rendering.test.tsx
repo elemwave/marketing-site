@@ -27,9 +27,7 @@ const DUPLICATE_CARDS = CARDS_IN_ROW - PARTNER_LOGOS.length;
 
 function expectPublishedPartnerMarks() {
   for (const logo of PARTNER_LOGOS) {
-    expect(
-      screen.getByRole("img", { name: partnerAccessibleName(logo) }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: partnerAccessibleName(logo) })).toBeInTheDocument();
   }
 }
 
@@ -84,7 +82,9 @@ describe("the partnerships sections render", () => {
 
   it("renders the same cards in both halves of the row", () => {
     const { container } = render(<PartnerMarquee />);
-    const sources = [...container.querySelectorAll("img")].map((image) => image.getAttribute("src"));
+    const sources = [...container.querySelectorAll("img")].map((image) =>
+      image.getAttribute("src"),
+    );
 
     expect(sources.slice(0, CARDS_PER_HALF)).toEqual(sources.slice(CARDS_PER_HALF));
   });
@@ -147,9 +147,7 @@ describe("the partnerships sections render", () => {
     fireEvent.click(pausedControl);
 
     expect(row).not.toHaveClass("is-paused");
-    expect(container.querySelectorAll('button[aria-label="Pause partner marks"]')).toHaveLength(
-      1,
-    );
+    expect(container.querySelectorAll('button[aria-label="Pause partner marks"]')).toHaveLength(1);
   });
 
   it("renders no decorative icon on the pause control, running or paused", () => {
@@ -165,9 +163,7 @@ describe("the partnerships sections render", () => {
     fireEvent.click(control);
 
     const pausedControl = screen.getByRole("button", { name: "Resume partner marks" });
-    expect(pausedControl.querySelectorAll('[aria-hidden="true"]')).toHaveLength(
-      DUPLICATE_CARDS,
-    );
+    expect(pausedControl.querySelectorAll('[aria-hidden="true"]')).toHaveLength(DUPLICATE_CARDS);
   });
 
   it("omits the pause control under reduced motion", () => {

@@ -284,9 +284,7 @@ function attribute(root, report) {
 function loadBudgets(file) {
   const budgets = readJson(file, "The duplication baseline");
   if (budgets === null) {
-    die(
-      `Missing ${path.basename(file)}. Record thresholds with --update.`,
-    );
+    die(`Missing ${path.basename(file)}. Record thresholds with --update.`);
   }
 
   const recorded = new Map();
@@ -298,13 +296,8 @@ function loadBudgets(file) {
       );
     }
     const thresholdPercentage = value?.thresholdPercentage;
-    if (
-      typeof thresholdPercentage !== "number" ||
-      Number.isNaN(thresholdPercentage)
-    ) {
-      die(
-        `Area "${area}" has no numeric thresholdPercentage in ${path.basename(file)}.`,
-      );
+    if (typeof thresholdPercentage !== "number" || Number.isNaN(thresholdPercentage)) {
+      die(`Area "${area}" has no numeric thresholdPercentage in ${path.basename(file)}.`);
     }
     recorded.set(area, {
       thresholdPercentage,
@@ -396,7 +389,9 @@ function main() {
       };
     }
     writeFileSync(options.budgets, `${JSON.stringify(written, null, 2)}\n`);
-    console.log(`Recorded ${measured.length} duplication thresholds in ${path.basename(options.budgets)}:`);
+    console.log(
+      `Recorded ${measured.length} duplication thresholds in ${path.basename(options.budgets)}:`,
+    );
     for (const entry of measured) {
       console.log(
         `  ${entry.area.padEnd(24)} threshold ${format(Math.ceil(entry.percentage))}%  ` +
@@ -447,13 +442,9 @@ function main() {
   }
   console.error("");
   console.error("Extract the shared code rather than copying it again.");
-  console.error(
-    "The clone this change introduced is in its own diff; this gate sees only",
-  );
+  console.error("The clone this change introduced is in its own diff; this gate sees only");
   console.error("that the area's total rose.");
-  console.error(
-    "If the duplication is deliberate, change the threshold in",
-  );
+  console.error("If the duplication is deliberate, change the threshold in");
   console.error(
     `${path.basename(options.budgets)} and say in the commit message why the limit moved.`,
   );

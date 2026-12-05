@@ -13,11 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import {
-  comparePin,
-  pinnedPlugin,
-  readLockedVersion,
-} from "./shape-plugin-pin.mjs";
+import { comparePin, pinnedPlugin, readLockedVersion } from "./shape-plugin-pin.mjs";
 
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const lockFile = path.join(projectRoot, "package-lock.json");
@@ -41,10 +37,7 @@ if (process.argv[2] === "--record") {
     console.error(`package-lock.json has no entry for ${pinnedPlugin}.`);
     process.exit(2);
   }
-  writeFileSync(
-    recordFile,
-    `${JSON.stringify({ [pinnedPlugin]: locked }, null, 2)}\n`,
-  );
+  writeFileSync(recordFile, `${JSON.stringify({ [pinnedPlugin]: locked }, null, 2)}\n`);
   process.exit(0);
 }
 

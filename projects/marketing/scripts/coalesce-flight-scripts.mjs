@@ -19,8 +19,10 @@ const SINGLE_FLIGHT_SCRIPT = new RegExp(FLIGHT_SCRIPT, "g");
  * order and makes the count independent of the runtime.
  */
 export function coalesceFlightScripts(html) {
-  return html.replace(FLIGHT_RUN, (run) =>
-    `<script>${[...run.matchAll(SINGLE_FLIGHT_SCRIPT)].map((match) => match[1]).join(";")}</script>`,
+  return html.replace(
+    FLIGHT_RUN,
+    (run) =>
+      `<script>${[...run.matchAll(SINGLE_FLIGHT_SCRIPT)].map((match) => match[1]).join(";")}</script>`,
   );
 }
 
@@ -38,7 +40,9 @@ export function coalesceExport(exportDirectory) {
 
 function run() {
   const exportDirectory = join(resolve(import.meta.dirname, ".."), "out");
-  console.log(`Joined the page-data scripts of ${coalesceExport(exportDirectory)} pages in ${exportDirectory}.`);
+  console.log(
+    `Joined the page-data scripts of ${coalesceExport(exportDirectory)} pages in ${exportDirectory}.`,
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) run();

@@ -14,6 +14,7 @@ itself has failed: it replaces the whole document and presents its own primary
 content as the single primary-content landmark, with no header and no footer.
 
 #### Scenario: Visitor loads any page
+
 - **WHEN** a visitor loads any page, including the not-found page
 - **THEN** the site header is presented first
 - **AND THEN** the page's own primary content follows, as the single
@@ -30,6 +31,7 @@ That Footer heading MUST be available to assistive technologies without adding
 a visible heading to the page.
 
 #### Scenario: Visitor reaches the footer
+
 - **WHEN** a visitor reaches the footer of a page that carries the site footer
 - **THEN** the footer landmark is named Footer
 - **AND THEN** a Footer heading is exposed to assistive technologies at heading
@@ -43,6 +45,7 @@ On every page that carries the site footer, the three column titles MUST appear
 in the document outline at heading rank 3 after the Footer heading.
 
 #### Scenario: Visitor lists headings in document order
+
 - **WHEN** the headings of a page that carries the site footer are listed in
   document order
 - **THEN** the footer heading follows the last heading of that page's own
@@ -51,6 +54,7 @@ in the document outline at heading rank 3 after the Footer heading.
 - **AND THEN** each of those three titles is heading rank 3
 
 #### Scenario: Visitor compares footer headings across pages
+
 - **WHEN** a visitor compares the footer on different pages that carry the site
   footer
 - **THEN** the Footer heading and the three column titles use the same heading
@@ -61,6 +65,7 @@ in the document outline at heading rank 3 after the Footer heading.
 The three footer column titles MUST keep their present wording, size and colour.
 
 #### Scenario: Visitor looks at the footer
+
 - **WHEN** a visitor looks at the footer
 - **THEN** the three column titles still read Policies, Quick Links and Get In
   Touch
@@ -81,6 +86,7 @@ page's own content is at least as tall as the visitor's window, the footer's
 appearance and the page's scrolling behaviour MUST be unchanged.
 
 #### Scenario: Visitor opens a page shorter than their window
+
 - **WHEN** a visitor opens a page that carries the site footer, and that
   page's own content is shorter than the visitor's browser window
 - **THEN** the footer's bottom edge sits flush with the bottom edge of the
@@ -92,6 +98,7 @@ appearance and the page's scrolling behaviour MUST be unchanged.
   area's leftover height, with balanced space above and below it
 
 #### Scenario: Visitor opens a page at least as tall as their window
+
 - **WHEN** a visitor opens a page that carries the site footer, and that
   page's own content is at least as tall as the visitor's browser window
 - **THEN** the footer appears only once the visitor scrolls to the end of the
@@ -110,16 +117,19 @@ Every in-page destination is in scope: skip-to-content, the home logo to the
 top of the page, and any other in-page destination.
 
 #### Scenario: Visitor who prefers reduced motion follows an in-page link
+
 - **WHEN** a visitor who prefers reduced motion activates an in-page link
 - **THEN** the destination is shown without an animated scroll of the page
 - **AND THEN** the destination of that link is unchanged and remains reachable
 
 #### Scenario: Visitor who has not requested reduced motion follows an in-page link
+
 - **WHEN** a visitor who has not requested reduced motion activates an in-page
   link
 - **THEN** the page still uses an animated scroll to that destination
 
 #### Scenario: Every in-page destination honours the same preference
+
 - **WHEN** a visitor prefers reduced motion
 - **THEN** every in-page destination on the site honours that preference the
   same way — no in-page link is an exception
@@ -134,11 +144,13 @@ it. While the menu is open, the rest of the page MUST NOT be available to
 keyboard or assistive technology as an interactive surface.
 
 #### Scenario: Visitor opens the narrow-viewport menu
+
 - **WHEN** a visitor on a narrow viewport opens the navigation menu
 - **THEN** the menu is presented as a modal dialog named Menu
 - **AND THEN** keyboard focus moves into the menu
 
 #### Scenario: Visitor tries to leave the open menu without closing it
+
 - **WHEN** the narrow-viewport menu is open
 - **THEN** keyboard focus cannot reach any control outside the menu
 - **AND THEN** the rest of the page is not available to assistive technology
@@ -152,12 +164,14 @@ menu. Once a booking dialog opened that way is itself closed, keyboard focus
 MUST return to the control that opens the menu.
 
 #### Scenario: Visitor chooses Schedule a call from the open menu
+
 - **WHEN** a visitor chooses Schedule a call inside the open narrow-viewport
   menu
 - **THEN** the menu closes
 - **AND THEN** the booking dialog opens
 
 #### Scenario: Visitor closes the booking dialog opened from the menu
+
 - **WHEN** a visitor closes a booking dialog that was opened from the
   narrow-viewport menu
 - **THEN** keyboard focus returns to the control that opens the menu
@@ -173,17 +187,20 @@ fails that page's check, and the failure names each error and the address on
 which it was raised.
 
 #### Scenario: Visitor opens any page in a supported browser
+
 - **WHEN** a visitor opens any page in any supported browser
 - **THEN** the browser reports no script error while the page loads
 - **AND THEN** the page's scripts take over the page drawn at build time
 
 #### Scenario: Visitor opens an address that does not exist
+
 - **WHEN** a visitor opens an address that has no page
 - **THEN** the not-found page is shown
 - **AND THEN** the browser reports no script error other than its own report
   that the address was not found
 
 #### Scenario: A page raises a script error
+
 - **WHEN** a page raises a script error in a supported browser
 - **THEN** that page's check fails in that browser
 - **AND THEN** the failure names each error and the address on which it was

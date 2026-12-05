@@ -1,11 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  PARTNER_LOGOS,
-  partnerAccessibleName,
-  type PartnerLogo,
-} from "@/lib/site-content";
+import { PARTNER_LOGOS, partnerAccessibleName, type PartnerLogo } from "@/lib/site-content";
 import { usePrefersReducedMotion } from "@/components/site/usePrefersReducedMotion";
 import { useReducedMotionFocusHandoff } from "@/components/site/useReducedMotionFocusHandoff";
 import { cn } from "@/lib/cn";
@@ -30,10 +26,7 @@ export function PartnerMarquee() {
   const [paused, setPaused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
-  const controlFocusHandlers = useReducedMotionFocusHandoff(
-    reducedMotion,
-    sectionRef,
-  );
+  const controlFocusHandlers = useReducedMotionFocusHandoff(reducedMotion, sectionRef);
   const copies = Array.from(
     { length: marqueeRepeatsPerHalf(PARTNER_LOGOS.length) * 2 },
     (_, copy) => copy,
@@ -48,7 +41,11 @@ export function PartnerMarquee() {
     >
       {copies.map((copy) =>
         PARTNER_LOGOS.map((logo) => (
-          <LogoCard key={`${logo.src}-${copy}`} logo={logo} ariaHidden={copy > 0 ? true : undefined} />
+          <LogoCard
+            key={`${logo.src}-${copy}`}
+            logo={logo}
+            ariaHidden={copy > 0 ? true : undefined}
+          />
         )),
       )}
     </span>

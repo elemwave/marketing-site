@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
-const defaultAllowedDevOrigins = [
-  "test.localhost.elemwave.com",
-  "*.overboards.aircury.net",
-];
+const defaultAllowedDevOrigins = ["test.localhost.elemwave.com", "*.overboards.aircury.net"];
 
 const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? defaultAllowedDevOrigins.join(","))
   .split(",")

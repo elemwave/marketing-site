@@ -10,7 +10,8 @@ import { ProblemsSection } from "./ProblemsSection";
  * stub `play`, `pause` and `load` and dispatch the element's events as a
  * browser would.
  */
-const NAME = "Radiated immunity video: Elemwave's own simulation of currents induced on an aircraft by high-intensity radiated fields";
+const NAME =
+  "Radiated immunity video: Elemwave's own simulation of currents induced on an aircraft by high-intensity radiated fields";
 const STILL = "/images/problem-radiated-immunity.jpg";
 const VIDEO = { src: "/images/problem-radiated-immunity.mp4", aspectRatio: "1278 / 720" } as const;
 
@@ -78,18 +79,27 @@ let media: {
 beforeEach(() => {
   nextPlay = () => Promise.resolve();
   // A browser reports no error as null; jsdom does not define `error` at all.
-  Object.defineProperty(HTMLMediaElement.prototype, "error", { configurable: true, get: () => null });
+  Object.defineProperty(HTMLMediaElement.prototype, "error", {
+    configurable: true,
+    get: () => null,
+  });
   media = {
-    play: vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
+    play: vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
       report(this, "paused", false);
       this.dispatchEvent(new Event("play"));
       return nextPlay();
     }),
-    pause: vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) {
+    pause: vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
       report(this, "paused", true);
       this.dispatchEvent(new Event("pause"));
     }),
-    load: vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(function (this: HTMLMediaElement) {
+    load: vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
       report(this, "error", null);
     }),
   };
@@ -112,7 +122,13 @@ describe("VideoPicture", () => {
       whole: still().classList.contains("bg-contain"),
       before,
       afterPlay: showsVideo(),
-    }).toEqual({ src: VIDEO.src, background: `url("${STILL}")`, whole: true, before: false, afterPlay: false });
+    }).toEqual({
+      src: VIDEO.src,
+      background: `url("${STILL}")`,
+      whole: true,
+      before: false,
+      afterPlay: false,
+    });
   });
 
   it("shows the video and hides the still from assistive technology once the video fires playing", () => {
@@ -126,7 +142,13 @@ describe("VideoPicture", () => {
       videoHidden: video().getAttribute("aria-hidden"),
       pictures: screen.queryAllByRole("img").length,
       name: button().getAttribute("aria-label"),
-    }).toEqual({ showsVideo: true, stillHidden: "true", videoHidden: "true", pictures: 0, name: `Pause ${NAME}` });
+    }).toEqual({
+      showsVideo: true,
+      stillHidden: "true",
+      videoHidden: "true",
+      pictures: 0,
+      name: `Pause ${NAME}`,
+    });
   });
 
   it("keeps the still and shows no message when the video fires an error before it has played", () => {
@@ -155,7 +177,13 @@ describe("VideoPicture", () => {
       name: button().getAttribute("aria-label"),
       text: button().textContent,
       alerts: screen.queryAllByRole("alert").length,
-    }).toEqual({ whilePlaying: true, showsVideo: false, name: `Play ${NAME}`, text: "", alerts: 0 });
+    }).toEqual({
+      whilePlaying: true,
+      showsVideo: false,
+      name: `Play ${NAME}`,
+      text: "",
+      alerts: 0,
+    });
   });
 
   it("names the button Pause and the item's video name from the moment the video fires play, before it has fired playing, and while it plays", () => {
@@ -196,12 +224,20 @@ describe("VideoPicture", () => {
     startsByItself();
 
     fireEvent.click(button());
-    const afterFirst = { pause: media.pause.mock.calls.length, play: media.play.mock.calls.length, paused: video().paused };
+    const afterFirst = {
+      pause: media.pause.mock.calls.length,
+      play: media.play.mock.calls.length,
+      paused: video().paused,
+    };
     fireEvent.click(button());
 
     expect({
       afterFirst,
-      afterSecond: { pause: media.pause.mock.calls.length, play: media.play.mock.calls.length, paused: video().paused },
+      afterSecond: {
+        pause: media.pause.mock.calls.length,
+        play: media.play.mock.calls.length,
+        paused: video().paused,
+      },
       showsVideo: showsVideo(),
     }).toEqual({
       afterFirst: { pause: 1, play: 0, paused: true },
@@ -212,7 +248,8 @@ describe("VideoPicture", () => {
 
   it("ignores a rejected play without showing a message", async () => {
     renderPicture();
-    nextPlay = () => Promise.reject(new DOMException("The play() request was interrupted", "NotAllowedError"));
+    nextPlay = () =>
+      Promise.reject(new DOMException("The play() request was interrupted", "NotAllowedError"));
 
     fireEvent.click(button());
     await act(async () => {
@@ -233,7 +270,11 @@ describe("VideoPicture", () => {
 
     fireEvent.click(button());
 
-    expect({ name, play: media.play.mock.calls.length, pause: media.pause.mock.calls.length }).toEqual({
+    expect({
+      name,
+      play: media.play.mock.calls.length,
+      pause: media.pause.mock.calls.length,
+    }).toEqual({
       name: `Play ${NAME}`,
       play: 1,
       pause: 0,
@@ -248,7 +289,11 @@ describe("VideoPicture", () => {
 
     fireEvent.click(button());
 
-    expect({ name, pause: media.pause.mock.calls.length, play: media.play.mock.calls.length }).toEqual({
+    expect({
+      name,
+      pause: media.pause.mock.calls.length,
+      play: media.play.mock.calls.length,
+    }).toEqual({
       name: `Pause ${NAME}`,
       pause: 1,
       play: 0,
@@ -279,7 +324,10 @@ describe("VideoPicture", () => {
     report(video(), "paused", true);
     fireEvent.click(button());
 
-    expect({ afterFailure, withoutError: calls }).toEqual({ afterFailure: ["load", "play"], withoutError: ["play"] });
+    expect({ afterFailure, withoutError: calls }).toEqual({
+      afterFailure: ["load", "play"],
+      withoutError: ["play"],
+    });
   });
 
   it("ends in the state the last of several quick activations asked for, and each name announced what that activation did once its events were delivered, even while the first start is still pending", () => {
@@ -289,11 +337,17 @@ describe("VideoPicture", () => {
     const steps = [1, 2, 3, 4, 5].map(() => {
       fireEvent.click(button());
       const nextCallsPause = !video().paused && video().error === null;
-      return { paused: video().paused, namedPause: button().getAttribute("aria-label") === `Pause ${NAME}`, nextCallsPause };
+      return {
+        paused: video().paused,
+        namedPause: button().getAttribute("aria-label") === `Pause ${NAME}`,
+        nextCallsPause,
+      };
     });
 
     expect(steps.map(({ paused }) => paused)).toEqual([false, true, false, true, false]);
-    expect(steps.filter(({ namedPause, nextCallsPause }) => namedPause !== nextCallsPause)).toEqual([]);
+    expect(steps.filter(({ namedPause, nextCallsPause }) => namedPause !== nextCallsPause)).toEqual(
+      [],
+    );
   });
 
   // The stub runs every listener at once, so this case cannot tell when a listener runs relative to React's
@@ -314,7 +368,13 @@ describe("VideoPicture", () => {
         videos: document.querySelectorAll("video").length,
         focusOnStill: document.activeElement === still(),
         stillName: still().getAttribute("aria-label"),
-      }).toEqual({ focusedButton: true, buttons: 0, videos: 0, focusOnStill: true, stillName: NAME });
+      }).toEqual({
+        focusedButton: true,
+        buttons: 0,
+        videos: 0,
+        focusOnStill: true,
+        stillName: NAME,
+      });
     } finally {
       motion.restore();
     }

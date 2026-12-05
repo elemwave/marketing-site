@@ -59,7 +59,11 @@ export default defineConfig({
       // visual-regression.spec.ts: its baselines are made for desktop Chromium alone, so
       // `chromium` alone runs it; lifted when a visual defect specific to another engine
       // reaches staging or production.
-      testIgnore: ["**/accessibility.spec.ts", "**/nav-drawer.spec.ts", "**/visual-regression.spec.ts"],
+      testIgnore: [
+        "**/accessibility.spec.ts",
+        "**/nav-drawer.spec.ts",
+        "**/visual-regression.spec.ts",
+      ],
     },
     {
       name: "webkit",
@@ -73,7 +77,11 @@ export default defineConfig({
       // visual-regression.spec.ts: its baselines are made for desktop Chromium alone, so
       // `chromium` alone runs it; lifted when a visual defect specific to another engine
       // reaches staging or production.
-      testIgnore: ["**/accessibility.spec.ts", "**/nav-drawer.spec.ts", "**/visual-regression.spec.ts"],
+      testIgnore: [
+        "**/accessibility.spec.ts",
+        "**/nav-drawer.spec.ts",
+        "**/visual-regression.spec.ts",
+      ],
     },
     {
       name: "mobile-chromium",

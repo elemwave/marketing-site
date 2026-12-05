@@ -24,12 +24,13 @@ describe("the team section", () => {
       ).toBeInTheDocument();
       expect(within(card).getByText(member.role)).toBeInTheDocument();
       expect(within(card).getByText(member.summary)).toBeInTheDocument();
-      expect(
-        within(card).getByRole("img", { name: member.portraitAlt }),
-      ).toHaveClass("object-cover", "object-top");
-      expect(
-        within(card).getByRole("img", { name: member.portraitAlt }).parentElement,
-      ).toHaveClass("aspect-[4/5]");
+      expect(within(card).getByRole("img", { name: member.portraitAlt })).toHaveClass(
+        "object-cover",
+        "object-top",
+      );
+      expect(within(card).getByRole("img", { name: member.portraitAlt }).parentElement).toHaveClass(
+        "aspect-[4/5]",
+      );
     }
   });
 
@@ -44,9 +45,7 @@ describe("the team section", () => {
   ];
 
   it("lists the seven members in order with their roles", () => {
-    expect(
-      TEAM_MEMBERS.map((member) => [member.name, member.role]),
-    ).toEqual([
+    expect(TEAM_MEMBERS.map((member) => [member.name, member.role])).toEqual([
       [MEMBER_NAMES[0], "Full Professor, University of Granada"],
       [MEMBER_NAMES[1], "Tenured Professor, University of Granada"],
       [MEMBER_NAMES[2], "Software & Business"],

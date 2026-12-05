@@ -1,8 +1,17 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { ROOT, readRepoFile, shAsync } from './sh.js';
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { ROOT, readRepoFile, shAsync } from "./sh.js";
 
 /**
  * Time allowance, in milliseconds, for a test that runs `eslint` over `tools/`,
@@ -24,25 +33,28 @@ function isAlive(pid) {
     return false;
   }
   try {
-    return !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    return !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
   } catch {
     return true;
   }
 }
 
 /** Run the tools/ lint from `cwd` as `make lint` does, bounded by the allowance; `args` replaces its target. */
-function lintTools(cwd, args = 'tools') {
-  return shAsync(`npx eslint --config tools/eslint.config.mjs ${args}`, { cwd, timeout: LINT_TIMEOUT_MS });
+function lintTools(cwd, args = "tools") {
+  return shAsync(`npx eslint --config tools/eslint.config.mjs ${args}`, {
+    cwd,
+    timeout: LINT_TIMEOUT_MS,
+  });
 }
 
 /** The recipe lines of one Makefile target: the tab-indented lines after its rule line. */
 function recipe(target) {
-  const lines = readRepoFile('Makefile').split('\n');
+  const lines = readRepoFile("Makefile").split("\n");
   const start = lines.findIndex((line) => line.startsWith(`${target}:`));
   expect(start).toBeGreaterThanOrEqual(0);
   const body = [];
   for (const line of lines.slice(start + 1)) {
-    if (!line.startsWith('\t')) break;
+    if (!line.startsWith("\t")) break;
     body.push(line);
   }
   return body;
@@ -66,14 +78,16 @@ function recipe(target) {
  */
 let sandboxes = [];
 function nestedSandbox({ configOnly = false } = {}) {
-  const app = mkdtempSync(path.join(tmpdir(), 'lint-tools-app-'));
-  symlinkSync(path.join(ROOT, 'projects/marketing/node_modules'), path.join(app, 'node_modules'));
-  const tools = path.join(app, 'tools');
+  const app = mkdtempSync(path.join(tmpdir(), "lint-tools-app-"));
+  symlinkSync(path.join(ROOT, "projects/marketing/node_modules"), path.join(app, "node_modules"));
+  const tools = path.join(app, "tools");
   mkdirSync(tools);
-  copyFileSync(path.join(ROOT, 'tools/eslint.config.mjs'), path.join(tools, 'eslint.config.mjs'));
-  const entries = configOnly ? [] : ['audit-gate', 'ci-gate', 'deploy-gate', 'inline-script-hashes'];
+  copyFileSync(path.join(ROOT, "tools/eslint.config.mjs"), path.join(tools, "eslint.config.mjs"));
+  const entries = configOnly
+    ? []
+    : ["audit-gate", "ci-gate", "deploy-gate", "inline-script-hashes"];
   for (const entry of entries) {
-    symlinkSync(path.join(ROOT, 'tools', entry), path.join(tools, entry));
+    symlinkSync(path.join(ROOT, "tools", entry), path.join(tools, entry));
   }
   sandboxes.push(app);
   return app;
@@ -84,58 +98,83 @@ afterEach(() => {
   sandboxes = [];
 });
 
-describe('tools/ lint coverage', () => {
-  it('runs tools/eslint.config.mjs over tools/, laid out as make lint lays it out, and reports no problem', async () => {
-    const app = nestedSandbox();
+describe("tools/ lint coverage", () => {
+  it(
+    "runs tools/eslint.config.mjs over tools/, laid out as make lint lays it out, and reports no problem",
+    async () => {
+      const app = nestedSandbox();
 
-    const { stdout, status } = await lintTools(app);
+      const { stdout, status } = await lintTools(app);
 
-    expect(status, `lint:tools failed:\n${stdout}`).toBe(0);
-    expect(stdout).not.toMatch(/\berror\b|\bwarning\b/i);
-  }, LINT_TIMEOUT_MS);
+      expect(status, `lint:tools failed:\n${stdout}`).toBe(0);
+      expect(stdout).not.toMatch(/\berror\b|\bwarning\b/i);
+    },
+    LINT_TIMEOUT_MS,
+  );
 
-  it('fails and names the file when a file under tools/ violates a rule the recommended set catches', async () => {
-    const app = nestedSandbox();
-    writeFileSync(path.join(app, 'tools', 'probe.js'), 'const unused = 1;\n');
+  it(
+    "fails and names the file when a file under tools/ violates a rule the recommended set catches",
+    async () => {
+      const app = nestedSandbox();
+      writeFileSync(path.join(app, "tools", "probe.js"), "const unused = 1;\n");
 
-    const { stdout, status } = await lintTools(app);
+      const { stdout, status } = await lintTools(app);
 
-    expect(status).not.toBe(0);
-    expect(stdout).toMatch(/probe\.js/);
-    expect(stdout).toMatch(/no-unused-vars/);
-  }, LINT_TIMEOUT_MS);
+      expect(status).not.toBe(0);
+      expect(stdout).toMatch(/probe\.js/);
+      expect(stdout).toMatch(/no-unused-vars/);
+    },
+    LINT_TIMEOUT_MS,
+  );
 
-  it('exits clean when tools/ holds only its own config', async () => {
-    const app = nestedSandbox({ configOnly: true });
-    expect(readdirSync(path.join(app, 'tools'))).toEqual(['eslint.config.mjs']);
+  it(
+    "exits clean when tools/ holds only its own config",
+    async () => {
+      const app = nestedSandbox({ configOnly: true });
+      expect(readdirSync(path.join(app, "tools"))).toEqual(["eslint.config.mjs"]);
 
-    const { stdout, status } = await lintTools(app);
+      const { stdout, status } = await lintTools(app);
 
-    expect(status, `lint:tools failed:\n${stdout}`).toBe(0);
-    expect(stdout).not.toMatch(/\berror\b|\bwarning\b/i);
-  }, LINT_TIMEOUT_MS);
+      expect(status, `lint:tools failed:\n${stdout}`).toBe(0);
+      expect(stdout).not.toMatch(/\berror\b|\bwarning\b/i);
+    },
+    LINT_TIMEOUT_MS,
+  );
 
-  it('holds tools/ to the same two suppression settings as the app and applies no promise rule there', async () => {
-    const app = nestedSandbox();
+  it(
+    "holds tools/ to the same two suppression settings as the app and applies no promise rule there",
+    async () => {
+      const app = nestedSandbox();
 
-    const { stdout, status } = await lintTools(app, '--print-config tools/ci-gate/tests/lint-tools.test.js');
+      const { stdout, status } = await lintTools(
+        app,
+        "--print-config tools/ci-gate/tests/lint-tools.test.js",
+      );
 
-    expect(status, stdout).toBe(0);
-    const config = JSON.parse(stdout);
-    const severity = (entry) => (Array.isArray(entry) ? entry[0] : entry);
-    expect(config.linterOptions.reportUnusedDisableDirectives).toBe(2);
-    const description = config.rules['@eslint-community/eslint-comments/require-description'];
-    expect(severity(description)).toBe(2);
-    expect(description[1]?.ignore).toEqual(['eslint-enable', 'eslint-env', 'exported', 'global', 'globals']);
-    expect(Object.keys(config.rules)).not.toContain('@typescript-eslint/no-floating-promises');
-    expect(Object.keys(config.rules)).not.toContain('@typescript-eslint/no-misused-promises');
-  }, LINT_TIMEOUT_MS);
+      expect(status, stdout).toBe(0);
+      const config = JSON.parse(stdout);
+      const severity = (entry) => (Array.isArray(entry) ? entry[0] : entry);
+      expect(config.linterOptions.reportUnusedDisableDirectives).toBe(2);
+      const description = config.rules["@eslint-community/eslint-comments/require-description"];
+      expect(severity(description)).toBe(2);
+      expect(description[1]?.ignore).toEqual([
+        "eslint-enable",
+        "eslint-env",
+        "exported",
+        "global",
+        "globals",
+      ]);
+      expect(Object.keys(config.rules)).not.toContain("@typescript-eslint/no-floating-promises");
+      expect(Object.keys(config.rules)).not.toContain("@typescript-eslint/no-misused-promises");
+    },
+    LINT_TIMEOUT_MS,
+  );
 
   it("wires the tools/ lint invocation into the Makefile's lint target, alongside the app lint", () => {
-    const body = recipe('lint');
+    const body = recipe("lint");
     expect(body).toEqual([
-      '\tdocker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))',
-      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools',
+      "\tdocker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))",
+      "\tdocker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools",
       "\t$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'",
       '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra',
       '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts',
@@ -145,83 +184,90 @@ describe('tools/ lint coverage', () => {
   });
 
   it("mounts nothing for the tools/ pass inside projects/marketing's bind mount, so Docker creates no host mountpoint", () => {
-    const [, toolsLine, , infrastructureLine, scriptsLine] = recipe('lint');
+    const [, toolsLine, , infrastructureLine, scriptsLine] = recipe("lint");
     for (const line of [toolsLine, infrastructureLine, scriptsLine]) {
-      expect(line, 'a lint recipe line is missing').toEqual(expect.any(String));
+      expect(line, "a lint recipe line is missing").toEqual(expect.any(String));
       expect(line).not.toMatch(/:\/app\//);
     }
-    expect(readRepoFile('projects/marketing/package.json')).toMatch(
+    expect(readRepoFile("projects/marketing/package.json")).toMatch(
       /"lint:tools": "cd \/ && eslint --config tools\/eslint\.config\.mjs tools"/,
     );
   });
 
-  it('fails on any warning in the infrastructure and root scripts passes', () => {
-    const manifest = readRepoFile('projects/marketing/package.json');
+  it("fails on any warning in the infrastructure and root scripts passes", () => {
+    const manifest = readRepoFile("projects/marketing/package.json");
     expect(manifest).toContain('"lint:infra": "cd /infra && eslint --max-warnings 0 ."');
     expect(manifest).toContain('"lint:scripts": "cd /scripts && eslint --max-warnings 0 ."');
   });
 
-  it('applies rules suited to plain Node tooling, not the web-framework rules projects/marketing applies', () => {
-    const config = readRepoFile('tools/eslint.config.mjs');
+  it("applies rules suited to plain Node tooling, not the web-framework rules projects/marketing applies", () => {
+    const config = readRepoFile("tools/eslint.config.mjs");
     expect(config).toMatch(/@eslint\/js/);
     expect(config).not.toMatch(/eslint-config-next/);
   });
 
-  it('parses tools/inline-script-hashes/index.js as CommonJS, every other tools/ file as a module', () => {
-    const config = readRepoFile('tools/eslint.config.mjs');
+  it("parses tools/inline-script-hashes/index.js as CommonJS, every other tools/ file as a module", () => {
+    const config = readRepoFile("tools/eslint.config.mjs");
     expect(config).toMatch(/sourceType:\s*["']commonjs["']/);
     expect(config).toMatch(/inline-script-hashes\/index\.js/);
   });
 
-  it('reports the same result when run again with nothing changed', async () => {
-    const app = nestedSandbox();
+  it(
+    "reports the same result when run again with nothing changed",
+    async () => {
+      const app = nestedSandbox();
 
-    const first = await lintTools(app);
-    const second = await lintTools(app);
+      const first = await lintTools(app);
+      const second = await lintTools(app);
 
-    expect(second).toEqual(first);
-  }, LINT_TIMEOUT_MS);
+      expect(second).toEqual(first);
+    },
+    LINT_TIMEOUT_MS,
+  );
 
-  it('reports only its own result when two runs happen at the same time', async () => {
-    const cleanApp = nestedSandbox();
-    const dirtyApp = nestedSandbox();
-    writeFileSync(path.join(dirtyApp, 'tools', 'probe.js'), 'const unused = 1;\n');
+  it(
+    "reports only its own result when two runs happen at the same time",
+    async () => {
+      const cleanApp = nestedSandbox();
+      const dirtyApp = nestedSandbox();
+      writeFileSync(path.join(dirtyApp, "tools", "probe.js"), "const unused = 1;\n");
 
-    const [clean, dirty] = await Promise.all([
-      lintTools(cleanApp),
-      lintTools(dirtyApp),
-    ]);
+      const [clean, dirty] = await Promise.all([lintTools(cleanApp), lintTools(dirtyApp)]);
 
-    expect(clean.status, `expected the clean sandbox to stay clean:\n${clean.stdout}`).toBe(0);
-    expect(dirty.status).not.toBe(0);
-    expect(dirty.stdout).toMatch(/probe\.js/);
-  }, LINT_TIMEOUT_MS);
+      expect(clean.status, `expected the clean sandbox to stay clean:\n${clean.stdout}`).toBe(0);
+      expect(dirty.status).not.toBe(0);
+      expect(dirty.stdout).toMatch(/probe\.js/);
+    },
+    LINT_TIMEOUT_MS,
+  );
 
-  it('stops waiting for a lint run that never finishes once its timeout passes', async () => {
+  it("stops waiting for a lint run that never finishes once its timeout passes", async () => {
     const started = Date.now();
 
     // The trailing `true` stops any shell from exec-ing `sleep` in place of itself:
     // dash forks it anyway, and busybox forks it here, so every shell leaves a child
     // that outlives the `sh` the timeout signals.
-    const result = await shAsync('sleep 600; true', { timeout: 200 });
+    const result = await shAsync("sleep 600; true", { timeout: 200 });
 
     expect(Date.now() - started).toBeLessThan(4000);
     expect(result.status).not.toBe(0);
   });
 
-  it('leaves no process of a timed-out run behind, whatever the shell forked', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'lint-tools-pid-'));
-    const pidFile = path.join(dir, 'pid');
+  it("leaves no process of a timed-out run behind, whatever the shell forked", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "lint-tools-pid-"));
+    const pidFile = path.join(dir, "pid");
     let pid;
     try {
       const started = Date.now();
 
       const result = await shAsync(`sleep 600 & echo $! > '${pidFile}'; wait`, { timeout: 500 });
-      pid = Number(readFileSync(pidFile, 'utf8'));
+      pid = Number(readFileSync(pidFile, "utf8"));
 
       expect(Date.now() - started).toBeLessThan(4000);
       expect(result.status).not.toBe(0);
-      expect(Number.isInteger(pid) && pid > 0, 'the shell should have recorded its child').toBe(true);
+      expect(Number.isInteger(pid) && pid > 0, "the shell should have recorded its child").toBe(
+        true,
+      );
       for (let attempt = 0; attempt < 40 && isAlive(pid); attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
@@ -229,7 +275,7 @@ describe('tools/ lint coverage', () => {
     } finally {
       if (Number.isInteger(pid) && pid > 0) {
         try {
-          process.kill(pid, 'SIGKILL');
+          process.kill(pid, "SIGKILL");
         } catch {
           // Already gone, which is the outcome the test asks for.
         }
@@ -238,20 +284,21 @@ describe('tools/ lint coverage', () => {
     }
   });
 
-  it('gives every test that runs the tools/ lint one finite allowance past the 5 s default', () => {
-    const pinTitle = 'gives every test that runs the tools/ lint one finite allowance past the 5 s default';
+  it("gives every test that runs the tools/ lint one finite allowance past the 5 s default", () => {
+    const pinTitle =
+      "gives every test that runs the tools/ lint one finite allowance past the 5 s default";
     const lintTitles = [
-      'runs tools/eslint.config.mjs over tools/, laid out as make lint lays it out, and reports no problem',
-      'fails and names the file when a file under tools/ violates a rule the recommended set catches',
-      'exits clean when tools/ holds only its own config',
-      'reports the same result when run again with nothing changed',
-      'reports only its own result when two runs happen at the same time',
-      'holds tools/ to the same two suppression settings as the app and applies no promise rule there',
+      "runs tools/eslint.config.mjs over tools/, laid out as make lint lays it out, and reports no problem",
+      "fails and names the file when a file under tools/ violates a rule the recommended set catches",
+      "exits clean when tools/ holds only its own config",
+      "reports the same result when run again with nothing changed",
+      "reports only its own result when two runs happen at the same time",
+      "holds tools/ to the same two suppression settings as the app and applies no promise rule there",
     ];
-    const source = readRepoFile('tools/ci-gate/tests/lint-tools.test.js')
-      .split('\n')
+    const source = readRepoFile("tools/ci-gate/tests/lint-tools.test.js")
+      .split("\n")
       .filter((line) => !/^\s*(\/\/|\/?\*)/.test(line))
-      .join('\n');
+      .join("\n");
     const bodies = new Map();
     const starts = [...source.matchAll(/\n {2}it\(\s*(['"])(.*?)\1/g)];
     starts.forEach((match, index) => {
@@ -260,13 +307,13 @@ describe('tools/ lint coverage', () => {
     });
 
     const declared = /const LINT_TIMEOUT_MS = ([\d_]+);/.exec(source);
-    expect(declared, 'LINT_TIMEOUT_MS must be a finite number of milliseconds').not.toBeNull();
-    const allowance = Number(declared[1].replaceAll('_', ''));
+    expect(declared, "LINT_TIMEOUT_MS must be a finite number of milliseconds").not.toBeNull();
+    const allowance = Number(declared[1].replaceAll("_", ""));
     expect(allowance).toBeGreaterThanOrEqual(30_000);
     expect(allowance).toBeLessThanOrEqual(300_000);
 
     const helper = /function lintTools\([^)]*\) \{[\s\S]*?\n\}/.exec(source)?.[0];
-    expect(helper, 'missing lintTools helper').toBeDefined();
+    expect(helper, "missing lintTools helper").toBeDefined();
     expect(helper).toMatch(/shAsync\(/);
     expect(helper).toMatch(/timeout: LINT_TIMEOUT_MS/);
 
@@ -277,11 +324,15 @@ describe('tools/ lint coverage', () => {
       // A synchronous `sh` blocks vitest's timer, so the allowance could not end a hung lint.
       expect(body, `${title} must not run a lint through the synchronous sh`).not.toMatch(/\bsh\(/);
       expect(body, `${title} must not run eslint directly`).not.toMatch(/npx eslint/);
-      expect(body.trimEnd(), `${title} must use the allowance`).toMatch(/\},\s*LINT_TIMEOUT_MS,?\s*\);(\n\}\);)?$/);
+      expect(body.trimEnd(), `${title} must use the allowance`).toMatch(
+        /\},\s*LINT_TIMEOUT_MS,?\s*\);(\n\}\);)?$/,
+      );
     }
     for (const [title, body] of bodies) {
       if (title === pinTitle || lintTitles.includes(title)) continue;
-      expect(body, `${title} runs the lint without the allowance`).not.toMatch(/npx eslint|lintTools\(/);
+      expect(body, `${title} runs the lint without the allowance`).not.toMatch(
+        /npx eslint|lintTools\(/,
+      );
     }
   });
 });

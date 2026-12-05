@@ -13,10 +13,7 @@ import { beforeAll, describe, expect, it } from "vitest";
  * in memory only, because the type-aware rules need a file the project
  * service knows. Nothing is written.
  */
-const projectRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * Loading the configuration with type information and linting one file took
@@ -76,17 +73,26 @@ describe("the app's promise and suppression rules", () => {
     await lint(PRODUCT_CODE, "export const probe = 1;\n");
   }, COLD_LOAD_TIMEOUT_MS);
 
-  it("reports a promise nobody awaits in product code, a unit test and a browser spec", async () => {
-    for (const filePath of [PRODUCT_CODE, UNIT_TEST, BROWSER_SPEC]) {
-      const messages = await lint(filePath, UNAWAITED);
-      expect(messages.map((message) => message.ruleId), filePath).toContain(FLOATING);
-    }
-  }, COLD_LOAD_TIMEOUT_MS);
+  it(
+    "reports a promise nobody awaits in product code, a unit test and a browser spec",
+    async () => {
+      for (const filePath of [PRODUCT_CODE, UNIT_TEST, BROWSER_SPEC]) {
+        const messages = await lint(filePath, UNAWAITED);
+        expect(
+          messages.map((message) => message.ruleId),
+          filePath,
+        ).toContain(FLOATING);
+      }
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("reports an async function passed where a callback returning nothing is expected", async () => {
-    const messages = await lint(
-      PRODUCT_CODE,
-      `async function load(): Promise<void> {}
+  it(
+    "reports an async function passed where a callback returning nothing is expected",
+    async () => {
+      const messages = await lint(
+        PRODUCT_CODE,
+        `async function load(): Promise<void> {}
 
 export function start(items: string[]): void {
   items.forEach(async () => {
@@ -94,14 +100,18 @@ export function start(items: string[]): void {
   });
 }
 `,
-    );
-    expect(messages.map((message) => message.ruleId)).toContain(MISUSED);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      expect(messages.map((message) => message.ruleId)).toContain(MISUSED);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("accepts a promise that is awaited, returned, caught or discarded with void", async () => {
-    const messages = await lint(
-      PRODUCT_CODE,
-      `async function load(): Promise<void> {}
+  it(
+    "accepts a promise that is awaited, returned, caught or discarded with void",
+    async () => {
+      const messages = await lint(
+        PRODUCT_CODE,
+        `async function load(): Promise<void> {}
 
 export async function awaited(): Promise<void> {
   await load();
@@ -119,31 +129,43 @@ export function discarded(): void {
   void load();
 }
 `,
-    );
-    expect(messages).toEqual([]);
-    expect(await severityOf(PRODUCT_CODE, FLOATING)).toBe(2);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      expect(messages).toEqual([]);
+      expect(await severityOf(PRODUCT_CODE, FLOATING)).toBe(2);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("reads a file outside the type configuration without type information", async () => {
-    const messages = await lint(
-      UNTYPED_FILE,
-      `async function load() {}
+  it(
+    "reads a file outside the type configuration without type information",
+    async () => {
+      const messages = await lint(
+        UNTYPED_FILE,
+        `async function load() {}
 
 load();
 
 export default [];
 `,
-    );
-    expect(messages.filter((message) => message.ruleId === null)).toEqual([]);
-    expect(messages.map((message) => message.ruleId)).not.toContain(FLOATING);
-    expect((await configFor(UNTYPED_FILE)).languageOptions?.parserOptions?.projectService).toBeFalsy();
-    expect((await configFor(PRODUCT_CODE)).languageOptions?.parserOptions?.projectService).toBe(true);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      expect(messages.filter((message) => message.ruleId === null)).toEqual([]);
+      expect(messages.map((message) => message.ruleId)).not.toContain(FLOATING);
+      expect(
+        (await configFor(UNTYPED_FILE)).languageOptions?.parserOptions?.projectService,
+      ).toBeFalsy();
+      expect((await configFor(PRODUCT_CODE)).languageOptions?.parserOptions?.projectService).toBe(
+        true,
+      );
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("fails a suppression that gives no reason, or whose reason sits in a comment on the line above", async () => {
-    const messages = await lint(
-      PRODUCT_CODE,
-      `// eslint-disable-next-line @typescript-eslint/no-explicit-any
+  it(
+    "fails a suppression that gives no reason, or whose reason sits in a comment on the line above",
+    async () => {
+      const messages = await lint(
+        PRODUCT_CODE,
+        `// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const nextLine: any = 1;
 export const sameLine: any = 2; // eslint-disable-line @typescript-eslint/no-explicit-any
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -153,15 +175,19 @@ export const block: any = 3;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const reasonAbove: any = 4;
 `,
-    );
-    const reported = messages.filter((message) => message.ruleId === REQUIRE_DESCRIPTION);
-    expect(reported.map((message) => message.line)).toEqual([1, 3, 4, 8]);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      const reported = messages.filter((message) => message.ruleId === REQUIRE_DESCRIPTION);
+      expect(reported.map((message) => message.line)).toEqual([1, 3, 4, 8]);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("asks a reason of a suppression only, not of a comment that closes one or declares a global", async () => {
-    const messages = await lint(
-      PRODUCT_CODE,
-      `/* eslint-disable @typescript-eslint/no-explicit-any -- a block that gives its reason */
+  it(
+    "asks a reason of a suppression only, not of a comment that closes one or declares a global",
+    async () => {
+      const messages = await lint(
+        PRODUCT_CODE,
+        `/* eslint-disable @typescript-eslint/no-explicit-any -- a block that gives its reason */
 export const block: any = 1;
 /* eslint-enable @typescript-eslint/no-explicit-any */
 /* global PROBE_GLOBAL */
@@ -169,15 +195,19 @@ export const block: any = 1;
 export const probeExported = 1;
 /* eslint no-console: "off" */
 `,
-    );
-    const reported = messages.filter((message) => message.ruleId === REQUIRE_DESCRIPTION);
-    expect(reported.map((message) => message.line)).toEqual([7]);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      const reported = messages.filter((message) => message.ruleId === REQUIRE_DESCRIPTION);
+      expect(reported.map((message) => message.line)).toEqual([7]);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("accepts a suppression that gives its reason and still silences its rule", async () => {
-    const messages = await lint(
-      COMPONENT,
-      `export function Probe() {
+  it(
+    "accepts a suppression that gives its reason and still silences its rule",
+    async () => {
+      const messages = await lint(
+        COMPONENT,
+        `export function Probe() {
   return (
     <div>
       {/* eslint-disable-next-line @next/next/no-img-element -- the static export serves images as plain files */}
@@ -186,15 +216,19 @@ export const probeExported = 1;
   );
 }
 `,
-    );
-    expect(messages).toEqual([]);
-    expect(await severityOf(COMPONENT, REQUIRE_DESCRIPTION)).toBe(2);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      expect(messages).toEqual([]);
+      expect(await severityOf(COMPONENT, REQUIRE_DESCRIPTION)).toBe(2);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("fails a suppression that silences nothing", async () => {
-    const messages = await lint(
-      COMPONENT,
-      `export function Probe() {
+  it(
+    "fails a suppression that silences nothing",
+    async () => {
+      const messages = await lint(
+        COMPONENT,
+        `export function Probe() {
   return (
     <div>
       {/* eslint-disable-next-line @next/next/no-img-element -- there is no image on the next line */}
@@ -203,27 +237,35 @@ export const probeExported = 1;
   );
 }
 `,
-    );
-    const unused = messages.filter((message) => /Unused eslint-disable directive/.test(message.message));
-    expect(unused).toHaveLength(1);
-    expect(unused[0].severity).toBe(2);
-  }, COLD_LOAD_TIMEOUT_MS);
+      );
+      const unused = messages.filter((message) =>
+        /Unused eslint-disable directive/.test(message.message),
+      );
+      expect(unused).toHaveLength(1);
+      expect(unused[0].severity).toBe(2);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 
-  it("gives each present suppression its reason in the comment itself", async () => {
-    for (const filePath of PRESENT_SUPPRESSIONS) {
-      const directives = readFileSync(path.join(projectRoot, filePath), "utf8")
-        .split("\n")
-        .filter((line) => line.includes("eslint-disable-next-line"));
-      expect(directives.length, filePath).toBeGreaterThan(0);
-      for (const directive of directives) {
-        expect(directive, filePath).toMatch(
-          /eslint-disable-next-line @next\/next\/(no-img-element|no-html-link-for-pages) -- \S/,
-        );
+  it(
+    "gives each present suppression its reason in the comment itself",
+    async () => {
+      for (const filePath of PRESENT_SUPPRESSIONS) {
+        const directives = readFileSync(path.join(projectRoot, filePath), "utf8")
+          .split("\n")
+          .filter((line) => line.includes("eslint-disable-next-line"));
+        expect(directives.length, filePath).toBeGreaterThan(0);
+        for (const directive of directives) {
+          expect(directive, filePath).toMatch(
+            /eslint-disable-next-line @next\/next\/(no-img-element|no-html-link-for-pages) -- \S/,
+          );
+        }
       }
-    }
-    const results = await eslint.lintFiles(
-      PRESENT_SUPPRESSIONS.map((filePath) => path.join(projectRoot, filePath)),
-    );
-    expect(results.flatMap((result) => result.messages)).toEqual([]);
-  }, COLD_LOAD_TIMEOUT_MS);
+      const results = await eslint.lintFiles(
+        PRESENT_SUPPRESSIONS.map((filePath) => path.join(projectRoot, filePath)),
+      );
+      expect(results.flatMap((result) => result.messages)).toEqual([]);
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
 });

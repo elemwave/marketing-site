@@ -38,7 +38,13 @@ const ITEMS = [
 ];
 
 /** The applications that moved to The challenges. */
-const APPLICATIONS = ["Radiated emissions", "Radiated immunity", "Conducted susceptibility", "Lightning", "Radar cross section"];
+const APPLICATIONS = [
+  "Radiated emissions",
+  "Radiated immunity",
+  "Conducted susceptibility",
+  "Lightning",
+  "Radar cross section",
+];
 
 /**
  * The picture each item shows: a computer-generated one, Elemwave's own for
@@ -60,7 +66,10 @@ const PICTURES: Record<string, string> = {
 };
 
 /** The Workbench's text, word for word, one entry per paragraph. */
-const WORKBENCH_PARAGRAPHS = ["Geometry, materials, sources, ports and meshing in one place, inside FreeCAD. The Workbench is where an electromagnetic problem gets described — including cable bundles and the complex geometry around them — before any solver runs.", "Everything the solvers need comes from here, in a format they read directly."];
+const WORKBENCH_PARAGRAPHS = [
+  "Geometry, materials, sources, ports and meshing in one place, inside FreeCAD. The Workbench is where an electromagnetic problem gets described — including cable bundles and the complex geometry around them — before any solver runs.",
+  "Everything the solvers need comes from here, in a format they read directly.",
+];
 
 /** The Workbench picture area's name after `Play` or `Pause`: the item, that it is a video, and what it shows. */
 const WORKBENCH_VIDEO_NAME =
@@ -72,43 +81,43 @@ const SUPPLIED_PARAGRAPHS: Record<string, string[]> = {
     "A time-domain solver written for EMC problems.",
     "Cable bundles branch and join, conductors carry their own resistance and inductance, and ngspice circuits close the network at every termination. Layered skins and thin slots are treated where they are, without meshing through them.",
     "No limit on cells, no limit on nodes: the same case runs on your machine or across a cluster. And it is the engine inside the Workbench, whether you drive it from there or run it standalone.",
-    "The solver itself is opensemba/fdtd, open source and maintained in the open."
+    "The solver itself is opensemba/fdtd, open source and maintained in the open.",
   ],
   "DGTD solver": [
     "Some geometry cannot be meshed into cubes without lying about it — curved radomes, swept wings, tapering transitions. opensemba/dgtd solves the same equations on unstructured tetrahedral meshes, curved elements included, so the shape stays what it is.",
     "It handles what the geometry brings with it: dispersive media — Debye, Lorentz and Drude, down to collision profiles that model the atmosphere itself — and thin multilayer sheets through the same subcell treatment the FDTD solver uses.",
-    "Time-domain like its sibling, so one run still covers the whole band. It scales through MPI and OpenMP, runs on CUDA when there is a GPU, and post-processes radar cross section offline over any sweep of frequencies and angles."
+    "Time-domain like its sibling, so one run still covers the whole band. It scales through MPI and OpenMP, runs on CUDA when there is a GPU, and post-processes radar cross section offline over any sweep of frequencies and angles.",
   ],
   "Cable Solver": [
     "A harness is not a lumped element. Its conductors are close enough to couple to each other, and long enough to carry fields in ways a circuit model cannot follow — which is why the Cable Solver treats each bundle as a multiconductor transmission line, coupled to the 3D field around it.",
     "Every conductor sees the field and feeds its own currents back into it. That bidirectional coupling is what makes crosstalk between conductors, field-to-cable coupling under a radiated threat and signal integrity along a harness all the same problem, solved at once.",
-    "The transmission-line engine is opensemba/tulip, which computes the per-unit-length capacitance and inductance matrices for networks of arbitrary complexity. Circuits described in SPICE close the network at every termination."
+    "The transmission-line engine is opensemba/tulip, which computes the per-unit-length capacitance and inductance matrices for networks of arbitrary complexity. Circuits described in SPICE close the network at every termination.",
   ],
   "Multilayer surface impedances": [
     "A carbon-fibre skin, a metallised coating, paint over metal: surfaces a few microns thick, in a model metres across. Meshing them would mean a grid far finer than the physics needs, so they are carried as a surface impedance instead — the layers decide how much field passes, and the grid stays where it was.",
     "That is what makes shielding effectiveness of composite panels, lightning current through a coated skin or HIRF coupling through a fuselage answerable without remeshing the whole platform.",
-    "The method has been through peer review more than once, and it has been extended since: subgridding boundary conditions for lossy thin layers, and a formulation that carries geometrical and material uncertainties through the same thin panels, so the answer comes with its spread rather than as a single number."
+    "The method has been through peer review more than once, and it has been extended since: subgridding boundary conditions for lossy thin layers, and a formulation that carries geometrical and material uncertainties through the same thin panels, so the answer comes with its spread rather than as a single number.",
   ],
   "Open and auditable": [
     "Elemwave is built on open-source tools — FreeCAD, Gmsh, opensemba — and the parts that make them work together. What it adds on top is not a wrapper: it is a battery of tests the whole stack has to pass before it ships, and a set of methods that are published rather than proprietary.",
     "Nothing is hidden. What you see is what is simulated, down to the equations.",
     "And because the code is yours to read, you can put it under your own tests and extend it to your own problem.",
-    "What you get is not a black box but a toolbox, for you and for the AI agents working with you. You and your agents can read every tool, see how it reaches its answer and adjust it until the simulation fits your own problem."
+    "What you get is not a black box but a toolbox, for you and for the AI agents working with you. You and your agents can read every tool, see how it reaches its answer and adjust it until the simulation fits your own problem.",
   ],
-  "HPC": [
+  HPC: [
     "The same case, on one core or across a cluster. Nothing in the model changes when you add nodes or threads, and there is no cap on either: the decomposition follows the problem, not a licence.",
     "Each build is compiled for the machine it will run on — flags tuned to that host's architecture, so the run goes as fast as the hardware allows. That only works because the source is open: with a binary you run what the vendor shipped, optimised for the average machine rather than yours.",
-    "The solvers carry their own parallel back ends — MPI across nodes, OpenMP within each one, GPU offload where there is one. Problems this size stop being exceptions: we routinely run simulations with billions of cells, a full platform with every harness in it among them."
+    "The solvers carry their own parallel back ends — MPI across nodes, OpenMP within each one, GPU offload where there is one. Problems this size stop being exceptions: we routinely run simulations with billions of cells, a full platform with every harness in it among them.",
   ],
   "SPICE coupling": [
     "A termination is rarely a resistor. Filters, protection devices and nonlinear loads all behave differently depending on what reaches them, and a fixed impedance cannot follow that.",
-    "So the circuits are described in SPICE — whatever the model, however nonlinear — and solved by ngspice, step by step with the 3D field and the Cable Solver's transmission lines. Field and circuit act on each other at every time step, not one after the other."
+    "So the circuits are described in SPICE — whatever the model, however nonlinear — and solved by ngspice, step by step with the 3D field and the Cable Solver's transmission lines. Field and circuit act on each other at every time step, not one after the other.",
   ],
   "Material characterisation service": [
     "A model of a composite fuselage or a shielded harness needs numbers that most datasheets do not give: how well a carbon-fibre laminate conducts, how much a panel shields, how much a cable's shield lets through.",
     "Elemwave measures them for you, as a service. We characterise the electromagnetic properties of carbon-fibre materials, measure the shielding effectiveness of materials and panels, and measure the transfer impedance of cable shields, on samples of your own.",
-    "Measured values are what a simulation's materials and cables are described with, so your model can start from your own data rather than from assumed values."
-  ]
+    "Measured values are what a simulation's materials and cables are described with, so your model can start from your own data rather than from assumed values.",
+  ],
 };
 
 /**
@@ -143,7 +152,8 @@ const UNSUPPORTED_CLAIMS = [
 const SIMULATION = "Simulation service";
 
 /** American spellings the site's British copy does not use. */
-const AMERICAN_SPELLINGS = /color|organiz|optimiz|analyz|characteriz|center\b|modeling|behavior|license/i;
+const AMERICAN_SPELLINGS =
+  /color|organiz|optimiz|analyz|characteriz|center\b|modeling|behavior|license/i;
 
 /** The closing paragraph that links a capability's two papers. */
 const PAPERS_PARAGRAPH = /^Peer-reviewed by the scientific community: /;
@@ -310,19 +320,30 @@ describe("SoftwareSection", () => {
   });
 
   it("renders no item in its server markup", () => {
-    expect(serverMarkupFacts(<SoftwareSection />, ITEMS)).toEqual({ missingLabels: [], itemMarkup: [] });
+    expect(serverMarkupFacts(<SoftwareSection />, ITEMS)).toEqual({
+      missingLabels: [],
+      itemMarkup: [],
+    });
   });
 
   it("shows the first capability chosen and announces it", () => {
     render(<SoftwareSection />);
 
-    expect(firstChoice("Multilayer surface impedances")).toEqual({ pressed: ["Multilayer surface impedances"], title: "Multilayer surface impedances", announcement: "Multilayer surface impedances" });
+    expect(firstChoice("Multilayer surface impedances")).toEqual({
+      pressed: ["Multilayer surface impedances"],
+      title: "Multilayer surface impedances",
+      announcement: "Multilayer surface impedances",
+    });
   });
 
   it("shows only the last of several capabilities chosen in quick succession, starting from none", () => {
     render(<SoftwareSection />);
 
-    expect(chooseInTurn(["HPC", "Cable Solver", "DGTD solver"])).toEqual({ before: [], pressed: ["DGTD solver"], title: "DGTD solver" });
+    expect(chooseInTurn(["HPC", "Cable Solver", "DGTD solver"])).toEqual({
+      before: [],
+      pressed: ["DGTD solver"],
+      title: "DGTD solver",
+    });
   });
 
   it("moves the emphasis when another tab is chosen", () => {
@@ -365,22 +386,36 @@ describe("SoftwareSection", () => {
   it("brings the item card into view, no further than needed, when a tab is activated, keeping focus on the tab", () => {
     render(<SoftwareSection />);
 
-    expect(scrollsOnActivation("FDTD solver")).toEqual({ calls: [{ options: { block: "nearest" }, onItemCard: true }], focusStayed: true });
+    expect(scrollsOnActivation("FDTD solver")).toEqual({
+      calls: [{ options: { block: "nearest" }, onItemCard: true }],
+      focusStayed: true,
+    });
   });
 
   it("keeps the selected item and its content when it is chosen again", () => {
     render(<SoftwareSection />);
 
-    for (const name of ["Multilayer surface impedances", "Open and auditable", "Material characterisation service", "Simulation service"]) {
+    for (const name of [
+      "Multilayer surface impedances",
+      "Open and auditable",
+      "Material characterisation service",
+      "Simulation service",
+    ]) {
       expect(chosenAgain(name), name).toEqual({
         reselected: { pressed: [name], title: name, contentChanged: false, announcement: name },
-        scrolls: { calls: [{ options: { block: "nearest" }, onItemCard: true }], focusStayed: true },
+        scrolls: {
+          calls: [{ options: { block: "nearest" }, onItemCard: true }],
+          focusStayed: true,
+        },
       });
     }
   });
 
   it("shows no capability again when the section is shown afresh", () => {
-    expect(shownAfreshAfterChoosing(() => render(<SoftwareSection />), "HPC")).toEqual({ pressed: [], itemTitles: 0 });
+    expect(shownAfreshAfterChoosing(() => render(<SoftwareSection />), "HPC")).toEqual({
+      pressed: [],
+      itemTitles: 0,
+    });
   });
 
   it("offers none of the removed feature items or their paragraphs", () => {
@@ -389,11 +424,21 @@ describe("SoftwareSection", () => {
     for (const name of ITEMS) {
       select(name);
       const text = container.textContent ?? "";
-      const itemNames = [...screen.getAllByRole("button"), screen.getByRole("heading", { level: 3 })].map(
-        (element) => element.textContent ?? "",
-      );
-      for (const removed of [/^Boundaries$/i, /^Rectilinear Grid$/i, /^Far Field Detectors$/i, /^Time Snapshots$/i, /^Frequency Slices$/i]) {
-        expect(itemNames.some((itemName) => removed.test(itemName)), `${removed}`).toBe(false);
+      const itemNames = [
+        ...screen.getAllByRole("button"),
+        screen.getByRole("heading", { level: 3 }),
+      ].map((element) => element.textContent ?? "");
+      for (const removed of [
+        /^Boundaries$/i,
+        /^Rectilinear Grid$/i,
+        /^Far Field Detectors$/i,
+        /^Time Snapshots$/i,
+        /^Frequency Slices$/i,
+      ]) {
+        expect(
+          itemNames.some((itemName) => removed.test(itemName)),
+          `${removed}`,
+        ).toBe(false);
       }
       for (const paragraph of REMOVED_PARAGRAPHS) {
         expect(text).not.toContain(paragraph);
@@ -426,14 +471,18 @@ describe("SoftwareSection", () => {
 
   it("shows the corrected supplied text as the Our Solution introduction and nothing of the previous one", () => {
     const { container } = render(<SoftwareSection />);
-    const description = screen.getByRole("heading", { level: 2, name: "Our Solution" }).parentElement?.querySelector("h2 + div + p");
+    const description = screen
+      .getByRole("heading", { level: 2, name: "Our Solution" })
+      .parentElement?.querySelector("h2 + div + p");
 
     expect(description?.textContent).toBe(SOLUTION_INTRODUCTION);
     for (const previous of PREVIOUS_INTRODUCTION) {
       expect(description?.textContent).not.toContain(previous);
     }
     expect(description?.querySelectorAll("a")).toHaveLength(0);
-    expect(container.textContent).not.toContain("High-precision tools for modelling transmission lines");
+    expect(container.textContent).not.toContain(
+      "High-precision tools for modelling transmission lines",
+    );
   });
 
   it("shows the Our Solution heading and not the old one", () => {
@@ -478,7 +527,14 @@ describe("SoftwareSection", () => {
   it("shows the FDTD solver's own picture, and no other item's, after moving quickly between it and other items", () => {
     render(<SoftwareSection />);
 
-    const shownInTurn = ["FDTD solver", "Cable Solver", "FDTD solver", "HPC", "Cable Solver", "FDTD solver"].map((name) => {
+    const shownInTurn = [
+      "FDTD solver",
+      "Cable Solver",
+      "FDTD solver",
+      "HPC",
+      "Cable Solver",
+      "FDTD solver",
+    ].map((name) => {
       select(name);
       return { name, file: shownFile(), label: picture().getAttribute("aria-label") };
     });
@@ -486,11 +542,9 @@ describe("SoftwareSection", () => {
     expect(shownInTurn.map(({ name, file }) => ({ name, file }))).toEqual(
       shownInTurn.map(({ name }) => ({ name, file: PICTURES[name] })),
     );
-    expect(shownInTurn.filter(({ name }) => name === "FDTD solver").map(({ label }) => label)).toEqual([
-      FDTD_SOLVER_PICTURE_NAME,
-      FDTD_SOLVER_PICTURE_NAME,
-      FDTD_SOLVER_PICTURE_NAME,
-    ]);
+    expect(
+      shownInTurn.filter(({ name }) => name === "FDTD solver").map(({ label }) => label),
+    ).toEqual([FDTD_SOLVER_PICTURE_NAME, FDTD_SOLVER_PICTURE_NAME, FDTD_SOLVER_PICTURE_NAME]);
   });
 
   it("shows the supplied multilayer surface impedances text", () => {
@@ -508,13 +562,17 @@ describe("SoftwareSection", () => {
     select("Conformal modelling");
     const text = cardText();
 
-    expect(missingPhrases(text, [
-      "represented conformally within the regular grid",
-      "staircase error of a purely cubic mesh",
-      "conformal treatment extends to surface impedances",
-      "curved multilayer skins",
-    ])).toEqual([]);
-    expect(phrasesFound(text, ["curved aircraft and vehicle skins", "resonances"])).toBeGreaterThanOrEqual(1);
+    expect(
+      missingPhrases(text, [
+        "represented conformally within the regular grid",
+        "staircase error of a purely cubic mesh",
+        "conformal treatment extends to surface impedances",
+        "curved multilayer skins",
+      ]),
+    ).toEqual([]);
+    expect(
+      phrasesFound(text, ["curved aircraft and vehicle skins", "resonances"]),
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("shows the supplied Cable Solver text, then its papers", () => {
@@ -538,7 +596,14 @@ describe("SoftwareSection", () => {
     select("Cable Solver");
     const text = cardText();
 
-    expect(missingPhrases(text, ["multiconductor transmission line", "opensemba/tulip", "SPICE", "networks of arbitrary complexity"])).toEqual([]);
+    expect(
+      missingPhrases(text, [
+        "multiconductor transmission line",
+        "opensemba/tulip",
+        "SPICE",
+        "networks of arbitrary complexity",
+      ]),
+    ).toEqual([]);
     expect(text).not.toMatch(/complex (transmission line|MTL) structures/i);
   });
 
@@ -590,9 +655,14 @@ describe("SoftwareSection", () => {
       select(name);
       const papers = paperLinks();
 
-      expect(papers.map((link) => link.getAttribute("href")), name).toEqual(PAPERS[name] ?? []);
+      expect(
+        papers.map((link) => link.getAttribute("href")),
+        name,
+      ).toEqual(PAPERS[name] ?? []);
       if (papers.length > 0) {
-        expect(papers[0].closest("p")?.textContent, name).toMatch(/^Peer-reviewed by the scientific community: /);
+        expect(papers[0].closest("p")?.textContent, name).toMatch(
+          /^Peer-reviewed by the scientific community: /,
+        );
       }
       for (const link of papers) {
         expect(link).toHaveAttribute("target", "_blank");
@@ -647,7 +717,9 @@ describe("SoftwareSection", () => {
 
     expect(itemParagraphs()).toEqual(SUPPLIED_PARAGRAPHS["Material characterisation service"]);
     expect(softwareLinkNames()).toEqual([]);
-    expect(missingPhrases(text, ["carbon-fibre", "shielding effectiveness", "transfer impedance"])).toEqual([]);
+    expect(
+      missingPhrases(text, ["carbon-fibre", "shielding effectiveness", "transfer impedance"]),
+    ).toEqual([]);
     expect(UNSUPPORTED_CLAIMS.filter((claim) => claim.test(text)).map(String)).toEqual([]);
   });
 
@@ -662,20 +734,38 @@ describe("SoftwareSection", () => {
   it("says the Simulation service is run for the visitor, as a service, on Elemwave's own resources", () => {
     const { text } = simulationItem();
 
-    expect(missingPhrases(text, ["for you", "as a service", "your own design", "our own computing resources", "the results"])).toEqual([]);
+    expect(
+      missingPhrases(text, [
+        "for you",
+        "as a service",
+        "your own design",
+        "our own computing resources",
+        "the results",
+      ]),
+    ).toEqual([]);
   });
 
   it("says the Simulation service is for a visitor without the infrastructure or software of their own", () => {
     const { text } = simulationItem();
 
-    expect(missingPhrases(text, ["no hardware to buy", "no software to set up", "the answer rather than the tool"])).toEqual([]);
+    expect(
+      missingPhrases(text, [
+        "no hardware to buy",
+        "no software to set up",
+        "the answer rather than the tool",
+      ]),
+    ).toEqual([]);
   });
 
   it("says the Simulation service runs with the tools the section describes, naming none of them", () => {
     const { text } = simulationItem();
 
     expect(missingPhrases(text, ["the same tools"])).toEqual([]);
-    expect(ITEMS.filter((name) => name !== SIMULATION && text.toLowerCase().includes(name.toLowerCase()))).toEqual([]);
+    expect(
+      ITEMS.filter(
+        (name) => name !== SIMULATION && text.toLowerCase().includes(name.toLowerCase()),
+      ),
+    ).toEqual([]);
   });
 
   it("links nothing and claims nothing unsupported in the Simulation service text", () => {
@@ -728,7 +818,9 @@ describe("SoftwareSection", () => {
         .queryAllByRole("link")
         .map((link) => `${link.textContent} ${link.getAttribute("href")}`);
       const shown = [cardText(), ...links].join(" ");
-      return TESSELLATOR_NAMES.filter(({ pattern }) => pattern.test(shown)).map(({ name }) => `${item}: ${name}`);
+      return TESSELLATOR_NAMES.filter(({ pattern }) => pattern.test(shown)).map(
+        ({ name }) => `${item}: ${name}`,
+      );
     });
 
     expect(screen.queryByRole("button", { name: "Tessellator Mesher" })).toBeNull();
@@ -750,7 +842,15 @@ describe("SoftwareSection", () => {
         autoplay: video.autoplay,
         controls: video.hasAttribute("controls"),
       })),
-    ).toEqual([{ src: "/images/solution-ew-workbench.mp4", muted: true, loop: true, autoplay: true, controls: false }]);
+    ).toEqual([
+      {
+        src: "/images/solution-ew-workbench.mp4",
+        muted: true,
+        loop: true,
+        autoplay: true,
+        controls: false,
+      },
+    ]);
     expect(still.style.backgroundImage).toContain("/images/solution-ew-workbench.jpg");
     expect(document.querySelectorAll("iframe")).toHaveLength(0);
   });
@@ -759,7 +859,9 @@ describe("SoftwareSection", () => {
     render(<SoftwareSection />);
 
     expect(ownPictureOf("The Workbench").name).toBe(`Play ${WORKBENCH_VIDEO_NAME}`);
-    expect(screen.getByRole("button", { name: `Play ${WORKBENCH_VIDEO_NAME}` })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `Play ${WORKBENCH_VIDEO_NAME}` }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /EW Workbench video/ })).toBeNull();
   });
 

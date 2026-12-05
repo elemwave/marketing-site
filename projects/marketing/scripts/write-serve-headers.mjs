@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import inlineScriptHashes from "../../../tools/inline-script-hashes/index.js";
 
-const { applyHashes, collectHashes, contentPolicyLengthFailure, deployedContentSecurityPolicy } = inlineScriptHashes;
+const { applyHashes, collectHashes, contentPolicyLengthFailure, deployedContentSecurityPolicy } =
+  inlineScriptHashes;
 
 const projectRoot = resolve(import.meta.dirname, "..");
 const exportDirectory = join(projectRoot, "out");
@@ -18,7 +19,9 @@ const lengthFailure = contentPolicyLengthFailure(
   hashes.length,
 );
 if (lengthFailure !== undefined) {
-  console.error(`${lengthFailure}\nout/serve.json was not written, so the browser-test server does not start.`);
+  console.error(
+    `${lengthFailure}\nout/serve.json was not written, so the browser-test server does not start.`,
+  );
   process.exit(1);
 }
 

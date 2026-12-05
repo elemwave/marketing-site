@@ -15,9 +15,7 @@ export function expectNavyParentDoesNotClipOverflow(): void {
   const navyParent = screen.getByRole("banner").parentElement;
   expect(navyParent).not.toBeNull();
   expect(navyParent?.className.split(/\s+/)).not.toContain("overflow-hidden");
-  expect(screen.getByRole("main").className.split(/\s+/)).not.toContain(
-    "overflow-hidden",
-  );
+  expect(screen.getByRole("main").className.split(/\s+/)).not.toContain("overflow-hidden");
 }
 
 export function expectNoPageOwnedHeaderBand(): void {

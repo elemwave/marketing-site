@@ -8,11 +8,11 @@ JavaScript the build targets and the browser suite exercises.
 `browserslist` in [`projects/marketing/package.json`](../projects/marketing/package.json):
 
 | Browser | From |
-| :--- | :--- |
-| Chrome | 111 |
-| Edge | 111 |
-| Firefox | 128 |
-| Safari | 16.4 |
+| :------ | :--- |
+| Chrome  | 111  |
+| Edge    | 111  |
+| Firefox | 128  |
+| Safari  | 16.4 |
 
 Those baselines are what the build's output targets. Anything older may load and
 is not supported.

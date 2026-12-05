@@ -48,10 +48,7 @@ describe("countByFileAndRule", () => {
   });
 
   it("omits files with no findings, so a clean file never enters the baseline", () => {
-    const counts = countByFileAndRule(
-      [result("/app/src/clean.tsx", [])],
-      "/app",
-    );
+    const counts = countByFileAndRule([result("/app/src/clean.tsx", [])], "/app");
 
     expect(counts).toEqual({});
   });

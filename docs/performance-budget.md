@@ -13,11 +13,11 @@ everything published.
 
 ## Metrics
 
-| Metric | What it covers | Why |
-| :--- | :--- | :--- |
-| `javascriptGzippedBytes` | Every `.js` file under `_next/static`, gzipped | What the browser parses and executes before the page is interactive |
-| `largestImageBytes` | The heaviest single image in the export | One oversized asset delays a page on its own, and an average hides it |
-| `totalExportBytes` | Everything published | The ceiling on what the site can cost a visitor |
+| Metric                   | What it covers                                 | Why                                                                   |
+| :----------------------- | :--------------------------------------------- | :-------------------------------------------------------------------- |
+| `javascriptGzippedBytes` | Every `.js` file under `_next/static`, gzipped | What the browser parses and executes before the page is interactive   |
+| `largestImageBytes`      | The heaviest single image in the export        | One oversized asset delays a page on its own, and an average hides it |
+| `totalExportBytes`       | Everything published                           | The ceiling on what the site can cost a visitor                       |
 
 JavaScript alone would not be a useful budget here.
 At the measurement below it is under three per cent of the export;

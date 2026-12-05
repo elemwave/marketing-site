@@ -81,10 +81,7 @@ function reducedMotionQuery(css: string): {
   return extractBalancedBlock(css, index);
 }
 
-function ruleDeclarations(
-  block: string,
-  selector: string,
-): Record<string, string> {
+function ruleDeclarations(block: string, selector: string): Record<string, string> {
   const pattern = new RegExp(`(^|\\s)${selector}\\s*\\{`);
   const match = pattern.exec(block);
   if (!match) {
@@ -102,9 +99,7 @@ function ruleDeclarations(
     if (colon === -1) {
       continue;
     }
-    declarations[trimmed.slice(0, colon).trim()] = trimmed
-      .slice(colon + 1)
-      .trim();
+    declarations[trimmed.slice(0, colon).trim()] = trimmed.slice(colon + 1).trim();
   }
   return declarations;
 }
@@ -112,17 +107,13 @@ function ruleDeclarations(
 describe("the muted body text colour", () => {
   it("should reach the WCAG AA contrast minimum for normal text against white", () => {
     const inkMuted = readCustomProperty("--color-ink-muted");
-    expect(contrastRatio(inkMuted, "#ffffff")).toBeGreaterThanOrEqual(
-      MINIMUM_NORMAL_TEXT_CONTRAST,
-    );
+    expect(contrastRatio(inkMuted, "#ffffff")).toBeGreaterThanOrEqual(MINIMUM_NORMAL_TEXT_CONTRAST);
   });
 
   it("should reach the WCAG AA contrast minimum for normal text against the surface background", () => {
     const inkMuted = readCustomProperty("--color-ink-muted");
     const surface = readCustomProperty("--color-surface");
-    expect(contrastRatio(inkMuted, surface)).toBeGreaterThanOrEqual(
-      MINIMUM_NORMAL_TEXT_CONTRAST,
-    );
+    expect(contrastRatio(inkMuted, surface)).toBeGreaterThanOrEqual(MINIMUM_NORMAL_TEXT_CONTRAST);
   });
 });
 
@@ -130,9 +121,7 @@ describe("the science carousel's idle dot", () => {
   it("should reach the WCAG AA contrast minimum for a non-text control against the surface background", () => {
     const dotIdle = readCustomProperty("--color-dot-idle");
     const surface = readCustomProperty("--color-surface");
-    expect(contrastRatio(dotIdle, surface)).toBeGreaterThanOrEqual(
-      MINIMUM_NON_TEXT_CONTRAST,
-    );
+    expect(contrastRatio(dotIdle, surface)).toBeGreaterThanOrEqual(MINIMUM_NON_TEXT_CONTRAST);
   });
 });
 
@@ -155,19 +144,13 @@ describe("the page shell", () => {
 
   it("should grow the main landmark's own last child too, so its background reaches the footer instead of plain body space", () => {
     const css = readStylesheet();
-    const lastChild = ruleDeclarations(
-      css,
-      escapeRegExp("#main-content > :last-child"),
-    );
+    const lastChild = ruleDeclarations(css, escapeRegExp("#main-content > :last-child"));
     expect(lastChild["flex"]).toBe("1 1 auto");
   });
 
   it("should centre the grown last child's own content in the leftover height, on every page, not only one", () => {
     const css = readStylesheet();
-    const lastChild = ruleDeclarations(
-      css,
-      escapeRegExp("#main-content > :last-child"),
-    );
+    const lastChild = ruleDeclarations(css, escapeRegExp("#main-content > :last-child"));
     expect(lastChild["display"]).toBe("flex");
     expect(lastChild["flex-direction"]).toBe("column");
     expect(lastChild["justify-content"]).toBe("center");

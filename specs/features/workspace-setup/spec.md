@@ -9,6 +9,7 @@ The development application SHALL allow the local development host and
 Overboards preview hosts to load the client resources needed for interaction.
 
 #### Scenario: An Overboards preview loads the development application
+
 - **WHEN** a preview is opened at an `*.overboards.aircury.net` host without
   an origin override
 - **THEN** the application's client resources load
@@ -21,6 +22,7 @@ infrastructure dependency directories with directories writable by the
 invoking user before installing dependencies.
 
 #### Scenario: Container-created dependency directories already exist
+
 - **WHEN** dependency preparation runs after a container has created app
   or infrastructure dependency directories
 - **THEN** those dependency directories are removed and recreated for
@@ -29,6 +31,7 @@ invoking user before installing dependencies.
   directories owned by root
 
 #### Scenario: Dependency preparation runs repeatedly
+
 - **WHEN** dependency preparation runs more than once in the same
   checkout
 - **THEN** each run completes from the dependency directories left by
@@ -49,17 +52,20 @@ to hand a root-owned directory back to that user (`node-modules-ownership` and
 behind belongs to `HOST_UID` and `HOST_GID`.
 
 #### Scenario: make runs under sudo
+
 - **WHEN** a user who is not root runs a `make` command under `sudo` without
   exporting `HOST_UID` or `HOST_GID`
 - **THEN** its containers run as that user and group, not as root
 - **AND** the files they create in the working tree belong to that user
 
 #### Scenario: make runs without sudo
+
 - **WHEN** a `make` command runs without `sudo` and without `HOST_UID` or
   `HOST_GID` exported
 - **THEN** its containers run as the invoking user's own user and group
 
 #### Scenario: The caller exports the identity
+
 - **WHEN** a `make` command runs with `HOST_UID` and `HOST_GID` exported,
   under `sudo` or not
 - **THEN** its containers run as the exported user and group
@@ -71,24 +77,28 @@ dependencies whenever the installed set is not known to match them, and SHALL
 skip installation only when it is, reporting which it did.
 
 #### Scenario: A dependency was added after the environment was initialised
+
 - **WHEN** dependency preparation runs against an environment initialised
   before the declared dependencies changed
 - **THEN** the declared dependencies are installed
 - **AND** the output states that installation ran
 
 #### Scenario: The declared dependencies have not changed
+
 - **WHEN** dependency preparation runs again after a successful installation
   and neither the dependency manifest nor its lock file has changed
 - **THEN** no installation takes place
 - **AND** the output states that installation was skipped
 
 #### Scenario: The installation has unknown provenance
+
 - **WHEN** dependency preparation runs against an installation that holds
   dependencies but carries no record of the declared dependencies it was made
   from
 - **THEN** the declared dependencies are installed
 
 #### Scenario: An installation fails
+
 - **WHEN** an installation fails
 - **THEN** no record is left that the installed set is current
 - **AND** the next run installs again
@@ -103,12 +113,14 @@ leave a workspace alone when it is, reporting which it did for each. The app
 and the infrastructure workspaces SHALL be judged independently.
 
 #### Scenario: The declared dependencies have not changed
+
 - **WHEN** workspace dependency preparation runs again after a successful
   installation and no manifest or lock file has changed
 - **THEN** no installation takes place
 - **AND** the output states that installation was skipped
 
 #### Scenario: A lock file changed after the workspace was installed
+
 - **WHEN** workspace dependency preparation runs after a manifest or lock file
   changed
 - **THEN** the affected workspace is installed again
@@ -130,22 +142,26 @@ built is not a dependency installation in this sense: the image build's own
 layer cache keeps it.
 
 #### Scenario: A worker offers a cache that can be used
+
 - **WHEN** an installation runs on a worker whose cache can be written
 - **THEN** every package it downloads is kept in the project's place in that
   cache
 - **AND** nothing of the cache is written inside the checkout
 
 #### Scenario: A second installation finds every package in the cache
+
 - **WHEN** dependencies the cache already holds are installed again into an
   empty installation, with the package registry unreachable
 - **THEN** the installation succeeds from the cache alone
 
 #### Scenario: No cache is offered
+
 - **WHEN** no shared package cache is offered
 - **THEN** every installation keeps nothing it downloads once it ends
 - **AND** nothing about a shared cache is reported
 
 #### Scenario: A cache that cannot be used
+
 - **WHEN** the offered cache cannot be created or written, or stopped being
   writable since an earlier command used it
 - **THEN** one message names the cache and says it is not used, at most once
@@ -154,6 +170,7 @@ layer cache keeps it.
   would have if none had been offered
 
 #### Scenario: A red run fills a fresh dependency volume
+
 - **WHEN** a convergence red run fills a fresh dependency volume on a worker
   whose cache can be used
 - **THEN** the volume is filled from the shared cache
@@ -171,31 +188,37 @@ refreshes it, and change nothing in the working tree. Checks that run inside
 the application container are unaffected.
 
 #### Scenario: Only the application install was refreshed
+
 - **WHEN** a lock file changed and only the application-serving install was
   refreshed
 - **THEN** each affected check exits with a failure before producing a result
 - **AND** the message names the out-of-date workspace and `make deps-workspace`
 
 #### Scenario: The workspace install was refreshed
+
 - **WHEN** the workspace install has been refreshed
 - **THEN** the same checks run without refusing
 
 #### Scenario: The install has unknown provenance
+
 - **WHEN** a workspace holds dependencies but carries no record of the declared
   dependencies it was made from
 - **THEN** the checks that read it refuse to run
 
 #### Scenario: One workspace is stale
+
 - **WHEN** one workspace is current and the other is not
 - **THEN** only the out-of-date workspace is named
 
 #### Scenario: The duplication check meets a stale app install
+
 - **WHEN** the duplication check runs in any of its modes and the app
   workspace's install is not known to match its declared dependencies
 - **THEN** it exits as unusable tooling before measuring anything
 - **AND** the message names `projects/marketing` and `make deps-workspace`
 
 #### Scenario: The full verification gate runs
+
 - **WHEN** the full gate runs
 - **THEN** it refreshes both installs first, so the refusal adds no step and no
   failure
@@ -210,27 +233,32 @@ on the tree alone. The detector's version moves only together with
 re-recording the duplication budgets in the same change.
 
 #### Scenario: The check runs with the workspace installed
+
 - **WHEN** the workspace dependencies are installed and current and the
   duplication check runs in its check, report or update mode
 - **THEN** it measures with the installed detector, with no network access
 - **AND** it fetches nothing from a package registry
 
 #### Scenario: The detector's version is read
+
 - **WHEN** the app workspace's declared development dependencies are read
 - **THEN** the detector appears at one exact version with no range
 - **AND** the app workspace's lock file records it and its whole dependency
   tree
 
 #### Scenario: An unchanged tree is measured the same each time
+
 - **WHEN** the check runs again on a tree that has not changed
 - **THEN** every area's reported figure is the one it reported the first time
 
 #### Scenario: Two checks run at once
+
 - **WHEN** two duplication checks run at once against the same tree
 - **THEN** both read the installed detector read-only and report the same
   figures
 
 #### Scenario: The detector fails to run
+
 - **WHEN** the installed detector starts but fails or writes no report
 - **THEN** the check exits as unusable tooling and shows the detector's output
 
@@ -243,17 +271,20 @@ that proves to need its script SHALL be built by name where its install runs,
 and every other package's script SHALL stay withheld.
 
 #### Scenario: An app workspace install runs
+
 - **WHEN** the app workspace's dependencies are installed, by the application
   container's preparation, the workspace preparation, the isolated test runs or
   a direct clean install in that directory
 - **THEN** no package's install script runs
 
 #### Scenario: An infrastructure workspace install runs
+
 - **WHEN** the infrastructure workspace's dependencies are installed, including
   the clean install in the release job
 - **THEN** no package's install script runs
 
 #### Scenario: The release installs the live-publication browser
+
 - **WHEN** the release job installs the browser automation library after it has
   taken the cloud role
 - **THEN** that install runs no package's install script
@@ -261,11 +292,13 @@ and every other package's script SHALL stay withheld.
   install
 
 #### Scenario: A package that declares an install script is added later
+
 - **WHEN** a dependency update adds or updates a package that declares an
   install script
 - **THEN** installing it runs no script
 
 #### Scenario: A locked package needs its install script
+
 - **WHEN** a locked package proves to need its install script to work
 - **THEN** that one package is built by name where its install runs
 - **AND** every other package's script stays withheld
@@ -279,15 +312,18 @@ same line. An action held inside the repository SHALL be referred to by its
 path.
 
 #### Scenario: A workflow refers to an external action
+
 - **WHEN** a workflow step uses an action that lives outside the repository
 - **THEN** the reference names a full commit, not a tag or a branch
 - **AND** the same line names the release that commit belongs to
 
 #### Scenario: A workflow refers to the repository's own action
+
 - **WHEN** a workflow step uses an action held inside the repository
 - **THEN** the reference is its path
 
 #### Scenario: An external action is updated
+
 - **WHEN** a dependency update moves an external action to a newer release
 - **THEN** the commit and its trailing release comment move together in the
   same change
@@ -302,15 +338,18 @@ token and the checkout is named, with the reason, beside the step and in the
 README's verification section.
 
 #### Scenario: A job is added to a workflow
+
 - **WHEN** a job is added to a workflow without its own permissions
 - **THEN** it holds no token permission, the identity token included
 
 #### Scenario: A step runs after a checkout
+
 - **WHEN** any step, a third-party action or an install script included, runs
   after a checkout in the same job
 - **THEN** it finds no repository token stored in the working copy
 
 #### Scenario: Deploy verifies a revision after its checkout
+
 - **WHEN** Deploy's publication gate fetches the branch and the named revision
   after a checkout that kept no token
 - **THEN** the fetches succeed, because the repository is public
@@ -327,21 +366,25 @@ head repository, the branch and the event, so another workflow on the same
 branch never shares it.
 
 #### Scenario: A draft pull request is opened or pushed to
+
 - **WHEN** a pull request that is a draft is opened, reopened or pushed to
 - **THEN** no check job runs
 - **AND** the `CI` check passes with a notice that the gate does not start on
   a draft pull request
 
 #### Scenario: A draft is marked ready for review
+
 - **WHEN** a draft pull request is marked ready for review
 - **THEN** every check job runs and `CI` reports their result
 
 #### Scenario: A ready pull request is returned to draft
+
 - **WHEN** a pull request whose gate is running is converted to a draft
 - **THEN** the run in progress is cancelled
 - **AND** the `CI` check reports the gate as not started, not as failed
 
 #### Scenario: A push to a trusted branch
+
 - **WHEN** a commit is pushed to `staging` or `main`
 - **THEN** every check job runs and a passing revision is dispatched for
   deployment as before
@@ -358,21 +401,25 @@ calendar month after the day it runs: the same day of the following month, or
 that month's last day where it has no such day.
 
 #### Scenario: An advisory reaches only development tooling
+
 - **WHEN** a high or critical advisory affects a package installed only as a
   development dependency, and no exception covers it
 - **THEN** the audit fails
 - **AND** the output names the package and the advisory
 
 #### Scenario: A current exception covers the advisory
+
 - **WHEN** the same advisory is covered by an exception whose expiry has not
   passed
 - **THEN** the audit passes
 
 #### Scenario: An exception no longer applies
+
 - **WHEN** an exception has expired, or matches no advisory the audit reports
 - **THEN** the audit fails and names the exception
 
 #### Scenario: An exception expires more than a month ahead
+
 - **WHEN** an exception's expiry is later than one calendar month after the
   day the audit runs
 - **THEN** the audit fails and names the exception and the one-month rule
@@ -380,6 +427,7 @@ that month's last day where it has no such day.
   such as 28 February for an audit run on 31 January, is accepted
 
 #### Scenario: A recorded advisory is below the blocking threshold
+
 - **WHEN** an advisory below the high severity threshold is covered by a
   current exception
 - **THEN** the exception is recognised as matching the reported advisory
@@ -389,6 +437,7 @@ that month's last day where it has no such day.
   become a blocking finding
 
 #### Scenario: The audit tool answers without a report
+
 - **WHEN** the audit tool answers with anything other than a report the audit
   can read, such as the error it gives when it cannot reach the advisory
   service
@@ -400,26 +449,31 @@ that month's last day where it has no such day.
   removing or extending one
 
 ### Requirement: The lint pass also covers the repository's own tooling
+
 `make lint` SHALL check every JavaScript source and test file under
 `tools/` against rules suited to plain Node.js tooling, as well as
 `projects/marketing` under that project's own, web-framework-specific
 rules.
 
 #### Scenario: A file under tools/ violates a rule
+
 - **WHEN** the lint pass runs and a file under `tools/` violates a rule
 - **THEN** the lint pass fails
 - **AND** the output names the offending file and problem
 
 #### Scenario: tools/ holds no violation
+
 - **WHEN** the lint pass runs against `tools/` as it currently stands
 - **THEN** it reports no problem for `tools/`
 
 #### Scenario: tools/ holds only its own config
+
 - **WHEN** the lint pass runs and `tools/` holds only the lint pass's own
   configuration
 - **THEN** the lint pass exits successfully and reports no problem
 
 ### Requirement: The repository's shell scripts and workflows pass static analysis in the cheap tier
+
 Every tracked shell script SHALL pass the shell analysis (`make lint-shell`,
 ShellCheck at its default severity, following sourced files), and every
 workflow under `.github/workflows/` SHALL pass the workflow lint
@@ -443,37 +497,44 @@ image is built and kept by the build's layer cache, which the shared package
 cache requirement does not govern.
 
 #### Scenario: A shell script or workflow holds a finding
+
 - **WHEN** either check runs and a file it reads holds a finding
 - **THEN** it exits 1
 - **AND** the output names the file, the line and the rule, and says how a
   deliberate exception is written
 
 #### Scenario: A clean tree
+
 - **WHEN** either check runs over the tree as it stands
 - **THEN** it exits 0 and says how many files it checked
 
 #### Scenario: A check that could not run
+
 - **WHEN** the tools image cannot be built or started, the tool errors, or the
   tracked files cannot be listed
 - **THEN** the check exits 2 and says that nothing was verified
 - **AND** the cheap tier fails
 
 #### Scenario: An excused finding
+
 - **WHEN** a shell finding carries a `# shellcheck disable=SCnnnn` directive
   naming its rule directly above the line, with its reason beside it
 - **THEN** the check does not report that finding
 
 #### Scenario: A rule switched off in an rc file
+
 - **WHEN** a `.shellcheckrc` in the repository disables a rule and a script
   breaks that rule
 - **THEN** the shell analysis still reports it and exits 1
 
 #### Scenario: A finding ignored in an actionlint configuration file
+
 - **WHEN** an actionlint configuration file in `.github/` ignores a rule and a
   workflow breaks that rule
 - **THEN** the workflow lint still reports it and exits 1
 
 #### Scenario: A narrowed full gate
+
 - **WHEN** the full gate, the cheap tier or one gate stage is run with a
   `FILES` on the command line, and reaches the shell analysis or the workflow
   lint
@@ -482,6 +543,7 @@ cache requirement does not govern.
   started directly takes `FILES` to narrow
 
 #### Scenario: A CHECK_FILES given to the gate
+
 - **WHEN** the full gate, the cheap tier or one gate stage is run with a
   `CHECK_FILES` on its command line or in the environment, and reaches the
   shell analysis or the workflow lint
@@ -489,21 +551,25 @@ cache requirement does not govern.
   `CHECK_FILES` is given
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
+
 `make lint` SHALL NOT read the report and results `make e2e` leaves in
 `projects/marketing`, and SHALL read every source file of
 `projects/marketing`.
 
 #### Scenario: Lint after the browser tests
+
 - **WHEN** `make e2e` has left its report and results in `projects/marketing`
   and the tree is otherwise unchanged
 - **THEN** `make lint` reports no problem in either and passes as it does on a
   fresh checkout
 
 #### Scenario: Source stays covered
+
 - **WHEN** the lint pass runs
 - **THEN** it reads every app source, test and configuration file
 
 ### Requirement: The lint pass and the type check hold the app's code rules
+
 `make lint` SHALL fail on any finding over the app, warnings included, whether
 it reads the whole app or only the files `FILES` names. It SHALL reject an
 explicit `any` and a type-only import without its `type` marker anywhere it
@@ -513,40 +579,48 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 `noUnusedLocals`, `noUnusedParameters` and `noUncheckedSideEffectImports`.
 
 #### Scenario: Product code asserts a value non-null
+
 - **WHEN** a file under `app/`, `components/` or `lib/` that is not a test file
   holds a non-null assertion
 - **THEN** the lint pass fails, naming the file and the rule
 
 #### Scenario: A test asserts a value non-null
+
 - **WHEN** a unit test or browser spec holds a non-null assertion
 - **THEN** the lint pass reports no problem for it
 
 #### Scenario: A type is imported without its marker
+
 - **WHEN** an import the app uses only as a type lacks its `type` marker
 - **THEN** the lint pass fails, naming the file and the rule
 
 #### Scenario: A suppression suppresses nothing
+
 - **WHEN** a lint-suppression comment suppresses no finding
 - **THEN** the lint pass fails on the error the linter reports for it
 
 #### Scenario: A narrowed lint names a file the lint does not read
+
 - **WHEN** `FILES` names a file the lint ignores or has no configuration for,
   such as `app/globals.css`, beside files it does read
 - **THEN** the lint pass reports no warning for the unread file, and still fails
   on any finding in the files it reads
 
 #### Scenario: A parameter is left unused
+
 - **WHEN** an app function declares a parameter it never reads and whose name
   does not begin with `_`
 - **THEN** the type check fails, naming the file and the parameter
 
 #### Scenario: The development server is running
+
 - **WHEN** the type check runs while the development server has generated its
   own route validator for its own use
 - **THEN** that generated file is not checked, and the type check reads the
   route validator the build generates instead
 
 ### Requirement: The lint pass covers the infrastructure code and the gate's own scripts
+
 `make lint` SHALL read every TypeScript and JavaScript source and test file
 under `infra/` and every JavaScript file under the root `scripts/`, and SHALL
 fail on any finding there, warnings included. Under `infra/` it SHALL hold the
@@ -559,6 +633,7 @@ only, stays relative to the app, and an entry that leaves the app or names
 output, coverage report, dependency or browser-test output.
 
 #### Scenario: A file under infra/ or the root scripts breaks a rule
+
 - **WHEN** the lint pass runs and a file under `infra/` holds an explicit
   `any`, a type-only import without its marker, a non-null assertion outside
   `infra/test/`, or cannot be parsed, or a root script breaks a plain Node.js
@@ -568,6 +643,7 @@ output, coverage report, dependency or browser-test output.
   on a second run and after a synthesis or a test run
 
 #### Scenario: A narrowed lint names an infrastructure file or a root script
+
 - **WHEN** `make lint` runs with `FILES` naming an app file beside
   `../../infra/index.ts` or a root script spelt `../../scripts/…`
 - **THEN** the app's lint reads only the app file, and the infrastructure and
@@ -575,6 +651,7 @@ output, coverage report, dependency or browser-test output.
 - **AND** when no entry is left for the app's lint, it reads the whole app
 
 ### Requirement: The lint pass rejects a promise nobody awaits or handles
+
 In the app and under `infra/`, `make lint` SHALL fail on a promise that is
 neither awaited, returned, given a rejection handler nor marked with `void` as
 deliberately discarded, and on an async function passed where a callback
@@ -584,6 +661,7 @@ cover, and the plain JavaScript of `tools/` and the root `scripts/`, are read
 by every other rule and never fail for want of type information.
 
 #### Scenario: A promise is left unawaited
+
 - **WHEN** a file of the app, a unit test, a browser spec or a TypeScript file
   under `infra/` starts a promise nobody awaits or handles, or passes an async
   function as a callback returning nothing
@@ -592,9 +670,10 @@ by every other rule and never fail for want of type information.
   raises nothing
 
 ### Requirement: Every inline suppression gives its reason
+
 In every area `make lint` reads (the app, `tools/`, `infra/` and the root
 `scripts/`), an inline suppression comment of any form SHALL give its reason in
-the comment itself, after ` -- `, and a suppression that suppresses nothing
+the comment itself, after `--`, and a suppression that suppresses nothing
 SHALL fail the lint. A reason written in a separate comment does not count.
 A comment that closes a suppression (`eslint-enable`) or declares a global or
 an environment (`global`, `globals`, `exported`, `eslint-env`) suppresses
@@ -603,33 +682,39 @@ First findings of the lint's rules are fixed, or kept in ESLint's own recorded
 list of accepted findings, never silenced inline.
 
 #### Scenario: A suppression gives no reason or silences nothing
+
 - **WHEN** a file in any linted area holds an `eslint-disable` comment naming a
   rule and no reason in the same comment, or one that silences no finding
 - **THEN** the lint pass fails, naming the file
-- **AND** a suppression that names its rule and gives its reason after ` -- `
+- **AND** a suppression that names its rule and gives its reason after `--`
   raises nothing and still silences the rule
 - **AND** a comment that closes a suppression or declares a global, with no
   reason, raises nothing
 
 ### Requirement: The complexity plugin's version is tied to its reading
+
 The complexity rules' plugin is loaded only by the code-shape complexity pass,
 so the lint pass and the complexity pass must not be satisfiable out of step.
 
 #### Scenario: The locked plugin version differs from the measured one
+
 - **WHEN** the lint pass or the complexity pass runs and the lock file resolves
   the complexity rules' plugin at a version other than its recorded version
 - **THEN** the pass fails
 - **AND** the output names both versions and the complexity commands to run
 
 #### Scenario: The plugin version matches its record
+
 - **WHEN** the locked and recorded versions are equal
 - **THEN** neither pass is affected
 
 #### Scenario: The complexity baseline is re-recorded
+
 - **WHEN** the complexity baseline is updated or its drift applied
 - **THEN** the locked plugin version is recorded with it
 
 ### Requirement: The cheap tier runs on its own
+
 `make cheap-tier` SHALL run the gate's preparation, then every stage the
 gate's one stage declaration places in the cheap tier, in parallel over the
 whole tree, and no stage of the verify tier: no test suite, no static export,
@@ -639,25 +724,30 @@ say that it is not a verification verdict. The full gate, `make ci`, runs the
 stages of both tiers.
 
 #### Scenario: Every cheap stage passes
+
 - **WHEN** `make cheap-tier` runs on a tree whose cheap stages all pass
 - **THEN** the preparation runs first and every cheap stage runs after it
 - **AND** it exits zero without running any stage of the verify tier
 
 #### Scenario: Two cheap stages fail
+
 - **WHEN** two cheap stages fail in one run
 - **THEN** every cheap stage still finishes
 - **AND** both failures are named together, each with the tail of its log
 - **AND** the command exits non-zero
 
 #### Scenario: The preparation fails
+
 - **WHEN** a preparation stage fails
 - **THEN** no cheap stage runs and the command exits non-zero
 
 #### Scenario: A stage joins the cheap tier
+
 - **WHEN** a stage is added to the cheap tier in the stage declaration
 - **THEN** both `make ci` and `make cheap-tier` run it
 
 ### Requirement: Every gate stage reads the whole tree, whatever the gate was given
+
 `make ci`, `make cheap-tier` and `make ci-stage` SHALL run every stage over the
 whole tree whatever `FILES` or `PATHS` is given to them, on their command line
 or in the environment, so no stage reports "passed" for a run narrowed to the
@@ -666,22 +756,26 @@ named files. A focused check run directly, such as `make lint FILES="a.tsx"` or
 today.
 
 #### Scenario: A FILES given to the gate
+
 - **WHEN** the full gate, the cheap tier or one gate stage is run with a
   `FILES` on its command line or in the environment, and reaches the Lint stage
 - **THEN** the app lint reads the whole app, as when no `FILES` is given
 
 #### Scenario: A PATHS given to the gate
+
 - **WHEN** the full gate or one gate stage is run with a `PATHS` on its
   command line or in the environment, and reaches the Infrastructure tests stage
 - **THEN** the whole infrastructure suite runs with its per-file coverage rule,
   as when no `PATHS` is given
 
 #### Scenario: A focused check run directly
+
 - **WHEN** `make lint FILES="a.tsx"` or `make test-infrastructure PATHS=test/x.test.ts`
   is run directly, the variable on the command line or in the environment
 - **THEN** it checks only the named files, as before
 
 ### Requirement: The infrastructure tests refuse an unacknowledged infrastructure warning
+
 `make test-infrastructure` SHALL fail when any stack the infrastructure tests
 synthesise — the site stack and the certificate stack, for staging and for
 production — carries a warning raised while it is synthesised that is not
@@ -692,16 +786,19 @@ at the construct that raises it, by its id, the acknowledgement's message
 giving the warning's text, why it is accepted and what would lift it.
 
 #### Scenario: A construct raises a warning nobody acknowledged
+
 - **WHEN** a construct in either stack raises a warning while it is
   synthesised and no acknowledgement names its id
 - **THEN** `make test-infrastructure` fails
 - **AND** the output names the warning's text and the stack carrying it
 
 #### Scenario: The warning is acknowledged at its construct
+
 - **WHEN** the construct that raises the warning acknowledges its id
 - **THEN** that warning does not fail `make test-infrastructure`
 
 #### Scenario: The stacks as they stand
+
 - **WHEN** the infrastructure tests synthesise the stacks as they stand
 - **THEN** no stack carries a warning and no warning is acknowledged
 
@@ -719,16 +816,19 @@ per-file settings; the repository keeps no separate gate on a percentage of
 covered files. Test files and test-only helpers are not measured.
 
 #### Scenario: A new source file has no test
+
 - **WHEN** a source file with executable code is added to any measured area
   and no test covers a line of it
 - **THEN** the check covering that area fails
 - **AND** its output names that file
 
 #### Scenario: A file holds no executable code
+
 - **WHEN** a measured file holds only type declarations
 - **THEN** the check does not name it and no exemption entry is needed
 
 #### Scenario: Every measured file has a covered line
+
 - **WHEN** every measured file outside the exemption list has a covered line
   and the product code meets its aggregate thresholds
 - **THEN** both checks pass and name no file
@@ -736,15 +836,18 @@ covered files. Test files and test-only helpers are not measured.
   same files
 
 #### Scenario: A test fails or no coverage is collected
+
 - **WHEN** a test fails, or the run produces no coverage report
 - **THEN** the check fails and does not report success
 
 #### Scenario: The infrastructure tests are narrowed
+
 - **WHEN** `make test-infrastructure` runs with `PATHS` naming test files
 - **THEN** only those tests run, no coverage is collected and no file is named
   as untested
 
 #### Scenario: A narrowed infrastructure run names no test
+
 - **WHEN** `PATHS` names a test file that does not exist, or matches no test
 - **THEN** the check fails, reporting that no tests were found, and names no
   file as untested
@@ -764,12 +867,14 @@ when no test runs the file at all, dated with the day the rule was adopted and
 saying a test that covers it would lift it.
 
 #### Scenario: An exemption entry has no reason
+
 - **WHEN** an entry in either exclusion list, other than the patterns for
   tests, declarations and build output, has no `exempt:` or `owed:` comment
   directly above it
 - **THEN** the coverage-rule test fails, naming that entry
 
 #### Scenario: A listed file stays untested
+
 - **WHEN** a file named in an exclusion list has no covered line
 - **THEN** the coverage check does not name it
 
@@ -784,58 +889,69 @@ is recorded above its measurement, and the line threshold is never recorded
 below the C2 floor of 50%.
 
 #### Scenario: Product coverage falls
+
 - **WHEN** the product code measures below any recorded threshold
 - **THEN** the app coverage check fails, naming the measure that fell short
 
 #### Scenario: The scripts and tools are less covered than the product
+
 - **WHEN** the site scripts, tooling or root scripts are covered less than the
   product code
 - **THEN** the aggregate thresholds are unaffected, as they measure the
   product code alone
 
 ### Requirement: The unit test run refuses a focused test
+
 The unit test run (the site's code, the site's scripts and the repository's
 own tooling, `make test-app` and any narrowed Vitest run) SHALL fail when a
 collected test or group is focused, whether or not the CI marker is set.
 
 #### Scenario: A focused test without the CI marker
+
 - **WHEN** the unit test run collects a focused test (such as `it.only`) and
   its environment carries no `CI` variable, as `make test` starts it
 - **THEN** the run fails
 - **AND** the output names the focused test and its file
 
 #### Scenario: A focused test with the CI marker
+
 - **WHEN** the unit test run collects a focused test and `CI` is set
 - **THEN** the run fails
 
 ### Requirement: Test runs refuse a test that makes no assertion
+
 The unit test run and the infrastructure test run (`make test-infrastructure`,
 narrowed or whole) SHALL fail a test that completes without making an
 assertion, counting every assertion made while the test runs, wherever it is
 made.
 
 #### Scenario: An assertion-free test in the unit test run
+
 - **WHEN** a test collected by the unit test run completes without an
   assertion, with or without the CI marker
 - **THEN** that test fails and so does the run
 - **AND** the output names the test and its file
 
 #### Scenario: An assertion-free test in the infrastructure test run
+
 - **WHEN** a test in the infrastructure test run completes without an
   assertion
 - **THEN** that test fails and so does the run
 - **AND** the output names the test and its file
 
 #### Scenario: The assertions are made in a helper
+
 - **WHEN** a test makes its assertions inside a helper it calls
 - **THEN** it is not counted assertion-free and passes or fails on its own
   result
 
 #### Scenario: A skipped test
+
 - **WHEN** a test is skipped, unconditionally or by its condition
 - **THEN** neither run fails it for making no assertion
 
 #### Scenario: A concurrent test in the infrastructure test run
+
 - **WHEN** a test in the infrastructure test run is declared concurrent
   (`it.concurrent` or `test.concurrent`) and completes without an assertion
 - **THEN** the run does not fail it for that, because Jest runs no
@@ -844,6 +960,7 @@ made.
   assertion
 
 ### Requirement: The lint pass refuses an unused or undeclared package
+
 `make lint` SHALL run knip's dependency checks (`knip --dependencies`) over
 `projects/marketing/package.json` and over `infra/package.json`, both
 `dependencies` and `devDependencies`, with the knip release the app's lock
@@ -857,28 +974,34 @@ its reason, and an excuse that no longer matches anything SHALL fail the lint
 pass too.
 
 #### Scenario: The last use of a declared package is removed
+
 - **WHEN** nothing references a package a manifest declares any more
 - **THEN** `make lint` fails, naming the package and the manifest
 
 #### Scenario: A package is imported without being declared
+
 - **WHEN** code under either workspace imports a package its manifest does not
   declare and no excuse names
 - **THEN** `make lint` fails, naming the package and the importing file
 
 #### Scenario: An excuse outlives its package
+
 - **WHEN** `ignoreDependencies` names a package knip would not report
 - **THEN** `make lint` fails, naming the excuse to remove
 
 #### Scenario: An infrastructure package knip cannot see is excused
+
 - **WHEN** a package `infra/package.json` declares is one knip's plugins cannot
   see referenced, and `infra/knip.jsonc` excuses it with a reason
 - **THEN** `make lint` passes both knip runs, and an excuse for it placed in
   `projects/marketing/knip.jsonc` instead does not excuse it
 
 #### Scenario: The workspace install is stale
+
 - **WHEN** either workspace's installed dependencies do not match its lock file
 - **THEN** `make lint` fails before knip runs, naming `make deps-workspace`
 
 #### Scenario: The manifests as they stand
+
 - **WHEN** knip reads both manifests as they currently stand
 - **THEN** it reports no unused, unlisted or unresolved package or binary

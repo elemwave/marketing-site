@@ -14,12 +14,12 @@ is right as it is.
 The owner supplied the original simulation files rather than YouTube's
 re-encodes:
 
-| item | source | where it came from | SHA-256 |
-|---|---|---|---|
-| Radiated emissions | `antenna_zarzuela_3d.mp4`: H.264, 802 × 620, 244 pictures at 12 per second, no sound | attached to the card EWM-165 | `1f7bd9cc7366e0b55bfebf8272e889e9429bb465db9a235eb70c3a56a2f1d720` |
-| Radiated immunity | `ev55_hirf.avi`: Microsoft Video 1, 1412 × 796, 35 pictures at 1 per second | attached to the card EWM-165 | `e9df3a98f2c27cb23a814d8572361b3b8faff071839d72807791b7ab0ed34546` |
-| Conducted susceptibility | `panel_wires_1_frame.avi`: Microsoft Video 1, 1556 × 896, 61 pictures at 1 per second | the owner's file share | `115d1c450b80108960c4d0f9c46046cc7de2e3fd1a6e9e1b42c0f31b95986b8f` |
-| EW Workbench (Our Solution, EWM-174) | `Workshop_on_Numerical_EMC_for_Aerospace_Vehicles_Demo_on_MTLN_Adrian_Arce.mp4`: H.264, 1920 × 1028 at 8 pictures per second, with sound, 20 min 35 s (1234.96 s) | the owner's file share | `9c4825c15cc2e79e779e6ab68fbc93f910e2c4e35eeba446a94691fd65248f48` |
+| item                                 | source                                                                                                                                                            | where it came from           | SHA-256                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
+| Radiated emissions                   | `antenna_zarzuela_3d.mp4`: H.264, 802 × 620, 244 pictures at 12 per second, no sound                                                                              | attached to the card EWM-165 | `1f7bd9cc7366e0b55bfebf8272e889e9429bb465db9a235eb70c3a56a2f1d720` |
+| Radiated immunity                    | `ev55_hirf.avi`: Microsoft Video 1, 1412 × 796, 35 pictures at 1 per second                                                                                       | attached to the card EWM-165 | `e9df3a98f2c27cb23a814d8572361b3b8faff071839d72807791b7ab0ed34546` |
+| Conducted susceptibility             | `panel_wires_1_frame.avi`: Microsoft Video 1, 1556 × 896, 61 pictures at 1 per second                                                                             | the owner's file share       | `115d1c450b80108960c4d0f9c46046cc7de2e3fd1a6e9e1b42c0f31b95986b8f` |
+| EW Workbench (Our Solution, EWM-174) | `Workshop_on_Numerical_EMC_for_Aerospace_Vehicles_Demo_on_MTLN_Adrian_Arce.mp4`: H.264, 1920 × 1028 at 8 pictures per second, with sound, 20 min 35 s (1234.96 s) | the owner's file share       | `9c4825c15cc2e79e779e6ab68fbc93f910e2c4e35eeba446a94691fd65248f48` |
 
 The sources weigh up to 27 MB and are not committed; their digests tie each
 published file to the file it was made from.
@@ -82,7 +82,7 @@ published file to the file it was made from.
   `stop_duration=2` holds the last simulation picture for one second of
   output: `minterpolate` emits nothing for its last input interval, so a
   one-second pad would have left each file a second short. The third command
-  made a 61 s file of 1,831 frames, own picture *k* at frame 30*k* and the last
+  made a 61 s file of 1,831 frames, own picture _k_ at frame 30*k* and the last
   held for 31 frames. Conducted susceptibility's three-times pace (EWM-192)
   was then made from that published file, because its source is on the
   owner's file share, in the same image at the same digest and versions: it
@@ -99,6 +99,7 @@ published file to the file it was made from.
   `d91c808630785c9aab7f026743b8a6b297e4413985a450977c3b6e706f129c5e`; the
   61 s file it was made from had SHA-256
   `79c1143223ac320c6e908f6b202f86fd5a20bded411f81c474858494edc86e87`.
+
 - **The interpolation is checked by PSNR, at every interval between own
   pictures.** PSNR is taken on
   each file's stored 4:2:0 planes, as FFmpeg's `psnr` filter reads them and as
@@ -108,7 +109,7 @@ published file to the file it was made from.
   `k` scored at least 30 dB against source picture `k` (47.7 to 55.8 dB in
   both files), so the simulation's own pictures appear at their marks and in
   order. Conducted susceptibility's re-timed file scores at least 46.22 dB
-  against the 61 s file it was made from, its frame *j* against that file's
+  against the 61 s file it was made from, its frame _j_ against that file's
   frame 3*j*, at every own and midway picture and at every other frame (the
   lowest at own picture 10). At every interval where the simulation visibly
   moves, the picture midway through it
@@ -166,6 +167,7 @@ published file to the file it was made from.
   Its still, `solution-ew-workbench.jpg`, is published frame 120, the recording
   at 160 s (50.23 dB): the workbench's simulation tree beside the aircraft's
   inner structure and cable run. It weighs 70,423 bytes.
+
 - **The site's own button, no player.** The video plays muted and looping with
   no controls in a native `<video>`, transparent over the still until it
   reports `playing`; the picture area is a native button that pauses and
@@ -199,8 +201,8 @@ published file to the file it was made from.
   here.
 - A faster loop for an interpolated video is made in one of two ways: from
   the source, by its input rate `-r 1`; or, where the file's own pictures lie
-  on every *n*-th frame, by keeping every *n*-th frame of the published file,
-  as Conducted susceptibility's was with *n* = 3.
+  on every _n_-th frame, by keeping every _n_-th frame of the published file,
+  as Conducted susceptibility's was with _n_ = 3.
 - Playwright's browsers are not relied on to decode H.264: the browser cases
   that need playback serve a small VP9 stand-in under the `.mp4` addresses, and
   one case plays the real files where the browser can decode them, on a fresh

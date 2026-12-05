@@ -41,11 +41,7 @@ export function Footer() {
       />
       <div className="relative mx-auto flex max-w-[1240px] flex-wrap gap-[clamp(32px,4vw,48px)]">
         <div className="flex min-w-[240px] flex-[2_1_280px] flex-col gap-4">
-          <Image
-            src={LOGO}
-            alt="Elemwave"
-            className="h-[clamp(48px,6vw,64px)] w-auto self-start"
-          />
+          <Image src={LOGO} alt="Elemwave" className="h-[clamp(48px,6vw,64px)] w-auto self-start" />
           <p className="m-0 max-w-[320px] text-[14px] leading-[1.6] text-white/70">
             Innovative solutions for advanced electromagnetics simulations
           </p>
@@ -89,12 +85,8 @@ export function Footer() {
               {CONTACT_EMAIL}
             </a>
           </span>
-          <span className="text-[14px] text-white/70">
-            Phone: {CONTACT_PHONE.display}
-          </span>
-          <span className="text-[14px] text-white/70">
-            {ADDRESS_LINES.join(", ")}
-          </span>
+          <span className="text-[14px] text-white/70">Phone: {CONTACT_PHONE.display}</span>
+          <span className="text-[14px] text-white/70">{ADDRESS_LINES.join(", ")}</span>
         </div>
       </div>
 

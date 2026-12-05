@@ -50,7 +50,8 @@ const LENGTH_LIMITS = [
   {
     measures: "testServerPolicy",
     limit: TEST_SERVER_LIMIT,
-    describe: (limit) => `serve, which serves the export to the browser tests, accepts a header value of at most ${limit} characters`,
+    describe: (limit) =>
+      `serve, which serves the export to the browser tests, accepts a header value of at most ${limit} characters`,
   },
   {
     measures: "deployedValue",
@@ -66,16 +67,19 @@ const LENGTH_LIMITS = [
  * is within its limit. A value exactly at its limit is accepted.
  */
 function contentPolicyLengthFailure(values, hashCount) {
-  const overshoots = LENGTH_LIMITS.filter(({ measures, limit }) => (values[measures] ?? "").length > limit).map(
-    ({ measures, limit, describe }) => {
-      const length = values[measures].length;
-      return `- ${describe(limit)}: this one is ${length} characters, ${length - limit} over.`;
-    },
-  );
+  const overshoots = LENGTH_LIMITS.filter(
+    ({ measures, limit }) => (values[measures] ?? "").length > limit,
+  ).map(({ measures, limit, describe }) => {
+    const length = values[measures].length;
+    return `- ${describe(limit)}: this one is ${length} characters, ${length - limit} over.`;
+  });
 
   if (overshoots.length === 0) return undefined;
 
-  return [`The content security policy is too long for what receives it (${hashCount} inline-script hashes):`, ...overshoots].join("\n");
+  return [
+    `The content security policy is too long for what receives it (${hashCount} inline-script hashes):`,
+    ...overshoots,
+  ].join("\n");
 }
 
 module.exports = {

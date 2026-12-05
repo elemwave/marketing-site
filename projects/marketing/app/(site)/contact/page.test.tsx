@@ -17,9 +17,7 @@ describe("the contact page", () => {
   it("presents its own content", () => {
     renderContact();
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Contact us" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Contact us" })).toBeInTheDocument();
   });
 
   it("publishes its own identity", () => {

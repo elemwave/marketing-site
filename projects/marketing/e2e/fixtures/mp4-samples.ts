@@ -73,7 +73,9 @@ function optionalBox(bytes: Buffer, path: string[], within: Mp4Box): Mp4Box | un
 function entries(bytes: Buffer, box: Mp4Box, width: number): number[][] {
   const count = bytes.readUInt32BE(box.start + 4);
   return Array.from({ length: count }, (_, i) =>
-    Array.from({ length: width }, (_, j) => bytes.readUInt32BE(box.start + 8 + (i * width + j) * 4)),
+    Array.from({ length: width }, (_, j) =>
+      bytes.readUInt32BE(box.start + 8 + (i * width + j) * 4),
+    ),
   );
 }
 
@@ -86,7 +88,14 @@ export function mp4VideoSamples(bytes: Buffer): Mp4VideoSamples {
   const moov = boxAt(bytes, ["moov"]);
   const trak = mp4Boxes(bytes, moov.start, moov.end)
     .filter((box) => box.type === "trak")
-    .find((box) => bytes.toString("latin1", boxAt(bytes, ["mdia", "hdlr"], box).start + 8, boxAt(bytes, ["mdia", "hdlr"], box).start + 12) === "vide");
+    .find(
+      (box) =>
+        bytes.toString(
+          "latin1",
+          boxAt(bytes, ["mdia", "hdlr"], box).start + 8,
+          boxAt(bytes, ["mdia", "hdlr"], box).start + 12,
+        ) === "vide",
+    );
   if (!trak) {
     throw new Error("MP4 has no video track");
   }
@@ -107,18 +116,25 @@ export function mp4VideoSamples(bytes: Buffer): Mp4VideoSamples {
   const deltas = expandRuns(entries(bytes, boxAt(bytes, ["stts"], stbl), 2));
   const ctts = optionalBox(bytes, ["ctts"], stbl);
   // Version 1 offsets are signed; read every offset as signed, which also holds for version 0's small values.
-  const offsets = ctts ? expandRuns(entries(bytes, ctts, 2).map(([count, value]) => [count, value | 0])) : [];
+  const offsets = ctts
+    ? expandRuns(entries(bytes, ctts, 2).map(([count, value]) => [count, value | 0]))
+    : [];
   const stsz = boxAt(bytes, ["stsz"], stbl);
   const fixedSize = bytes.readUInt32BE(stsz.start + 4);
   const sampleCount = bytes.readUInt32BE(stsz.start + 8);
-  const sizes = Array.from({ length: sampleCount }, (_, i) => fixedSize || bytes.readUInt32BE(stsz.start + 12 + i * 4));
+  const sizes = Array.from(
+    { length: sampleCount },
+    (_, i) => fixedSize || bytes.readUInt32BE(stsz.start + 12 + i * 4),
+  );
   const stco = optionalBox(bytes, ["stco"], stbl);
   const chunkOffsets = stco
     ? entries(bytes, stco, 1).map(([offset]) => offset)
     : entries(bytes, boxAt(bytes, ["co64"], stbl), 2).map(([high, low]) => high * 2 ** 32 + low);
   const stsc = entries(bytes, boxAt(bytes, ["stsc"], stbl), 3);
   const stss = optionalBox(bytes, ["stss"], stbl);
-  const keys = new Set(stss ? entries(bytes, stss, 1).map(([number]) => number - 1) : sizes.map((_, i) => i));
+  const keys = new Set(
+    stss ? entries(bytes, stss, 1).map(([number]) => number - 1) : sizes.map((_, i) => i),
+  );
 
   const samples: Mp4Sample[] = [];
   let decodeTime = 0;
@@ -128,7 +144,12 @@ export function mp4VideoSamples(bytes: Buffer): Mp4VideoSamples {
     for (let i = 0; i < run[1] && samples.length < sampleCount; i += 1) {
       const index = samples.length;
       const presentation = decodeTime + (offsets[index] ?? 0);
-      samples.push({ offset, size: sizes[index], timestamp: Math.round((presentation * 1e6) / timescale), key: keys.has(index) });
+      samples.push({
+        offset,
+        size: sizes[index],
+        timestamp: Math.round((presentation * 1e6) / timescale),
+        key: keys.has(index),
+      });
       offset += sizes[index];
       decodeTime += deltas[index];
     }

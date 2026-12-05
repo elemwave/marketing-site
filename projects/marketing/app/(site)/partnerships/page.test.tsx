@@ -22,9 +22,7 @@ describe("the partnerships page", () => {
     expect(
       screen.getByRole("heading", { name: "Collaborations That Shape Our Work" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Become a Partner" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Become a Partner" })).toBeInTheDocument();
   });
 
   it("keeps the hero on its own navy surface", () => {

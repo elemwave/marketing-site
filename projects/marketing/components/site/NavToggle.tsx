@@ -123,10 +123,7 @@ export function NavToggle() {
           <button
             type="button"
             onClick={dismissForBooking}
-            className={cn(
-              pillButtonClassName,
-              "mt-5 w-full justify-center py-[14px]",
-            )}
+            className={cn(pillButtonClassName, "mt-5 w-full justify-center py-[14px]")}
           >
             Schedule a call
           </button>

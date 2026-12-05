@@ -18,7 +18,10 @@ export function measureExport(exportDirectory, files) {
   const images = files.filter((f) => IMAGE_EXTENSIONS.includes(extname(f).toLowerCase()));
 
   return {
-    javascriptGzippedBytes: javascript.reduce((total, f) => total + gzipSync(readFileSync(f)).length, 0),
+    javascriptGzippedBytes: javascript.reduce(
+      (total, f) => total + gzipSync(readFileSync(f)).length,
+      0,
+    ),
     largestImageBytes: images.reduce((largest, f) => Math.max(largest, statSync(f).size), 0),
     totalExportBytes: files.reduce((total, f) => total + statSync(f).size, 0),
   };
@@ -56,7 +59,9 @@ function run() {
 
   if (results.some((result) => !result.withinBudget)) {
     console.error(`\nOver budget. ${budget.scenario}`);
-    console.error(`Limits were set against a measurement on ${budget.measuredOn}; raise one only with a reason.`);
+    console.error(
+      `Limits were set against a measurement on ${budget.measuredOn}; raise one only with a reason.`,
+    );
     process.exit(1);
   }
   console.log("\nWithin budget.");

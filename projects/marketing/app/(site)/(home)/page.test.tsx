@@ -21,12 +21,8 @@ describe("the home page", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(document.querySelector("#problems")).not.toBeNull();
     expect(document.querySelector("#software")).not.toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Peer-Reviewed Publications" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Certifications" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Peer-Reviewed Publications" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Certifications" })).toBeInTheDocument();
     expect(document.querySelector("#certifications")).not.toBeNull();
     expect(document.querySelector("#book")).not.toBeNull();
   });
@@ -35,8 +31,7 @@ describe("the home page", () => {
     const { container } = renderHome();
 
     const sections = Array.from(container.children) as HTMLElement[];
-    const indexOf = (matches: (section: HTMLElement) => boolean) =>
-      sections.findIndex(matches);
+    const indexOf = (matches: (section: HTMLElement) => boolean) => sections.findIndex(matches);
     const holds = (selector: string) => (section: HTMLElement) =>
       section.matches(selector) || section.querySelector(selector) !== null;
 
@@ -135,9 +130,15 @@ describe("the home page", () => {
   it("names neither the Tessellator Mesher, opensemba/tessellator nor GiD anywhere on the home page once each Our Solution item has been chosen", () => {
     renderHome();
     const solution = document.querySelector("#software") as HTMLElement;
-    const removed = [/Tessellator Mesher/i, /opensemba\/tessellator/i, /\bGiD\b|gidsimulation\.com/];
+    const removed = [
+      /Tessellator Mesher/i,
+      /opensemba\/tessellator/i,
+      /\bGiD\b|gidsimulation\.com/,
+    ];
     const pageAfterChoosing = (label: string) => {
-      const links = [...document.querySelectorAll("a")].map((link) => `${link.textContent} ${link.getAttribute("href")}`);
+      const links = [...document.querySelectorAll("a")].map(
+        (link) => `${link.textContent} ${link.getAttribute("href")}`,
+      );
       return { label, shown: [document.body.textContent ?? "", ...links].join(" ") };
     };
 
@@ -150,7 +151,11 @@ describe("the home page", () => {
     });
 
     expect(labels).toHaveLength(11);
-    expect(pages.flatMap(({ label, shown }) => removed.filter((pattern) => pattern.test(shown)).map((pattern) => `${label}: ${pattern}`))).toEqual([]);
+    expect(
+      pages.flatMap(({ label, shown }) =>
+        removed.filter((pattern) => pattern.test(shown)).map((pattern) => `${label}: ${pattern}`),
+      ),
+    ).toEqual([]);
   });
 
   it("publishes its own identity as the brand title", () => {

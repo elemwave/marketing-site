@@ -54,7 +54,10 @@ const VIDEO_ITEMS = {
     ratio: 1280 / 686,
     reference: "Multilayer surface impedances",
   },
-} as const satisfies Record<string, { section: Section; still: string; video: string; ratio: number; reference: string }>;
+} as const satisfies Record<
+  string,
+  { section: Section; still: string; video: string; ratio: number; reference: string }
+>;
 type VideoItem = keyof typeof VIDEO_ITEMS;
 const VIDEO_NAMES = Object.keys(VIDEO_ITEMS) as VideoItem[];
 /** One video item of each section, for the cases that follow a single item's playback. */
@@ -74,12 +77,16 @@ const videos = (page: Page, item: VideoItem) => sectionOf(page, item).locator("v
 const pictureButton = (page: Page, item: VideoItem) =>
   sectionOf(page, item).getByRole("button", { name: new RegExp(`^(Play|Pause) ${item} video`) });
 /** The still beneath the video: the button's first layer, or with reduced motion the picture alone. */
-const stillLayer = (page: Page, item: VideoItem) => pictureButton(page, item).locator("div").first();
-const stillAlone = (page: Page, item: VideoItem) => sectionOf(page, item).getByRole("img", { name: new RegExp(`^${item} video`) });
+const stillLayer = (page: Page, item: VideoItem) =>
+  pictureButton(page, item).locator("div").first();
+const stillAlone = (page: Page, item: VideoItem) =>
+  sectionOf(page, item).getByRole("img", { name: new RegExp(`^${item} video`) });
 /** A still-picture item's picture, named after it. */
 const referencePicture = (page: Page, item: VideoItem) => {
   const reference = VIDEO_ITEMS[item].reference;
-  return sectionOf(page, reference).getByRole("img", { name: new RegExp(`^${reference} screenshot`) });
+  return sectionOf(page, reference).getByRole("img", {
+    name: new RegExp(`^${reference} screenshot`),
+  });
 };
 
 /** Every video file the page requests, as the browser sends it. */
@@ -101,9 +108,12 @@ const choose = (page: Page, item: string) => {
 };
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
-const opacityOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).opacity);
-const currentTime = (page: Page, item: VideoItem) => videos(page, item).evaluate((element: HTMLVideoElement) => element.currentTime);
-const isPaused = (page: Page, item: VideoItem) => videos(page, item).evaluate((element: HTMLVideoElement) => element.paused);
+const opacityOf = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element).opacity);
+const currentTime = (page: Page, item: VideoItem) =>
+  videos(page, item).evaluate((element: HTMLVideoElement) => element.currentTime);
+const isPaused = (page: Page, item: VideoItem) =>
+  videos(page, item).evaluate((element: HTMLVideoElement) => element.paused);
 
 /**
  * Waits until the item's video is playing: its time advances, or wraps round to the start, which a looping
@@ -113,10 +123,15 @@ const isPaused = (page: Page, item: VideoItem) => videos(page, item).evaluate((e
 const playsOn = async (page: Page, item: VideoItem, message?: string) => {
   await expect(videos(page, item)).toHaveCount(1);
   const start = await currentTime(page, item);
-  await expect.poll(async () => {
-    const time = await currentTime(page, item);
-    return time > start + 0.2 || time < start;
-  }, { message, timeout: 15_000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const time = await currentTime(page, item);
+        return time > start + 0.2 || time < start;
+      },
+      { message, timeout: 15_000 },
+    )
+    .toBe(true);
 };
 
 /** The shown video item's picture area and its button, measured together so a scroll in progress moves both alike. */
@@ -139,10 +154,15 @@ test("downloads no video on load or before any item is chosen", async ({ page })
   await SECTIONS.software(page).scrollIntoViewIfNeeded();
   await page.waitForLoadState("load");
 
-  expect({ requests, videos: await page.locator("video").count() }).toEqual({ requests: [], videos: 0 });
+  expect({ requests, videos: await page.locator("video").count() }).toEqual({
+    requests: [],
+    videos: 0,
+  });
 });
 
-test("downloads the item's own video file from the site when an item is chosen, answered as video/mp4", async ({ page }) => {
+test("downloads the item's own video file from the site when an item is chosen, answered as video/mp4", async ({
+  page,
+}) => {
   const elsewhere: string[] = [];
   // The page plays the stand-in, so moving on to the next item does not wait on the browser decoding a real H.264
   // file; the site's own answer for the same address is read directly below.
@@ -162,24 +182,35 @@ test("downloads the item's own video file from the site when an item is chosen, 
     await requested;
     // WebKit's media loader does not report its responses to Playwright, so the site's answer is read for the same request.
     const response = await page.request.get(address, { headers: { range: "bytes=0-1023" } });
-    answers.push({ item, status: [200, 206].includes(response.status()), type: response.headers()["content-type"] });
+    answers.push({
+      item,
+      status: [200, 206].includes(response.status()),
+      type: response.headers()["content-type"],
+    });
   }
 
   expect(answers).toEqual(VIDEO_NAMES.map((item) => ({ item, status: true, type: "video/mp4" })));
   expect(elsewhere).toEqual([]);
 });
 
-test("points each video item's tab circle and picture area at the site's own thumbnail", async ({ page }) => {
+test("points each video item's tab circle and picture area at the site's own thumbnail", async ({
+  page,
+}) => {
   await routeVideosToFixture(page);
   await page.goto("/");
   const origin = new URL(page.url()).origin;
 
   for (const item of VIDEO_NAMES) {
-    const circle = sectionOf(page, item).getByRole("button", { name: item, exact: true }).locator("span").first();
+    const circle = sectionOf(page, item)
+      .getByRole("button", { name: item, exact: true })
+      .locator("span")
+      .first();
     await choose(page, item);
     const addresses = {
       circle: await circle.evaluate((element) => getComputedStyle(element).backgroundImage),
-      still: await stillLayer(page, item).evaluate((element) => getComputedStyle(element).backgroundImage),
+      still: await stillLayer(page, item).evaluate(
+        (element) => getComputedStyle(element).backgroundImage,
+      ),
     };
 
     const expected = `url("${origin}/images/${VIDEO_ITEMS[item].still}")`;
@@ -187,36 +218,60 @@ test("points each video item's tab circle and picture area at the site's own thu
   }
 });
 
-test("shows each video item in the same picture area as its section's still picture, at 390, 1024 and 1440 px", { tag: "@desktop-only" }, async ({ page }) => {
-  await routeVideosToFixture(page);
-  for (const width of [390, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+test(
+  "shows each video item in the same picture area as its section's still picture, at 390, 1024 and 1440 px",
+  { tag: "@desktop-only" },
+  async ({ page }) => {
+    await routeVideosToFixture(page);
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
 
-    for (const item of VIDEO_NAMES) {
-      await choose(page, VIDEO_ITEMS[item].reference);
-      const area = await box(referencePicture(page, item));
-      await choose(page, item);
-      await expect(videos(page, item)).toHaveCount(1);
-      const { own, frame } = await areaAndFrame(page, item);
+      for (const item of VIDEO_NAMES) {
+        await choose(page, VIDEO_ITEMS[item].reference);
+        const area = await box(referencePicture(page, item));
+        await choose(page, item);
+        await expect(videos(page, item)).toHaveCount(1);
+        const { own, frame } = await areaAndFrame(page, item);
 
-      expect.soft(Math.abs(own.width - area.width), `${item} area width at ${width}`).toBeLessThanOrEqual(1);
-      expect.soft(Math.abs(own.height - area.height), `${item} area height at ${width}`).toBeLessThanOrEqual(1);
-      expect.soft(frame.x, `${item} left at ${width}`).toBeGreaterThanOrEqual(own.x - 1);
-      expect.soft(frame.y, `${item} top at ${width}`).toBeGreaterThanOrEqual(own.y - 1);
-      expect.soft(frame.x + frame.width, `${item} right at ${width}`).toBeLessThanOrEqual(own.x + own.width + 1);
-      expect.soft(frame.y + frame.height, `${item} bottom at ${width}`).toBeLessThanOrEqual(own.y + own.height + 1);
-      expect.soft(Math.abs(frame.width / frame.height - VIDEO_ITEMS[item].ratio), `${item} shape at ${width}`).toBeLessThan(0.02);
-      expect
-        .soft(Math.min(own.width - frame.width, own.height - frame.height), `${item} fills one side at ${width}`)
-        .toBeLessThanOrEqual(1);
+        expect
+          .soft(Math.abs(own.width - area.width), `${item} area width at ${width}`)
+          .toBeLessThanOrEqual(1);
+        expect
+          .soft(Math.abs(own.height - area.height), `${item} area height at ${width}`)
+          .toBeLessThanOrEqual(1);
+        expect.soft(frame.x, `${item} left at ${width}`).toBeGreaterThanOrEqual(own.x - 1);
+        expect.soft(frame.y, `${item} top at ${width}`).toBeGreaterThanOrEqual(own.y - 1);
+        expect
+          .soft(frame.x + frame.width, `${item} right at ${width}`)
+          .toBeLessThanOrEqual(own.x + own.width + 1);
+        expect
+          .soft(frame.y + frame.height, `${item} bottom at ${width}`)
+          .toBeLessThanOrEqual(own.y + own.height + 1);
+        expect
+          .soft(
+            Math.abs(frame.width / frame.height - VIDEO_ITEMS[item].ratio),
+            `${item} shape at ${width}`,
+          )
+          .toBeLessThan(0.02);
+        expect
+          .soft(
+            Math.min(own.width - frame.width, own.height - frame.height),
+            `${item} fills one side at ${width}`,
+          )
+          .toBeLessThanOrEqual(1);
+      }
     }
-  }
-});
+  },
+);
 
-test("plays each of the four real published video files, unrouted, where the browser can decode MP4", async ({ page }) => {
+test("plays each of the four real published video files, unrouted, where the browser can decode MP4", async ({
+  page,
+}) => {
   await page.goto("/");
-  const answer = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f"'));
+  const answer = await page.evaluate(() =>
+    document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f"'),
+  );
   // Some browser builds ship without an H.264 decoder, so the real files are skipped there rather than failed.
   test.skip(!answer, "this browser cannot decode the published H.264 files");
 
@@ -250,69 +305,116 @@ const FASTER_PICTURE_SECONDS = 1 / 30;
 const PICTURE_STEP_TOLERANCE_SECONDS = 0.000_25;
 const PRESENTED_FLOOR_PER_SECOND = 27;
 
-test("presents Conducted susceptibility's real video at 30 pictures a second over a loop of 20⅓ seconds, where the browser can decode MP4", { tag: "@desktop-only" }, async ({ page }) => {
-  await page.goto("/");
-  const answer = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f"'));
-  // Some browser builds ship without an H.264 decoder, so the real file is skipped there rather than failed.
-  test.skip(!answer, "this browser cannot decode the published H.264 files");
+test(
+  "presents Conducted susceptibility's real video at 30 pictures a second over a loop of 20⅓ seconds, where the browser can decode MP4",
+  { tag: "@desktop-only" },
+  async ({ page }) => {
+    await page.goto("/");
+    const answer = await page.evaluate(() =>
+      document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f"'),
+    );
+    // Some browser builds ship without an H.264 decoder, so the real file is skipped there rather than failed.
+    test.skip(!answer, "this browser cannot decode the published H.264 files");
 
-  await page.goto("/");
-  await choose(page, FASTER_ITEM);
-  const video = videos(page, FASTER_ITEM);
-  await expect(video).toHaveAttribute("src", `/images/${VIDEO_ITEMS[FASTER_ITEM].video}`);
-  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => (element.readyState >= 1 ? element.duration : null))).not.toBeNull();
-  const duration = await video.evaluate((element: HTMLVideoElement) => element.duration);
-  expect(Math.abs(duration - FASTER_LOOP_SECONDS), `one loop lasts ${duration} s`).toBeLessThanOrEqual(0.25);
+    await page.goto("/");
+    await choose(page, FASTER_ITEM);
+    const video = videos(page, FASTER_ITEM);
+    await expect(video).toHaveAttribute("src", `/images/${VIDEO_ITEMS[FASTER_ITEM].video}`);
+    await expect
+      .poll(() =>
+        video.evaluate((element: HTMLVideoElement) =>
+          element.readyState >= 1 ? element.duration : null,
+        ),
+      )
+      .not.toBeNull();
+    const duration = await video.evaluate((element: HTMLVideoElement) => element.duration);
+    expect(
+      Math.abs(duration - FASTER_LOOP_SECONDS),
+      `one loop lasts ${duration} s`,
+    ).toBeLessThanOrEqual(0.25);
 
-  await video.scrollIntoViewIfNeeded();
-  await playsOn(page, FASTER_ITEM);
-  const window = await video.evaluate(
-    (element: HTMLVideoElement, { windowMs, pictureSeconds, toleranceSeconds }) =>
-      new Promise<{ pictures: number; realSeconds: number; mediaSeconds: number; stepped: number; atRate: number } | string>((resolve) => {
-        type Reached = { now: number; frames: number; media: number };
-        // The loop restarts at most once in a window far shorter than it, so a media time behind an earlier one wrapped.
-        const mediaSince = (earlier: Reached, later: Reached) =>
-          later.media >= earlier.media ? later.media - earlier.media : later.media + element.duration - earlier.media;
-        let first: Reached | undefined;
-        let last: Reached | undefined;
-        let stepped = 0;
-        let atRate = 0;
-        const giveUp = setTimeout(() => resolve("the video stopped presenting pictures"), windowMs * 3);
-        const onFrame = (now: number, metadata: VideoFrameCallbackMetadata) => {
-          const reached = { now, frames: metadata.presentedFrames, media: metadata.mediaTime };
-          first ??= reached;
-          const pictures = last ? reached.frames - last.frames : 0;
-          if (last && pictures > 0) {
-            stepped += pictures;
-            if (Math.abs(mediaSince(last, reached) / pictures - pictureSeconds) <= toleranceSeconds) atRate += pictures;
-          }
-          last = reached;
-          if (reached.now - first.now < windowMs) {
-            element.requestVideoFrameCallback(onFrame);
-            return;
-          }
-          clearTimeout(giveUp);
-          resolve({
-            pictures: reached.frames - first.frames + 1,
-            realSeconds: (reached.now - first.now) / 1_000,
-            mediaSeconds: mediaSince(first, reached),
-            stepped,
-            atRate,
-          });
-        };
-        element.requestVideoFrameCallback(onFrame);
-      }),
-    { windowMs: PRESENTATION_WINDOW_MS, pictureSeconds: FASTER_PICTURE_SECONDS, toleranceSeconds: PICTURE_STEP_TOLERANCE_SECONDS },
-  );
-  if (typeof window === "string") throw new Error(window);
+    await video.scrollIntoViewIfNeeded();
+    await playsOn(page, FASTER_ITEM);
+    const window = await video.evaluate(
+      (element: HTMLVideoElement, { windowMs, pictureSeconds, toleranceSeconds }) =>
+        new Promise<
+          | {
+              pictures: number;
+              realSeconds: number;
+              mediaSeconds: number;
+              stepped: number;
+              atRate: number;
+            }
+          | string
+        >((resolve) => {
+          type Reached = { now: number; frames: number; media: number };
+          // The loop restarts at most once in a window far shorter than it, so a media time behind an earlier one wrapped.
+          const mediaSince = (earlier: Reached, later: Reached) =>
+            later.media >= earlier.media
+              ? later.media - earlier.media
+              : later.media + element.duration - earlier.media;
+          let first: Reached | undefined;
+          let last: Reached | undefined;
+          let stepped = 0;
+          let atRate = 0;
+          const giveUp = setTimeout(
+            () => resolve("the video stopped presenting pictures"),
+            windowMs * 3,
+          );
+          const onFrame = (now: number, metadata: VideoFrameCallbackMetadata) => {
+            const reached = { now, frames: metadata.presentedFrames, media: metadata.mediaTime };
+            first ??= reached;
+            const pictures = last ? reached.frames - last.frames : 0;
+            if (last && pictures > 0) {
+              stepped += pictures;
+              if (
+                Math.abs(mediaSince(last, reached) / pictures - pictureSeconds) <= toleranceSeconds
+              )
+                atRate += pictures;
+            }
+            last = reached;
+            if (reached.now - first.now < windowMs) {
+              element.requestVideoFrameCallback(onFrame);
+              return;
+            }
+            clearTimeout(giveUp);
+            resolve({
+              pictures: reached.frames - first.frames + 1,
+              realSeconds: (reached.now - first.now) / 1_000,
+              mediaSeconds: mediaSince(first, reached),
+              stepped,
+              atRate,
+            });
+          };
+          element.requestVideoFrameCallback(onFrame);
+        }),
+      {
+        windowMs: PRESENTATION_WINDOW_MS,
+        pictureSeconds: FASTER_PICTURE_SECONDS,
+        toleranceSeconds: PICTURE_STEP_TOLERANCE_SECONDS,
+      },
+    );
+    if (typeof window === "string") throw new Error(window);
 
-  const seen = `${window.pictures} pictures presented and ${window.mediaSeconds.toFixed(3)} s of video in ${window.realSeconds.toFixed(3)} s`;
-  expect(window.atRate, `${window.atRate} of ${window.stepped} pictures moved the video on by one thirtieth of a second; ${seen}`).toBeGreaterThan(window.stepped / 2);
-  expect(Math.abs(window.mediaSeconds - window.realSeconds), `${window.mediaSeconds.toFixed(3)} s of video in ${window.realSeconds.toFixed(3)} s`).toBeLessThanOrEqual(0.1 * window.realSeconds);
-  expect(window.pictures, `at least ${PRESENTED_FLOOR_PER_SECOND} pictures a second; ${seen}`).toBeGreaterThanOrEqual(PRESENTED_FLOOR_PER_SECOND * window.realSeconds);
-});
+    const seen = `${window.pictures} pictures presented and ${window.mediaSeconds.toFixed(3)} s of video in ${window.realSeconds.toFixed(3)} s`;
+    expect(
+      window.atRate,
+      `${window.atRate} of ${window.stepped} pictures moved the video on by one thirtieth of a second; ${seen}`,
+    ).toBeGreaterThan(window.stepped / 2);
+    expect(
+      Math.abs(window.mediaSeconds - window.realSeconds),
+      `${window.mediaSeconds.toFixed(3)} s of video in ${window.realSeconds.toFixed(3)} s`,
+    ).toBeLessThanOrEqual(0.1 * window.realSeconds);
+    expect(
+      window.pictures,
+      `at least ${PRESENTED_FLOOR_PER_SECOND} pictures a second; ${seen}`,
+    ).toBeGreaterThanOrEqual(PRESENTED_FLOOR_PER_SECOND * window.realSeconds);
+  },
+);
 
-test("shows the still alone and downloads no video when reduced motion is requested", async ({ page }) => {
+test("shows the still alone and downloads no video when reduced motion is requested", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const requests = videoRequests(page);
   await page.goto("/");
@@ -351,22 +453,39 @@ test("keeps one video in each section, the item shown last in that section", asy
   await choose(page, "The Workbench");
   await choose(page, "Conducted susceptibility");
   await choose(page, "The Workbench");
-  await expect(inSection("software")).toHaveAttribute("src", `/images/${VIDEO_ITEMS["The Workbench"].video}`);
-  await expect(inSection("problems")).toHaveAttribute("src", `/images/${VIDEO_ITEMS["Conducted susceptibility"].video}`);
-  expect(await page.locator("video").evaluateAll((elements) => elements.map((element) => (element as HTMLVideoElement).muted))).toEqual([true, true]);
+  await expect(inSection("software")).toHaveAttribute(
+    "src",
+    `/images/${VIDEO_ITEMS["The Workbench"].video}`,
+  );
+  await expect(inSection("problems")).toHaveAttribute(
+    "src",
+    `/images/${VIDEO_ITEMS["Conducted susceptibility"].video}`,
+  );
+  expect(
+    await page
+      .locator("video")
+      .evaluateAll((elements) => elements.map((element) => (element as HTMLVideoElement).muted)),
+  ).toEqual([true, true]);
 });
 
-test("starts a fresh video when another video item of the same section is chosen directly", async ({ page }) => {
+test("starts a fresh video when another video item of the same section is chosen directly", async ({
+  page,
+}) => {
   await routeVideosToFixture(page);
   await page.goto("/");
   await choose(page, "Radiated immunity");
   await expect(videos(page, "Radiated immunity")).toHaveCount(1);
-  await videos(page, "Radiated immunity").evaluate((element) => element.setAttribute("data-seen", "1"));
+  await videos(page, "Radiated immunity").evaluate((element) =>
+    element.setAttribute("data-seen", "1"),
+  );
 
   // No still-picture item in between: only the picture's remount key replaces the element.
   await choose(page, "Conducted susceptibility");
 
-  await expect(videos(page, "Conducted susceptibility")).toHaveAttribute("src", `/images/${VIDEO_ITEMS["Conducted susceptibility"].video}`);
+  await expect(videos(page, "Conducted susceptibility")).toHaveAttribute(
+    "src",
+    `/images/${VIDEO_ITEMS["Conducted susceptibility"].video}`,
+  );
   expect(await videos(page, "Conducted susceptibility").getAttribute("data-seen")).toBeNull();
 });
 
@@ -374,7 +493,9 @@ for (const item of PLAYBACK_ITEMS) {
   const { reference } = VIDEO_ITEMS[item];
   const named = (state: "Play" | "Pause") => new RegExp(`^${state} ${item} video`);
 
-  test(`plays the chosen video by itself, muted, looping and without controls — ${item}`, async ({ page }) => {
+  test(`plays the chosen video by itself, muted, looping and without controls — ${item}`, async ({
+    page,
+  }) => {
     await routeVideosToFixture(page);
     await page.goto("/");
     await requirePlayableFixture(page);
@@ -406,7 +527,8 @@ for (const item of PLAYBACK_ITEMS) {
     const before = {
       video: await opacityOf(videos(page, item)),
       still: await stillLayer(page, item).isVisible(),
-      height: (await box(pictureButton(page, item).locator("xpath=..")))?.height >= MIN_PICTURE_HEIGHT,
+      height:
+        (await box(pictureButton(page, item).locator("xpath=..")))?.height >= MIN_PICTURE_HEIGHT,
     };
     release();
     await expect.poll(() => opacityOf(videos(page, item)), { timeout: 15_000 }).toBe("1");
@@ -414,7 +536,9 @@ for (const item of PLAYBACK_ITEMS) {
     expect(before).toEqual({ video: "0", still: true, height: true });
   });
 
-  test(`pauses the video when it is clicked, holds the picture it reached, and resumes it when it is clicked again, and the same from the keyboard with Enter and Space — ${item}`, async ({ page }) => {
+  test(`pauses the video when it is clicked, holds the picture it reached, and resumes it when it is clicked again, and the same from the keyboard with Enter and Space — ${item}`, async ({
+    page,
+  }) => {
     await routeVideosToFixture(page);
     await page.goto("/");
     await requirePlayableFixture(page);
@@ -428,7 +552,10 @@ for (const item of PLAYBACK_ITEMS) {
       await expect(button, `${how} names Play once paused`).toHaveAccessibleName(named("Play"));
       const held = await currentTime(page, item);
       await expect(async () => {
-        expect({ time: await currentTime(page, item), shown: await opacityOf(videos(page, item)) }).not.toEqual({ time: held, shown: "1" });
+        expect({
+          time: await currentTime(page, item),
+          shown: await opacityOf(videos(page, item)),
+        }).not.toEqual({ time: held, shown: "1" });
       }, `${how} holds the picture`).not.toPass({ timeout: 400 });
 
       await activate();
@@ -443,7 +570,9 @@ for (const item of PLAYBACK_ITEMS) {
     await pausesAndResumes(() => page.keyboard.press("Space"), "Space");
   });
 
-  test(`keeps the item's title, text, picture area and still when the video request is aborted, and starts the video when the button is activated once the next request is let through — ${item}`, async ({ page }) => {
+  test(`keeps the item's title, text, picture area and still when the video request is aborted, and starts the video when the button is activated once the next request is let through — ${item}`, async ({
+    page,
+  }) => {
     let failing = true;
     await page.route(VIDEO_FILE, (route) => (failing ? route.abort() : fulfilWithFixture(route)));
     await page.goto("/");
@@ -455,7 +584,11 @@ for (const item of PLAYBACK_ITEMS) {
 
     await expect(section.getByRole("heading", { level: 3, name: item })).toBeVisible();
     await expect(section.locator("h3 ~ p").first()).toBeVisible();
-    await expect.poll(() => videos(page, item).evaluate((element: HTMLVideoElement) => element.error?.code ?? null)).not.toBeNull();
+    await expect
+      .poll(() =>
+        videos(page, item).evaluate((element: HTMLVideoElement) => element.error?.code ?? null),
+      )
+      .not.toBeNull();
     await expect(stillLayer(page, item)).toBeVisible();
     await expect(button).toHaveAccessibleName(named("Play"));
     expect({
@@ -472,13 +605,18 @@ for (const item of PLAYBACK_ITEMS) {
     await playsOn(page, item);
   });
 
-  test(`shows the still and the name Play, and starts the video when the button is activated, in a browser that does not start it by itself — ${item}`, async ({ page }) => {
+  test(`shows the still and the name Play, and starts the video when the button is activated, in a browser that does not start it by itself — ${item}`, async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       new MutationObserver((records) => {
         for (const record of records) {
           record.addedNodes.forEach((node) => {
             if (node instanceof HTMLElement) {
-              (node instanceof HTMLVideoElement ? [node] : [...node.querySelectorAll("video")]).forEach((video) => video.removeAttribute("autoplay"));
+              (node instanceof HTMLVideoElement
+                ? [node]
+                : [...node.querySelectorAll("video")]
+              ).forEach((video) => video.removeAttribute("autoplay"));
             }
           });
         }
@@ -506,7 +644,9 @@ for (const item of PLAYBACK_ITEMS) {
     await playsOn(page, item);
   });
 
-  test(`ends in the state the last of several quick activations asked for — ${item}`, async ({ page }) => {
+  test(`ends in the state the last of several quick activations asked for — ${item}`, async ({
+    page,
+  }) => {
     await routeVideosToFixture(page);
     await page.goto("/");
     await requirePlayableFixture(page);
@@ -535,7 +675,9 @@ for (const item of PLAYBACK_ITEMS) {
    * finds the button already gone and focus on the page.
    */
   for (const state of ["playing", "paused"] as const) {
-    test(`moves focus to the still when reduced motion is turned on while the ${state} video's picture area has focus — ${item}`, async ({ page }) => {
+    test(`moves focus to the still when reduced motion is turned on while the ${state} video's picture area has focus — ${item}`, async ({
+      page,
+    }) => {
       await routeVideosToFixture(page);
       await page.goto("/");
       await requirePlayableFixture(page);
@@ -583,9 +725,12 @@ for (const item of PLAYBACK_ITEMS) {
     await expect(page.locator("video")).toHaveCount(0);
   });
 
-  test(`starts a fresh video after another item, after a reload and after leaving the page and returning — ${item}`, async ({ page }) => {
+  test(`starts a fresh video after another item, after a reload and after leaving the page and returning — ${item}`, async ({
+    page,
+  }) => {
     await routeVideosToFixture(page);
-    const mark = () => videos(page, item).evaluate((element) => element.setAttribute("data-seen", "1"));
+    const mark = () =>
+      videos(page, item).evaluate((element) => element.setAttribute("data-seen", "1"));
     const freshVideo = async () => {
       await choose(page, item);
       await expect(videos(page, item)).toHaveAttribute("src", `/images/${VIDEO_ITEMS[item].video}`);
@@ -608,6 +753,10 @@ for (const item of PLAYBACK_ITEMS) {
     await expect(videos(page, item)).toHaveCount(0);
     const afterReturn = await freshVideo();
 
-    expect({ afterSwitching, afterReload, afterReturn }).toEqual({ afterSwitching: null, afterReload: null, afterReturn: null });
+    expect({ afterSwitching, afterReload, afterReturn }).toEqual({
+      afterSwitching: null,
+      afterReload: null,
+      afterReturn: null,
+    });
   });
 }

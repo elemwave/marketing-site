@@ -15,7 +15,10 @@ function handler(event) {
   var expectedAuthorisation = __EXPECTED_AUTHORISATION__;
   var authorisation = request.headers.authorization;
 
-  if (expectedAuthorisation !== null && (!authorisation || authorisation.value !== expectedAuthorisation)) {
+  if (
+    expectedAuthorisation !== null &&
+    (!authorisation || authorisation.value !== expectedAuthorisation)
+  ) {
     return {
       statusCode: 401,
       statusDescription: "Unauthorized",

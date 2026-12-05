@@ -46,10 +46,7 @@ describe("NavToggle", () => {
 
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeInTheDocument();
     for (const item of NAV_ITEMS) {
-      expect(screen.getByRole("link", { name: item.label })).toHaveAttribute(
-        "href",
-        item.href,
-      );
+      expect(screen.getByRole("link", { name: item.label })).toHaveAttribute("href", item.href);
     }
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
       "aria-expanded",
@@ -66,9 +63,7 @@ describe("NavToggle", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute(
-      "aria-current",
-    );
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
 
   it("marks Our Team as current in the narrow menu", () => {
@@ -76,16 +71,9 @@ describe("NavToggle", () => {
 
     openDrawer();
 
-    expect(screen.getByRole("link", { name: "Our Team" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute(
-      "aria-current",
-    );
-    expect(screen.getByRole("link", { name: "Contact" })).not.toHaveAttribute(
-      "aria-current",
-    );
+    expect(screen.getByRole("link", { name: "Our Team" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Contact" })).not.toHaveAttribute("aria-current");
   });
 
   it("marks no entry on a page the navigation does not list", () => {
@@ -94,9 +82,7 @@ describe("NavToggle", () => {
     openDrawer();
 
     for (const item of NAV_ITEMS) {
-      expect(screen.getByRole("link", { name: item.label })).not.toHaveAttribute(
-        "aria-current",
-      );
+      expect(screen.getByRole("link", { name: item.label })).not.toHaveAttribute("aria-current");
     }
   });
 
@@ -165,9 +151,7 @@ describe("NavToggle", () => {
 
     openDrawer();
 
-    expect(
-      screen.getByRole("button", { name: "Schedule a call" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule a call" })).toBeInTheDocument();
   });
 
   it("presents the open menu as a modal dialog named Menu", () => {

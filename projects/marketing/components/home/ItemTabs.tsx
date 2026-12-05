@@ -7,7 +7,9 @@ import { Segments } from "./Segments";
 import { VideoPicture } from "./VideoPicture";
 
 const paragraphKey = (paragraph: SoftwareTab["paragraphs"][number]) =>
-  typeof paragraph === "string" ? paragraph : paragraph.map((s) => (typeof s === "string" ? s : s.text)).join("");
+  typeof paragraph === "string"
+    ? paragraph
+    : paragraph.map((s) => (typeof s === "string" ? s : s.text)).join("");
 
 /**
  * A row of tab circles, announced as one group, and the chosen item's card:
@@ -107,13 +109,17 @@ export function ItemTabs({ items, groupLabel }: { items: SoftwareTab[]; groupLab
       {tab && (
         <div
           ref={cardRef}
-          className="mx-auto mt-12 flex min-h-[540px] max-w-[1240px] flex-wrap items-center gap-[clamp(28px,3.5vw,44px)] rounded-[28px] bg-white p-[clamp(24px,4vw,48px)] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.15)]">
+          className="mx-auto mt-12 flex min-h-[540px] max-w-[1240px] flex-wrap items-center gap-[clamp(28px,3.5vw,44px)] rounded-[28px] bg-white p-[clamp(24px,4vw,48px)] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.15)]"
+        >
           <div className="flex min-w-[min(100%,320px)] flex-[1_1_380px] flex-col gap-[18px]">
             <h3 className="m-0 font-heading text-[clamp(26px,3.5vw,38px)] font-semibold tracking-[1px] text-ink">
               {tab.title}
             </h3>
             {tab.paragraphs.map((paragraph) => (
-              <p key={paragraphKey(paragraph)} className="m-0 font-body text-[15px] leading-[25px] text-ink-muted">
+              <p
+                key={paragraphKey(paragraph)}
+                className="m-0 font-body text-[15px] leading-[25px] text-ink-muted"
+              >
                 {typeof paragraph === "string" ? paragraph : <Segments segments={paragraph} />}
               </p>
             ))}

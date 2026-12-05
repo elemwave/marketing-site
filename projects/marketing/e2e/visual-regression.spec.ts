@@ -53,7 +53,10 @@ async function headingClip(section: Locator) {
 test.describe("shared chrome looks as approved", () => {
   test("header", async ({ page }) => {
     await open(page, "/contact");
-    await expect(page.locator("body > header, header").first()).toHaveScreenshot("header.png", options);
+    await expect(page.locator("body > header, header").first()).toHaveScreenshot(
+      "header.png",
+      options,
+    );
   });
 
   test("home hero", async ({ page }) => {
@@ -63,7 +66,10 @@ test.describe("shared chrome looks as approved", () => {
 
   test("partnerships hero", async ({ page }) => {
     await open(page, "/partnerships");
-    await expect(page.locator("main section").first()).toHaveScreenshot("partnerships-hero.png", options);
+    await expect(page.locator("main section").first()).toHaveScreenshot(
+      "partnerships-hero.png",
+      options,
+    );
   });
 
   test("page wrapper on a short page", async ({ page }) => {
@@ -81,18 +87,30 @@ test.describe("the shared section heading looks as approved in each background c
   test("on a light band", async ({ page }) => {
     await open(page, "/");
     const clip = await headingClip(page.locator("#software"));
-    await expect(page).toHaveScreenshot("section-heading-light-surface.png", { ...options, fullPage: true, clip });
+    await expect(page).toHaveScreenshot("section-heading-light-surface.png", {
+      ...options,
+      fullPage: true,
+      clip,
+    });
   });
 
   test("on the dark certifications band", async ({ page }) => {
     await open(page, "/");
     const clip = await headingClip(page.locator("#certifications"));
-    await expect(page).toHaveScreenshot("section-heading-dark-band.png", { ...options, fullPage: true, clip });
+    await expect(page).toHaveScreenshot("section-heading-dark-band.png", {
+      ...options,
+      fullPage: true,
+      clip,
+    });
   });
 
   test("as a legal page title", async ({ page }) => {
     await open(page, "/privacy-policy");
     const clip = await headingClip(page.locator("main section").first());
-    await expect(page).toHaveScreenshot("section-heading-legal-h1.png", { ...options, fullPage: true, clip });
+    await expect(page).toHaveScreenshot("section-heading-legal-h1.png", {
+      ...options,
+      fullPage: true,
+      clip,
+    });
   });
 });

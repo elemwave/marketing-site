@@ -22,7 +22,9 @@ test("the home page serves its own title with no brand suffix added", async ({ p
   await expect(page).toHaveTitle("Elemwave - Advanced electromagnetics simulations");
 });
 
-test("the shared link-preview image resolves to an absolute production address", async ({ page }) => {
+test("the shared link-preview image resolves to an absolute production address", async ({
+  page,
+}) => {
   await page.goto("/");
 
   const content = await page.locator('meta[property="og:image"]').getAttribute("content");

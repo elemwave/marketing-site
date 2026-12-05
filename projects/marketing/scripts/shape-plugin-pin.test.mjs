@@ -17,15 +17,11 @@ const lock = (version) => ({
 
 describe("readLockedVersion", () => {
   it("reads the version the lock file resolves for a package", () => {
-    expect(readLockedVersion(lock("4.2.2"), "eslint-plugin-sonarjs")).toBe(
-      "4.2.2",
-    );
+    expect(readLockedVersion(lock("4.2.2"), "eslint-plugin-sonarjs")).toBe("4.2.2");
   });
 
   it("is undefined when the lock file has no entry for the package", () => {
-    expect(
-      readLockedVersion({ packages: {} }, "eslint-plugin-sonarjs"),
-    ).toBeUndefined();
+    expect(readLockedVersion({ packages: {} }, "eslint-plugin-sonarjs")).toBeUndefined();
     expect(readLockedVersion({}, "eslint-plugin-sonarjs")).toBeUndefined();
   });
 });

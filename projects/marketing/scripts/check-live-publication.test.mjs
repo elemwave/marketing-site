@@ -12,8 +12,7 @@ import {
 } from "./check-live-publication.mjs";
 
 const MARKETING_HEADLINE = "Know what your platform emits, withstands and reflects.";
-const FORMER_HEADLINE =
-  "INNOVATIVE SOLUTIONS FOR ADVANCED ELECTROMAGNETICS SIMULATIONS";
+const FORMER_HEADLINE = "INNOVATIVE SOLUTIONS FOR ADVANCED ELECTROMAGNETICS SIMULATIONS";
 const INTENDED_REVISION = "bed2859abc123";
 const PUBLIC_ORIGIN = "https://www.elemwave.com";
 const PRE_PRODUCTION_ORIGIN = "https://staging.elemwave.com";
@@ -65,7 +64,11 @@ function passingBodies() {
       headers: { ...SECURITY_HEADERS },
       body: "<h1>Partnerships Built On Technical Trust</h1>",
     },
-    "/this-path-has-no-page": { status: 404, headers: { ...SECURITY_HEADERS }, body: "<h1>Page not found</h1>" },
+    "/this-path-has-no-page": {
+      status: 404,
+      headers: { ...SECURITY_HEADERS },
+      body: "<h1>Page not found</h1>",
+    },
   };
 }
 
@@ -76,11 +79,13 @@ async function collectWithRecorder(input, { homePage, httpResponses, insecure } 
     fetchCalls.push({ url, options });
     const parsed = new URL(url);
     if (parsed.protocol === "http:" && parsed.pathname === "/") {
-      return insecure ?? {
-        status: 301,
-        headers: { location: `${input.origin.replace(/\/$/, "")}/` },
-        body: "",
-      };
+      return (
+        insecure ?? {
+          status: 301,
+          headers: { location: `${input.origin.replace(/\/$/, "")}/` },
+          body: "",
+        }
+      );
     }
     const response = httpResponses?.[parsed.pathname] ?? passingBodies()[parsed.pathname];
     if (!response) {
@@ -142,7 +147,9 @@ test("pre-production authenticated requests send the shared credentials and the 
     homePage: passingHomePage({ headers: { "x-robots-tag": "noindex, nofollow" } }),
   });
   const withAuth = (pathname) =>
-    fetchCalls.find((call) => new URL(call.url).pathname === pathname && call.url.startsWith("https:"));
+    fetchCalls.find(
+      (call) => new URL(call.url).pathname === pathname && call.url.startsWith("https:"),
+    );
   expect(withAuth("/version.json").options.credentials).toEqual(CREDENTIALS);
   expect(withAuth("/partnerships").options.credentials).toEqual(CREDENTIALS);
   expect(withAuth("/this-path-has-no-page").options.credentials).toEqual(CREDENTIALS);
@@ -169,7 +176,11 @@ test("a mock that returns a different revision yields a non-zero exit and prints
   const { exitCode, lines } = await runWithRecorder(publicInput(), {
     httpResponses: {
       ...passingBodies(),
-      "/version.json": { status: 200, headers: SECURITY_HEADERS, body: JSON.stringify({ revision: "deadbeef" }) },
+      "/version.json": {
+        status: 200,
+        headers: SECURITY_HEADERS,
+        body: JSON.stringify({ revision: "deadbeef" }),
+      },
     },
   });
   expect(exitCode).not.toBe(0);
@@ -182,7 +193,9 @@ test("a mock whose home page still serves the former headline yields a non-zero 
     homePage: passingHomePage({ heading: FORMER_HEADLINE }),
   });
   expect(exitCode).not.toBe(0);
-  expect(lines.some((line) => line.includes("home-page") && line.includes(FORMER_HEADLINE))).toBe(true);
+  expect(lines.some((line) => line.includes("home-page") && line.includes(FORMER_HEADLINE))).toBe(
+    true,
+  );
   expectNoSecurityHeaderFailure(lines);
 });
 
@@ -190,7 +203,11 @@ test("every failure is printed when several fail together", async () => {
   const { exitCode, lines } = await runWithRecorder(publicInput(), {
     httpResponses: {
       ...passingBodies(),
-      "/version.json": { status: 200, headers: SECURITY_HEADERS, body: JSON.stringify({ revision: "deadbeef" }) },
+      "/version.json": {
+        status: 200,
+        headers: SECURITY_HEADERS,
+        body: JSON.stringify({ revision: "deadbeef" }),
+      },
       "/partnerships": { status: 200, headers: SECURITY_HEADERS, body: "<h1>Wrong page</h1>" },
     },
   });
@@ -205,7 +222,9 @@ test("the home-page observation uses the injected page result rather than launch
     homePage: passingHomePage({ heading: "Page not found" }),
   });
   expect(exitCode).not.toBe(0);
-  expect(lines.some((line) => line.includes("home-page") && line.includes("Page not found"))).toBe(true);
+  expect(lines.some((line) => line.includes("home-page") && line.includes("Page not found"))).toBe(
+    true,
+  );
 });
 
 test("default fetchLive talks to a local mock and does not follow the insecure redirect", async () => {
@@ -241,7 +260,9 @@ test("default fetchLive sends basic credentials when they are provided", async (
     const result = await defaultFetchLive(`${origin}/version.json`, { credentials: CREDENTIALS });
     expect(result.status).toBe(200);
     expect(JSON.parse(result.body).revision).toBe(INTENDED_REVISION);
-    const encoded = Buffer.from(`${CREDENTIALS.username}:${CREDENTIALS.password}`).toString("base64");
+    const encoded = Buffer.from(`${CREDENTIALS.username}:${CREDENTIALS.password}`).toString(
+      "base64",
+    );
     expect(requests).toEqual([`Basic ${encoded}`]);
   } finally {
     await close();
@@ -285,21 +306,35 @@ test("openLiveHomePage records only same-origin script and style responses with 
   const standIn = browserStandIn([
     ["response", browserResponse(SCRIPT_URL, "script", 200, "application/javascript")],
     ["response", browserResponse(STYLE_URL, "stylesheet", 404, "text/html")],
-    ["response", browserResponse(`${PUBLIC_ORIGIN}/_next/static/media/logo.png`, "image", 200, "image/png")],
+    [
+      "response",
+      browserResponse(`${PUBLIC_ORIGIN}/_next/static/media/logo.png`, "image", 200, "image/png"),
+    ],
     ["response", browserResponse(`${PUBLIC_ORIGIN}/`, "document", 200, "text/html")],
-    ["response", browserResponse("https://assets.calendly.com/widget.js", "script", 200, "text/plain")],
-    ["requestfailed", browserRequest(`${PUBLIC_ORIGIN}/_next/static/chunks/late-9f8e7d.js`, "script")],
+    [
+      "response",
+      browserResponse("https://assets.calendly.com/widget.js", "script", 200, "text/plain"),
+    ],
+    [
+      "requestfailed",
+      browserRequest(`${PUBLIC_ORIGIN}/_next/static/chunks/late-9f8e7d.js`, "script"),
+    ],
     ["requestfailed", browserRequest("https://assets.calendly.com/widget.css", "stylesheet")],
     ["pageerror", new Error("SyntaxError: secret page text")],
   ]);
 
-  const result = await openLiveHomePage({ origin: PUBLIC_ORIGIN }, { importPlaywright: standIn.importPlaywright });
+  const result = await openLiveHomePage(
+    { origin: PUBLIC_ORIGIN },
+    { importPlaywright: standIn.importPlaywright },
+  );
 
   expect(result.assets).toEqual([
     { url: SCRIPT_URL, kind: "script", status: 200, contentType: "application/javascript" },
     { url: STYLE_URL, kind: "style", status: 404, contentType: "text/html" },
   ]);
-  expect(result.failedAssets).toEqual([{ url: `${PUBLIC_ORIGIN}/_next/static/chunks/late-9f8e7d.js`, kind: "script" }]);
+  expect(result.failedAssets).toEqual([
+    { url: `${PUBLIC_ORIGIN}/_next/static/chunks/late-9f8e7d.js`, kind: "script" },
+  ]);
   expect(result.pageErrors).toBe(1);
   expect(JSON.stringify(result)).not.toContain("secret page text");
   expect(result.heading).toBe(MARKETING_HEADLINE);
@@ -313,7 +348,12 @@ test("openLiveHomePage records only same-origin script and style responses with 
 });
 
 test("openLiveHomePage records a script or style answered 404 once, as an answer, because the browser then aborts its body and reports the request as failed too", async () => {
-  const gone = browserResponse(`${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, "script", 404, "text/html");
+  const gone = browserResponse(
+    `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`,
+    "script",
+    404,
+    "text/html",
+  );
   const later = browserRequest(`${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, "script");
   const standIn = browserStandIn([
     ["response", gone],
@@ -321,12 +361,22 @@ test("openLiveHomePage records a script or style answered 404 once, as an answer
     ["requestfailed", later],
   ]);
 
-  const result = await openLiveHomePage({ origin: PUBLIC_ORIGIN }, { importPlaywright: standIn.importPlaywright });
+  const result = await openLiveHomePage(
+    { origin: PUBLIC_ORIGIN },
+    { importPlaywright: standIn.importPlaywright },
+  );
 
   expect(result.assets).toEqual([
-    { url: `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, kind: "script", status: 404, contentType: "text/html" },
+    {
+      url: `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`,
+      kind: "script",
+      status: 404,
+      contentType: "text/html",
+    },
   ]);
-  expect(result.failedAssets).toEqual([{ url: `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, kind: "script" }]);
+  expect(result.failedAssets).toEqual([
+    { url: `${PUBLIC_ORIGIN}/_next/static/chunks/gone-1a2b3c.js`, kind: "script" },
+  ]);
 });
 
 function browserRequest(url, resourceType) {
@@ -362,25 +412,40 @@ function browserStandIn(events) {
     },
     locator: () => ({ first: () => ({ textContent: async () => MARKETING_HEADLINE }) }),
   };
-  const browser = { newContext: async () => ({ newPage: async () => page }), close: async () => {} };
+  const browser = {
+    newContext: async () => ({ newPage: async () => page }),
+    close: async () => {},
+  };
   standIn.importPlaywright = async () => ({ chromium: { launch: async () => browser } });
   return standIn;
 }
 
-const PRODUCTION_ENV = { SITE_URL: PUBLIC_ORIGIN, RELEASE_SHA: INTENDED_REVISION, ENVIRONMENT: "production" };
+const PRODUCTION_ENV = {
+  SITE_URL: PUBLIC_ORIGIN,
+  RELEASE_SHA: INTENDED_REVISION,
+  ENVIRONMENT: "production",
+};
 
 test("readInputFromEnv hands on only the four declared header values from the declaration reader, and throws when that reader throws", () => {
-  const declaration = { note: "a note", documentContentSecurityPolicy: "default-src 'self'", ...DECLARED_HEADERS };
+  const declaration = {
+    note: "a note",
+    documentContentSecurityPolicy: "default-src 'self'",
+    ...DECLARED_HEADERS,
+  };
   const input = readInputFromEnv(PRODUCTION_ENV, { readDeclaration: () => declaration });
   expect(input.declaredHeaders).toEqual(DECLARED_HEADERS);
   const unreadable = () => {
     throw new Error("declaration unreadable");
   };
-  expect(() => readInputFromEnv(PRODUCTION_ENV, { readDeclaration: unreadable })).toThrow("declaration unreadable");
+  expect(() => readInputFromEnv(PRODUCTION_ENV, { readDeclaration: unreadable })).toThrow(
+    "declaration unreadable",
+  );
 });
 
 test("readInputFromEnv reads the declared header values from config/security-headers.json by default", () => {
-  const declaration = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../config/security-headers.json"), "utf8"));
+  const declaration = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, "../../../config/security-headers.json"), "utf8"),
+  );
   expect(() => readInputFromEnv(PRODUCTION_ENV)).not.toThrow();
   expect(readInputFromEnv(PRODUCTION_ENV).declaredHeaders).toEqual({
     contentTypeOptions: declaration.contentTypeOptions,

@@ -25,11 +25,7 @@ interface MarqueeLogoProps {
  * is promoted so CSS-transformed cards still have pixels as they enter view.
  */
 export function MarqueeLogo({ src, alt, className }: MarqueeLogoProps) {
-  const isClient = useSyncExternalStore(
-    subscribeNever,
-    getClientTrue,
-    getServerFalse,
-  );
+  const isClient = useSyncExternalStore(subscribeNever, getClientTrue, getServerFalse);
   const [loading, setLoading] = useState<"lazy" | "eager">("lazy");
 
   if (isClient && loading === "lazy") {

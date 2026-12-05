@@ -19,10 +19,7 @@ function contentGapAboveFooter(page: Page) {
     if (!beforeFooter || !footer) {
       return null;
     }
-    return (
-      footer.getBoundingClientRect().top -
-      beforeFooter.getBoundingClientRect().bottom
-    );
+    return footer.getBoundingClientRect().top - beforeFooter.getBoundingClientRect().bottom;
   });
 }
 
@@ -38,9 +35,7 @@ test.describe("the page shell on a page shorter than the viewport", () => {
     expect(box).not.toBeNull();
     withinOnePixel(box!.y + box!.height, 1400);
 
-    const scrollHeight = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
+    const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     withinOnePixel(scrollHeight, 1400);
 
     const gap = await contentGapAboveFooter(page);
@@ -59,9 +54,7 @@ test.describe("the page shell on a page shorter than the viewport", () => {
     expect(box).not.toBeNull();
     withinOnePixel(box!.y + box!.height, 1800);
 
-    const scrollHeight = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
+    const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     withinOnePixel(scrollHeight, 1800);
 
     const gap = await contentGapAboveFooter(page);
@@ -129,9 +122,7 @@ test.describe("the page shell on a page taller than the viewport", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
-    const scrollHeight = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
+    const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(scrollHeight).toBeGreaterThan(900);
 
     const footer = page.getByRole("contentinfo", { name: "Footer" });

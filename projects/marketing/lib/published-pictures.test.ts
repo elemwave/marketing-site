@@ -71,11 +71,9 @@ function webpSize(bytes: Buffer): { width: number; height: number } {
 
     if (fourcc === "VP8X" && size >= 10) {
       const width =
-        1 +
-        (bytes[payload + 4] | (bytes[payload + 5] << 8) | (bytes[payload + 6] << 16));
+        1 + (bytes[payload + 4] | (bytes[payload + 5] << 8) | (bytes[payload + 6] << 16));
       const height =
-        1 +
-        (bytes[payload + 7] | (bytes[payload + 8] << 8) | (bytes[payload + 9] << 16));
+        1 + (bytes[payload + 7] | (bytes[payload + 8] << 8) | (bytes[payload + 9] << 16));
       return { width, height };
     }
 
@@ -106,10 +104,7 @@ function webpSize(bytes: Buffer): { width: number; height: number } {
   throw new Error("WebP has no VP8, VP8L or VP8X size");
 }
 
-function rasterSize(
-  bytes: Buffer,
-  filename: string,
-): { width: number; height: number } {
+function rasterSize(bytes: Buffer, filename: string): { width: number; height: number } {
   if (filename.endsWith(".png")) {
     return pngSize(bytes);
   }
@@ -137,10 +132,7 @@ describe("published organisation marks and publication pictures", () => {
       const file = fileFromCataloguePath(src);
       const bytes = readFileSync(file);
       const { width, height } = rasterSize(bytes, path.basename(file));
-      if (
-        width > ORGANISATION_MARK_MAX_WIDTH ||
-        height > ORGANISATION_MARK_MAX_HEIGHT
-      ) {
+      if (width > ORGANISATION_MARK_MAX_WIDTH || height > ORGANISATION_MARK_MAX_HEIGHT) {
         oversized.push(`${path.basename(file)} ${width}×${height}`);
       }
     }
@@ -161,15 +153,11 @@ describe("published organisation marks and publication pictures", () => {
   });
 
   it("should keep every science-section publication picture in the compressed-photograph weight band", () => {
-    const referencePath = publicationPaths.find((src) =>
-      src.endsWith(`/${REFERENCE_PUBLICATION}`),
-    );
+    const referencePath = publicationPaths.find((src) => src.endsWith(`/${REFERENCE_PUBLICATION}`));
     expect(referencePath, "the reference publication is in the catalogue").toBeTruthy();
 
     const referenceBytes = readFileSync(fileFromCataloguePath(referencePath!));
-    expect(referenceBytes.byteLength).toBeLessThanOrEqual(
-      REFERENCE_PUBLICATION_MAX_BYTES,
-    );
+    expect(referenceBytes.byteLength).toBeLessThanOrEqual(REFERENCE_PUBLICATION_MAX_BYTES);
 
     const ceiling = 2 * referenceBytes.byteLength;
     const overweight: string[] = [];
@@ -179,9 +167,7 @@ describe("published organisation marks and publication pictures", () => {
       const bytes = readFileSync(file);
       rasterSize(bytes, path.basename(file));
       if (bytes.byteLength > ceiling) {
-        overweight.push(
-          `${path.basename(file)} ${bytes.byteLength} bytes (ceiling ${ceiling})`,
-        );
+        overweight.push(`${path.basename(file)} ${bytes.byteLength} bytes (ceiling ${ceiling})`);
       }
     }
 
@@ -245,7 +231,9 @@ describe("published own pictures of The challenges and Our Solution items", () =
   });
 
   it("should publish Elemwave's own Radar cross section picture byte for byte as supplied", () => {
-    expect(publishedPictureOf(PROBLEMS, "Radar cross section")).toEqual(RADAR_CROSS_SECTION_PICTURE);
+    expect(publishedPictureOf(PROBLEMS, "Radar cross section")).toEqual(
+      RADAR_CROSS_SECTION_PICTURE,
+    );
   });
 
   it("should publish Radiated emissions' video still byte for byte as YouTube publishes it", () => {
@@ -257,7 +245,9 @@ describe("published own pictures of The challenges and Our Solution items", () =
   });
 
   it("should publish Conducted susceptibility's video still byte for byte as YouTube publishes it", () => {
-    expect(publishedPictureOf(PROBLEMS, "Conducted susceptibility")).toEqual(CONDUCTED_SUSCEPTIBILITY_STILL);
+    expect(publishedPictureOf(PROBLEMS, "Conducted susceptibility")).toEqual(
+      CONDUCTED_SUSCEPTIBILITY_STILL,
+    );
   });
 
   it("should no longer publish the pictures the items stopped showing", () => {
@@ -441,8 +431,14 @@ describe("published item videos", () => {
     for (const { file, seconds, tolerance } of INTERPOLATED_VIDEOS) {
       const video = videoTrackOf(publishedVideo(file));
 
-      expect(Math.abs(video.frames / video.seconds - 30), `${file} ${video.frames} frames in ${video.seconds} s`).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(video.seconds - seconds), `${file} lasts ${video.seconds} s`).toBeLessThanOrEqual(tolerance);
+      expect(
+        Math.abs(video.frames / video.seconds - 30),
+        `${file} ${video.frames} frames in ${video.seconds} s`,
+      ).toBeLessThanOrEqual(0.5);
+      expect(
+        Math.abs(video.seconds - seconds),
+        `${file} lasts ${video.seconds} s`,
+      ).toBeLessThanOrEqual(tolerance);
     }
   });
 
@@ -464,16 +460,24 @@ describe("published item videos", () => {
       .map(({ i, gap }) => `picture ${i} ${(gap * 1000).toFixed(2)} ms after the one before`);
     expect(unevenlySpaced, "pictures not 1/30 s apart").toEqual([]);
 
-    const offTheirMark = Array.from({ length: ownPictures }, (_, k) => ({ k, time: seconds[k * framesPerOwnPicture] }))
+    const offTheirMark = Array.from({ length: ownPictures }, (_, k) => ({
+      k,
+      time: seconds[k * framesPerOwnPicture],
+    }))
       .filter(({ k, time }) => Math.abs(time - k / 3) > 0.05)
       .map(({ k, time }) => `own picture ${k} at ${time.toFixed(3)} s`);
     expect(offTheirMark, "own pictures not at their third-of-a-second marks").toEqual([]);
 
     // The last own picture, at frame 600, is held to the end of the track: frames 600 to 609, a third of a second.
     const lastOwn = (ownPictures - 1) * framesPerOwnPicture;
-    expect(seconds.length - lastOwn, "frames from the last own picture to the end").toBe(framesPerOwnPicture);
+    expect(seconds.length - lastOwn, "frames from the last own picture to the end").toBe(
+      framesPerOwnPicture,
+    );
     const held = videoTrackOf(bytes).seconds - seconds[lastOwn];
-    expect(Math.abs(held - 1 / 3), `the last own picture is held for ${held.toFixed(3)} s`).toBeLessThanOrEqual(0.05);
+    expect(
+      Math.abs(held - 1 / 3),
+      `the last own picture is held for ${held.toFixed(3)} s`,
+    ).toBeLessThanOrEqual(0.05);
   });
 
   it("should publish Conducted susceptibility's video no larger than the 2,570,716 bytes it weighed before it was played faster", () => {
@@ -486,7 +490,10 @@ describe("published item videos", () => {
     const video = videoTrackOf(publishedVideo(EW_WORKBENCH_VIDEO));
 
     expect(video.frames).toBe(EW_WORKBENCH_PICTURES * EW_WORKBENCH_FRAMES_PER_SECOND);
-    expect(Math.abs(video.seconds - EW_WORKBENCH_PICTURES), `lasts ${video.seconds} s`).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(video.seconds - EW_WORKBENCH_PICTURES),
+      `lasts ${video.seconds} s`,
+    ).toBeLessThanOrEqual(0.5);
     expect(video.frames / video.seconds).toBeCloseTo(EW_WORKBENCH_FRAMES_PER_SECOND, 2);
   });
 

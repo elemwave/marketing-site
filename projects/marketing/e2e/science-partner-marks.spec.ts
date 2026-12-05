@@ -1,7 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-const PUBLICATION =
-  "FDTD Voxels-in-Cell Method With Debye Media";
+const PUBLICATION = "FDTD Voxels-in-Cell Method With Debye Media";
 
 const holdPartnerMarks = async (page: Page) => {
   let releaseHeld!: () => void;
@@ -38,10 +37,7 @@ const boxOf = async (locator: ReturnType<Page["locator"]>) => {
   return box;
 };
 
-const samePosition = (
-  before: { x: number; y: number },
-  after: { x: number; y: number },
-) => {
+const samePosition = (before: { x: number; y: number }, after: { x: number; y: number }) => {
   expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
 };
@@ -70,8 +66,7 @@ const measureScience = async (page: Page) => {
 
 const delayedLoadCases = [
   {
-    title:
-      "delayed science partner marks do not move the publication at 1280x900",
+    title: "delayed science partner marks do not move the publication at 1280x900",
     viewport: { width: 1280, height: 900 },
     squareHeight: { min: 204, max: 206 },
   },
@@ -94,9 +89,7 @@ for (const spec of delayedLoadCases) {
 
     held.release();
     await expect
-      .poll(async () =>
-        before.square.evaluate((el) => (el as HTMLImageElement).naturalHeight > 0),
-      )
+      .poll(async () => before.square.evaluate((el) => (el as HTMLImageElement).naturalHeight > 0))
       .toBe(true);
 
     samePosition(before.publicationBox, await boxOf(before.publication));
@@ -112,8 +105,7 @@ for (const spec of delayedLoadCases) {
 const ADDED_SLIDES = [
   {
     dot: "Go to slide 9",
-    caption:
-      "A Study of Nonlinear Effects on an Aircraft Electrical-Structure Network Mockup",
+    caption: "A Study of Nonlinear Effects on an Aircraft Electrical-Structure Network Mockup",
     logos: 3,
   },
   {
@@ -141,9 +133,10 @@ for (const viewport of ADDED_SLIDE_VIEWPORTS) {
 
     for (const slide of ADDED_SLIDES) {
       await page.getByRole("button", { name: slide.dot }).click();
-      await expect(
-        page.locator("div.bg-cover.bg-top[role='img']"),
-      ).toHaveAttribute("aria-label", slide.caption);
+      await expect(page.locator("div.bg-cover.bg-top[role='img']")).toHaveAttribute(
+        "aria-label",
+        slide.caption,
+      );
 
       const row = page.locator('div.grid > div:not([aria-hidden="true"])');
       const logos = row.locator("img");
@@ -157,9 +150,7 @@ for (const viewport of ADDED_SLIDE_VIEWPORTS) {
         .toBe(true);
 
       const rowBox = await boxOf(row);
-      const boxes = await Promise.all(
-        (await logos.all()).map((logo) => boxOf(logo)),
-      );
+      const boxes = await Promise.all((await logos.all()).map((logo) => boxOf(logo)));
       for (const box of boxes) {
         expect(box.width).toBeGreaterThan(0);
         expect(box.height).toBeGreaterThan(0);
@@ -211,10 +202,7 @@ for (const width of [1280, 393, 320]) {
     for (let slide = 1; slide <= dotCount; slide += 1) {
       const dot = page.getByRole("button", { name: `Go to slide ${slide}`, exact: true });
       await dot.click();
-      await expect(dot).toHaveAttribute(
-        "aria-current",
-        "true",
-      );
+      await expect(dot).toHaveAttribute("aria-current", "true");
 
       const now = await tops();
       samePosition({ x: 0, y: first.picture }, { x: 0, y: now.picture });
@@ -250,9 +238,7 @@ for (const viewport of [
     const dots = page.getByRole("button", { name: /^Go to slide \d+$/ });
     await expect(dots).toHaveCount(10);
 
-    const boxes = await Promise.all(
-      (await dots.all()).map((dot) => boxOf(dot)),
-    );
+    const boxes = await Promise.all((await dots.all()).map((dot) => boxOf(dot)));
     for (const box of boxes) {
       expect(box.width).toBeGreaterThanOrEqual(24);
       expect(box.height).toBeGreaterThanOrEqual(24);

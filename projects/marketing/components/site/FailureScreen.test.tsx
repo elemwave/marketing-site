@@ -39,7 +39,9 @@ describe("the failure screen", () => {
   it("should state that something went wrong as its primary heading", () => {
     render(<FailureScreen />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Something went wrong" }),
+    ).toBeInTheDocument();
   });
 
   it("should explain in one sentence that reloading usually helps", () => {
@@ -68,7 +70,9 @@ describe("the failure screen", () => {
     fireEvent.click(button);
 
     expect(reload).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Something went wrong" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload the page" })).toBe(button);
   });
 

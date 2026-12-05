@@ -1,12 +1,12 @@
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { executableLines, readRepoFile, ROOT } from './sh.js';
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { executableLines, readRepoFile, ROOT } from "./sh.js";
 
-const APPROVED_REGISTRY = 'public.ecr.aws/docker/library/';
+const APPROVED_REGISTRY = "public.ecr.aws/docker/library/";
 
 function packageVersion(name) {
-  const manifest = JSON.parse(readRepoFile('projects/marketing/package.json'));
+  const manifest = JSON.parse(readRepoFile("projects/marketing/package.json"));
   return { ...manifest.dependencies, ...manifest.devDependencies }[name];
 }
 
@@ -29,28 +29,33 @@ const IMAGE_LINE = /^\s*(?:image|container):\s*['"]?([^'"\s$]+)/;
 
 function references() {
   return {
-    Makefile: extract('Makefile', [/^\s*[A-Z_]*IMAGE\s*[:?]?=\s*(\S+)/]),
-    Dockerfile: extract('Dockerfile', [/^FROM\s+(\S+)/i]),
-    'docker-compose.yml': extract('docker-compose.yml', [IMAGE_LINE]),
-    scripts: filesUnder('scripts', '.sh').flatMap((file) =>
-      extract(file, [/_IMAGE:-([^}"'\s]+)/, /^\s*(?:readonly\s+)?[A-Z_]*IMAGE=["']?([^"'$\s]+)["']?\s*$/]),
+    Makefile: extract("Makefile", [/^\s*[A-Z_]*IMAGE\s*[:?]?=\s*(\S+)/]),
+    Dockerfile: extract("Dockerfile", [/^FROM\s+(\S+)/i]),
+    "docker-compose.yml": extract("docker-compose.yml", [IMAGE_LINE]),
+    scripts: filesUnder("scripts", ".sh").flatMap((file) =>
+      extract(file, [
+        /_IMAGE:-([^}"'\s]+)/,
+        /^\s*(?:readonly\s+)?[A-Z_]*IMAGE=["']?([^"'$\s]+)["']?\s*$/,
+      ]),
     ),
-    workflows: filesUnder('.github/workflows', '.yml').flatMap((file) => extract(file, [IMAGE_LINE])),
+    workflows: filesUnder(".github/workflows", ".yml").flatMap((file) =>
+      extract(file, [IMAGE_LINE]),
+    ),
   };
 }
 
-describe('container image provenance', () => {
+describe("container image provenance", () => {
   const found = references();
 
-  it('finds the image references it is meant to check', () => {
+  it("finds the image references it is meant to check", () => {
     expect(found.Makefile.length).toBeGreaterThanOrEqual(2);
     expect(found.Dockerfile.length).toBeGreaterThanOrEqual(1);
-    expect(found['docker-compose.yml'].length).toBeGreaterThanOrEqual(1);
+    expect(found["docker-compose.yml"].length).toBeGreaterThanOrEqual(1);
     expect(found.scripts.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('pulls every image from the approved registry, the pinned Playwright image excepted', () => {
-    const playwrightVersion = packageVersion('@playwright/test');
+  it("pulls every image from the approved registry, the pinned Playwright image excepted", () => {
+    const playwrightVersion = packageVersion("@playwright/test");
     expect(playwrightVersion).toMatch(/^\d+\.\d+\.\d+$/);
     const playwrightImage = `mcr.microsoft.com/playwright:v${playwrightVersion}-noble`;
 
@@ -61,8 +66,8 @@ describe('container image provenance', () => {
     expect(offending).toEqual([]);
   });
 
-  it('pins every Node image to the major version the workflows run', () => {
-    const workflowMajors = filesUnder('.github/workflows', '.yml').flatMap((file) =>
+  it("pins every Node image to the major version the workflows run", () => {
+    const workflowMajors = filesUnder(".github/workflows", ".yml").flatMap((file) =>
       [...readRepoFile(file).matchAll(/NODE_VERSION:\s*["']?(\d+)/g)].map((match) => match[1]),
     );
     expect(workflowMajors.length).toBeGreaterThanOrEqual(1);
@@ -77,7 +82,7 @@ describe('container image provenance', () => {
     }
   });
 
-  it('pins every other official image to a major version', () => {
+  it("pins every other official image to a major version", () => {
     const unpinned = Object.values(found)
       .flat()
       .filter(({ image }) => image.startsWith(APPROVED_REGISTRY))

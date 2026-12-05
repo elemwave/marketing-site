@@ -80,10 +80,7 @@ const pixelSize = (file: Buffer): { width: number; height: number } => {
     return pngSize(file);
   }
 
-  if (
-    file.toString("ascii", 0, 4) === "RIFF" &&
-    file.toString("ascii", 8, 12) === "WEBP"
-  ) {
+  if (file.toString("ascii", 0, 4) === "RIFF" && file.toString("ascii", 8, 12) === "WEBP") {
     return webpSize(file);
   }
 
@@ -198,9 +195,7 @@ describe("science-section partner marks", () => {
 describe("science-section publication addresses", () => {
   it("every present paper and journal address is an https URL", () => {
     const addresses = SLIDES.flatMap((slide) =>
-      [slide.paperUrl, slide.journal?.url].filter(
-        (url): url is string => url !== undefined,
-      ),
+      [slide.paperUrl, slide.journal?.url].filter((url): url is string => url !== undefined),
     );
 
     expect(addresses.length).toBeGreaterThan(0);
@@ -254,11 +249,15 @@ describe("item pictures of The challenges and Our Solution", () => {
   });
 
   it("gives each item's round tab the same picture its card shows", () => {
-    expect(items.filter((item) => item.iconUrl !== item.imageUrl).map((item) => item.label)).toEqual([]);
+    expect(
+      items.filter((item) => item.iconUrl !== item.imageUrl).map((item) => item.label),
+    ).toEqual([]);
   });
 
   it("gives every video item its own published video file and no two items the same file", () => {
-    const videos = items.flatMap((item) => (item.video ? [{ label: item.label, video: item.video }] : []));
+    const videos = items.flatMap((item) =>
+      item.video ? [{ label: item.label, video: item.video }] : [],
+    );
     const files = videos.map(({ video }) => video.src);
 
     expect(videos.map(({ label }) => label)).toEqual([

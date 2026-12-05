@@ -135,9 +135,7 @@ export const partnerAccessibleName = (entry: PartnerLogo): string => entry.name;
 
 /** The catalogue entry for a science-slide path. A miss is a content error. */
 export const partnerBySrc = (src: string): PartnerLogo => {
-  const matches = [...PARTNER_LOGOS, ...AFFILIATION_ONLY_LOGOS].filter(
-    (logo) => logo.src === src,
-  );
+  const matches = [...PARTNER_LOGOS, ...AFFILIATION_ONLY_LOGOS].filter((logo) => logo.src === src);
   if (matches.length !== 1) {
     throw new Error(
       `Science-slide path ${src} does not resolve to exactly one partner catalogue entry`,

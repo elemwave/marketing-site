@@ -17,9 +17,9 @@ vi.mock("react-calendly", () => ({ PopupModal: () => <div data-testid="calendly"
 
 function sciencePartnerMarks() {
   const paths = SLIDES.flatMap((slide) => slide.logos.map((mark) => mark.src));
-  const marks = screen.getAllByRole("img", { hidden: true }).filter((node) =>
-    paths.includes(node.getAttribute("src") ?? ""),
-  );
+  const marks = screen
+    .getAllByRole("img", { hidden: true })
+    .filter((node) => paths.includes(node.getAttribute("src") ?? ""));
 
   return { marks, paths };
 }
@@ -30,10 +30,16 @@ describe("the page sections render", () => {
     const meeting = screen.getByRole("region", { name: "Book a Meeting" });
     const demo = screen.getByRole("region", { name: "Download a Demo" });
     expect(meeting.parentElement).toBe(demo.parentElement);
-    expect(within(meeting).getByRole("heading", { level: 2, name: "Book a Meeting" })).toBeInTheDocument();
-    expect(within(demo).getByRole("heading", { level: 2, name: "Download a Demo" })).toBeInTheDocument();
+    expect(
+      within(meeting).getByRole("heading", { level: 2, name: "Book a Meeting" }),
+    ).toBeInTheDocument();
+    expect(
+      within(demo).getByRole("heading", { level: 2, name: "Download a Demo" }),
+    ).toBeInTheDocument();
     expect(within(meeting).getByRole("button", { name: "Schedule a Call" })).toBeInTheDocument();
-    expect(within(meeting).queryByRole("link", { name: /^Download a Demo/ })).not.toBeInTheDocument();
+    expect(
+      within(meeting).queryByRole("link", { name: /^Download a Demo/ }),
+    ).not.toBeInTheDocument();
     expect(within(demo).getByRole("link", { name: /^Download a Demo/ })).toBeInTheDocument();
     expect(within(demo).queryByRole("button", { name: "Schedule a Call" })).not.toBeInTheDocument();
     expect(within(demo).getByText(/Our team will email you a download link/)).toBeInTheDocument();
@@ -83,7 +89,9 @@ describe("the page sections render", () => {
       "Elemwave predicts it even before a prototype exists, with open-source, peer-reviewed simulations that you can verify.";
 
     const heroSection = () =>
-      screen.getByRole("heading", { level: 1, name: heroHeading }).closest("section") as HTMLElement;
+      screen
+        .getByRole("heading", { level: 1, name: heroHeading })
+        .closest("section") as HTMLElement;
 
     const heroSubheadingElement = () => within(heroSection()).getByText(heroSubheading);
 
@@ -235,11 +243,7 @@ describe("the page sections render", () => {
     for (const mark of marks) {
       expect(Number(mark.getAttribute("width"))).toBeGreaterThan(0);
       expect(Number(mark.getAttribute("height"))).toBeGreaterThan(0);
-      expect(mark).toHaveClass(
-        "max-h-[clamp(64px,16vw,205px)]",
-        "w-auto",
-        "max-w-full",
-      );
+      expect(mark).toHaveClass("max-h-[clamp(64px,16vw,205px)]", "w-auto", "max-w-full");
     }
   });
 

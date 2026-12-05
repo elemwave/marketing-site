@@ -13,8 +13,7 @@ export const legalHeading =
 export const legalParagraph = "mt-4 text-base leading-[1.7] text-ink-muted";
 
 /** Bulleted list; pair with `legalParagraph` spacing on its items. */
-export const legalList =
-  "mt-4 list-disc pl-6 text-base leading-[1.7] text-ink-muted";
+export const legalList = "mt-4 list-disc pl-6 text-base leading-[1.7] text-ink-muted";
 
 /** Emphasis inside body copy: lifts the phrase from `ink-muted` to `ink`. */
 export const legalStrong = "font-semibold text-ink";
@@ -26,5 +25,4 @@ export const legalStrong = "font-semibold text-ink";
 export const legalLink = "underline underline-offset-2";
 
 /** Postal / contact block: `<address>` without the browser's default italics. */
-export const legalAddress =
-  "mt-4 not-italic text-base leading-[1.7] text-ink-muted";
+export const legalAddress = "mt-4 not-italic text-base leading-[1.7] text-ink-muted";

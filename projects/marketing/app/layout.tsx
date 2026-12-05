@@ -30,8 +30,7 @@ export const metadata: Metadata = {
     default: "Elemwave - Advanced electromagnetics simulations",
     template: "%s | Elemwave",
   },
-  description:
-    "Innovative solutions for advanced electromagnetics simulations.",
+  description: "Innovative solutions for advanced electromagnetics simulations.",
 };
 
 export default function RootLayout({
@@ -42,9 +41,7 @@ export default function RootLayout({
   const calendlyUrl = process.env.CALENDLY_URL;
 
   if (!calendlyUrl) {
-    throw new Error(
-      "CALENDLY_URL is not set; the booking modal has no scheduling page to open.",
-    );
+    throw new Error("CALENDLY_URL is not set; the booking modal has no scheduling page to open.");
   }
 
   return (
@@ -52,9 +49,7 @@ export default function RootLayout({
       <body>
         <BookingModalProvider calendlyUrl={calendlyUrl}>
           <Header />
-          <main id="main-content">
-            {children}
-          </main>
+          <main id="main-content">{children}</main>
           <Footer />
         </BookingModalProvider>
       </body>

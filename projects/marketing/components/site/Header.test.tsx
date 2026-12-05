@@ -28,8 +28,8 @@ describe("Header", () => {
   it("clips the decorative glow to the header's own bounds", () => {
     renderHeader();
 
-    const clip = [...screen.getByRole("banner").querySelectorAll("[aria-hidden]")].find(
-      (el) => el.className.split(/\s+/).includes("overflow-hidden"),
+    const clip = [...screen.getByRole("banner").querySelectorAll("[aria-hidden]")].find((el) =>
+      el.className.split(/\s+/).includes("overflow-hidden"),
     );
     expect(clip).toBeDefined();
     const clipClasses = clip?.className.split(/\s+/);
@@ -40,9 +40,7 @@ describe("Header", () => {
   it("owns the navy surface on the header root", () => {
     renderHeader();
 
-    expect(screen.getByRole("banner").className.split(/\s+/)).toContain(
-      "bg-navy-950",
-    );
+    expect(screen.getByRole("banner").className.split(/\s+/)).toContain("bg-navy-950");
   });
 
   it("marks the current entry and scrolls the logo to the top on the home route", () => {
@@ -60,7 +58,9 @@ describe("Header", () => {
       );
     }
     expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "#main-content");
-    const logoLink = screen.getAllByRole("link").find((link) => link.getAttribute("href") === "#top");
+    const logoLink = screen
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "#top");
     expect(logoLink).toBeDefined();
   });
 

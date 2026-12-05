@@ -89,7 +89,15 @@ function useFocusHandOff(still: RefObject<HTMLDivElement | null>, reducedMotion:
  * movement. Turning the preference on while the button has focus hands focus
  * to the still.
  */
-export function VideoPicture({ label, stillUrl, video }: { label: string; stillUrl: string; video: ItemVideo }) {
+export function VideoPicture({
+  label,
+  stillUrl,
+  video,
+}: {
+  label: string;
+  stillUrl: string;
+  video: ItemVideo;
+}) {
   const reducedMotion = usePrefersReducedMotion();
   const element = useRef<HTMLVideoElement | null>(null);
   const still = useRef<HTMLDivElement>(null);
@@ -106,7 +114,10 @@ export function VideoPicture({ label, stillUrl, video }: { label: string; stillU
   return (
     <div className="flex h-[clamp(220px,42vw,460px)] w-full items-center justify-center [container-type:size]">
       {reducedMotion ? (
-        <div className="relative max-h-full max-w-full overflow-hidden rounded-[12px]" style={frameStyle}>
+        <div
+          className="relative max-h-full max-w-full overflow-hidden rounded-[12px]"
+          style={frameStyle}
+        >
           <div
             ref={still}
             role="img"
@@ -125,7 +136,11 @@ export function VideoPicture({ label, stillUrl, video }: { label: string; stillU
           className="relative block max-h-full max-w-full cursor-pointer appearance-none overflow-hidden rounded-[12px] border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-950"
           style={frameStyle}
         >
-          <div aria-hidden className="absolute inset-0 bg-contain bg-center bg-no-repeat" style={stillStyle} />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-contain bg-center bg-no-repeat"
+            style={stillStyle}
+          />
           <video
             ref={attachVideo}
             src={video.src}
@@ -147,7 +162,10 @@ export function VideoPicture({ label, stillUrl, video }: { label: string; stillU
               setPlaying(false);
               setPaused(true);
             }}
-            className={cn("absolute inset-0 h-full w-full object-contain", playing ? "opacity-100" : "opacity-0")}
+            className={cn(
+              "absolute inset-0 h-full w-full object-contain",
+              playing ? "opacity-100" : "opacity-0",
+            )}
           />
         </button>
       )}
