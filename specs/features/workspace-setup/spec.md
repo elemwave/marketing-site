@@ -432,7 +432,9 @@ SHALL fail with a status of its own (2), say that nothing was verified, and
 never pass. A deliberate exception SHALL be one inline
 `# shellcheck disable=SCnnnn` directive naming the one rule, directly above
 the line it excuses, with its reason beside it on the same line, and never an
-exception for a whole file or the repository. A finding of actionlint's own
+exception for a whole file or the repository: the shell analysis SHALL read no
+`.shellcheckrc`, so no rc file can excuse a rule, as actionlint's own
+ShellCheck run reads none. A finding of actionlint's own
 SHALL be fixed in the workflow, not excused. Both tools run in the tools
 image, held to recorded versions; its two packages are installed when the
 image is built and kept by the build's layer cache, which the shared package
@@ -458,6 +460,11 @@ cache requirement does not govern.
 - **WHEN** a shell finding carries a `# shellcheck disable=SCnnnn` directive
   naming its rule directly above the line, with its reason beside it
 - **THEN** the check does not report that finding
+
+#### Scenario: A rule switched off in an rc file
+- **WHEN** a `.shellcheckrc` in the repository disables a rule and a script
+  breaks that rule
+- **THEN** the shell analysis still reports it and exits 1
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 `make lint` SHALL NOT read `projects/marketing/playwright-report/` or

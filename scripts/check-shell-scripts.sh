@@ -1,7 +1,9 @@
 #!/bin/sh
 #
 # The shell analysis: ShellCheck over the repository's shell scripts, at its
-# default severity, following each sourced file from the sourcing script's own
+# default severity, reading no .shellcheckrc (so no rc file can excuse a rule
+# for a whole script or the repository, as actionlint's own ShellCheck run
+# already does), following each sourced file from the sourcing script's own
 # directory. make lint-shell runs it, and the gate's cheap tier with it.
 #
 # Usage: check-shell-scripts.sh [<path>...]
@@ -36,7 +38,7 @@ static_check_keeps() {
 }
 
 static_check_tool() {
-    static_check_in_container shellcheck --external-sources --source-path=SCRIPTDIR -- "$@"
+    static_check_in_container shellcheck --norc --external-sources --source-path=SCRIPTDIR -- "$@"
 }
 
 static_check_lib="$(dirname -- "$0")/lib/static-check.sh"
