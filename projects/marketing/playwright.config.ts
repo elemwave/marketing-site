@@ -10,6 +10,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // The retry only tells a test that fails always from one that fails sometimes:
+  // a test that needed it fails the run.
+  failOnFlakyTests: true,
   workers: 1,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL, trace: "retain-on-failure" },
