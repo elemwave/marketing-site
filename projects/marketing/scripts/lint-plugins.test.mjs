@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 /**
  * A guard that the plugins bundled by `eslint-config-next` still report under
@@ -19,12 +19,13 @@ const projectRoot = path.resolve(
 );
 
 /**
- * The first case builds the whole ESLint configuration cold: about 3 s on an
- * idle machine, past vitest's 5 s default when the gate runs the app and
- * infrastructure suites side by side (EWM-128). Every case carries the
- * allowance because whichever runs first pays that cost.
+ * The first lint builds the whole ESLint configuration cold: about 3 s on an
+ * idle machine, but over 30 s on a host as loaded as the full gate can leave
+ * it (EWM-128, EWM-177). A warm-up lint pays that once, under this allowance,
+ * so each case below lints with the configuration already loaded. Finite, so a
+ * load that hangs still fails.
  */
-const LINT_LOAD_TIMEOUT_MS = 15_000;
+const COLD_LOAD_TIMEOUT_MS = 90_000;
 
 const eslint = new ESLint({ cwd: projectRoot });
 
@@ -36,13 +37,17 @@ async function ruleIdsFor(filePath, source) {
 }
 
 describe("eslint-config-next plugins under the installed ESLint", () => {
+  beforeAll(async () => {
+    await ruleIdsFor("components/probe.tsx", "export const Probe = () => <p />;\n");
+  }, COLD_LOAD_TIMEOUT_MS);
+
   it("reports react/jsx-key for a list item without a key", async () => {
     const ids = await ruleIdsFor(
       "components/probe.tsx",
       "export const Probe = () => <ul>{[1, 2].map((n) => <li>{n}</li>)}</ul>;\n",
     );
     expect(ids).toContain("react/jsx-key");
-  }, LINT_LOAD_TIMEOUT_MS);
+  });
 
   it("reports jsx-a11y/alt-text for an image without alt text", async () => {
     const ids = await ruleIdsFor(
@@ -50,7 +55,7 @@ describe("eslint-config-next plugins under the installed ESLint", () => {
       'export const Probe = () => <img src="/x.png" />;\n',
     );
     expect(ids).toContain("jsx-a11y/alt-text");
-  }, LINT_LOAD_TIMEOUT_MS);
+  });
 
   it("reports import/no-anonymous-default-export for an anonymous default", async () => {
     const ids = await ruleIdsFor(
@@ -58,5 +63,5 @@ describe("eslint-config-next plugins under the installed ESLint", () => {
       "export default () => null;\n",
     );
     expect(ids).toContain("import/no-anonymous-default-export");
-  }, LINT_LOAD_TIMEOUT_MS);
+  });
 });
