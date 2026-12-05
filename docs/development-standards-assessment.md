@@ -7,6 +7,8 @@ https://curipedia.aircury.net/development-standards
 - **Project revision:** `8f17f36ee1ca71148a8e26d35459ee785ec1d6db` on `staging`.
   The four records this run writes are assessed as it leaves them: this document, the `README.md` section, [the deviations record](development-standards-deviations.md) and [the convergence plan](overboards-convergence-plan.md).
 
+Work that reached `staging` after that revision is not reflected: it is assessed by the next report. Where a card named below carried a gap at the revision and has since landed, the row still names it.
+
 Project type: static public site
 
 ## Position
@@ -123,6 +125,9 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
   `projects/marketing/next.config.ts` sets `output: "export"`, and `projects/marketing/app/` holds pages, `robots.ts`, `sitemap.ts` and `not-found.tsx`, with no route handler or server action.
   The distribution allows only `GET`, `HEAD` and `OPTIONS` against a private bucket (`infra/index.ts`).
   Booking and demo requests are handed to third parties (`specs/decisions/calendly-popup-modal-booking-dialog.md`, `specs/decisions/hosted-demo-request-form.md`).
+- Web crawlers — the rules bind an environment not meant to be indexed, and this site's production is meant to be: `README.md` § Deployment and `specs/features/search-visibility/spec.md` say it is explicitly indexed.
+  Staging is kept out of search by other means: `infra/functions/viewer-request.js` answers every path without the shared credentials with 401, `robots.txt` and `sitemap.xml` included, and every response carries `X-Robots-Tag: noindex, nofollow` (`infra/index.ts`, asserted in `infra/test/site-stack.test.ts`).
+  Jose Diaz decided on 5 Dec 2026 that no robots policy or sitemap rule is added there (EWM-242, Won't do); if the staging credentials are ever removed, that change should carry this decision with it.
 - `B` — the project retains no data of its own.
   The site bucket is destroyed with its stack and republished from the repository on every deployment (`infra/index.ts`, `infra/README.md`). Scheduling data is held by Calendly.
 
@@ -149,8 +154,8 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
 
 ## Repository-level requirements
 
-76 of the 189 repository-checkable requirements are met, and 35 do not apply to a static public site.
-The table lists the other 78: those not met, those that could not be assessed, and those proposed as deviations.
+76 of the 189 repository-checkable requirements are met, and 37 do not apply to a static public site.
+The table lists the other 76: those not met, those that could not be assessed, and those recorded as deviations, proposed or decided.
 
 | Section | Requirement | Outcome | Evidence | Card |
 | :--- | :--- | :--- | :--- | :--- |
@@ -216,8 +221,8 @@ The table lists the other 78: those not met, those that could not be assessed, a
 | Supply chain › CI | A job that can obtain cloud credentials runs only after the action-pin checks have passed | Not assessed | The repository/organisation Actions pin policy is a hosting setting, not in the repository nor among the facts read on 30 Nov 2026 | — |
 | Supply chain › CI | Each environment's deployment assumes its own role; the production role trusts only the production branch; checks get read-only roles | Deviation (proposed) | One role (`github-action`) publishes both environments, as `specs/decisions/production-on-s3-and-cloudfront.md` decides. The check jobs use their own login-only role (`CI_IMAGES_ROLE_ARN`). The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Supply chain › CI | External actions pinned by full commit SHA with release comment; GitHub's pin policy on | Not met | Tag references throughout `ci.yml`/`deploy.yml` | EWM-205 |
-| Supply chain › CI | A release build holding credentials installs only lockfile entries with scripts withheld, fetches nothing else; work not needing credentials runs elsewhere | Not met | `deploy.yml` runs `npm ci` in `infra` without withheld install scripts (EWM-205), installs the live-check browser after "Assume the deployment role" (EWM-209), and installs it without a lockfile (EWM-249). | EWM-205, EWM-209, EWM-249 |
-| Supply chain › Dependencies | Every ecosystem's lockfile committed; every CI/release install is the frozen install | Not met | Both `package-lock.json` files are committed, and `npm ci` is used in `scripts/ensure-app-dependencies.sh` and the Deploy step "Install infrastructure dependencies". The Deploy step "Install the live-publication browser" runs `npm install --no-save --no-package-lock`. | EWM-249 |
+| Supply chain › CI | A release build holding credentials installs only lockfile entries with scripts withheld, fetches nothing else; work not needing credentials runs elsewhere | Not met | `deploy.yml` runs `npm ci` in `infra` without withheld install scripts (EWM-205), and installs the live-check browser after "Assume the deployment role" (EWM-209). How that install gets its package is a decided deviation, in [the deviations record](development-standards-deviations.md). | EWM-205, EWM-209 |
+| Supply chain › Dependencies | Every ecosystem's lockfile committed; every CI/release install is the frozen install | Deviation (decided) | Both `package-lock.json` files are committed, and `npm ci` is used in `scripts/ensure-app-dependencies.sh` and the Deploy step "Install infrastructure dependencies". The Deploy step "Install the live-publication browser" is not a frozen install: it installs the `playwright` version the site's lockfile pins. Jose Diaz decided to keep it (EWM-249, Won't do, 5 Dec 2026); the entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Supply chain › Dependencies | A stock lockfile linter pinned to an exact version holds sources to the expected registry over HTTPS with integrity | Deviation (proposed) | No lockfile linter, as Jose Diaz decided on EWM-205 (30 Nov 2026). The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Supply chain › Dependencies | Install scripts only for a reviewed allow list, or withheld via committed `.npmrc` `ignore-scripts=true` plus `--ignore-scripts` | Not met | No `.npmrc` tracked beside either manifest. No `--ignore-scripts` on any `npm ci` | EWM-205 |
 | Supply chain › Dependencies | Third-party tools and images pinned to an exact version with a single version source read by automated updates | Not met | Node's major is stated in `Makefile`, `Dockerfile` and `deploy.yml` with no single source (EWM-245), and actions are pinned by tag (EWM-205). Pinning images to a major, as `specs/decisions/verification-gate-tiers-and-ci-parity.md` decides, is a proposed entry in [the deviations record](development-standards-deviations.md). | EWM-245, EWM-205 |
@@ -227,8 +232,6 @@ The table lists the other 78: those not met, those that could not be assessed, a
 | Infrastructure and databases › Infrastructure and data retention | Production stacks and data stores have deletion protection declared in IaC | Not met | `SiteStack` and `SiteCertificateStack` in `infra/index.ts` set no `terminationProtection`. `SiteBucket` has `RemovalPolicy.DESTROY` and `autoDeleteObjects: true`; its comment says every deployment republishes it | EWM-247 |
 | Infrastructure and databases › Infrastructure and data retention | Environment differences declared as capabilities, never branches on the environment name | Not met | `infra/index.ts` `siteEnvironment` declares capabilities (`access`, `searchIndexing`) and refuses unknown names. But `.github/workflows/deploy.yml` steps "Verify required SSM parameters" and "Read the staging credentials from Parameter Store" run on `env.ENVIRONMENT == 'staging'` rather than on the shared-credentials capability | EWM-247 |
 | Infrastructure and databases › Infrastructure and data retention | Object storage buckets have lifecycle rules | Not met | `SiteBucket` in `infra/index.ts` declares no `lifecycleRules` | EWM-247 |
-| Web crawlers | An environment not meant for indexing declares a no-crawl, no-index policy | Not met | Production is explicitly indexed (README § Deployment table; `specs/features/search-visibility/spec.md`), so this applies to staging. | EWM-242 |
-| Web crawlers | An environment not meant for indexing publishes no sitemap or URL listing | Not met | The staging export includes `sitemap.xml` (`projects/marketing/app/sitemap.ts`) and `robots.ts` names it. It is served behind shared Basic credentials | EWM-242 |
 | Security › At every level | An audit that could not run is never a pass; outages get bounded retries and are recorded as incomplete | Not met | `evaluateAuditReport` reads `report.vulnerabilities ?? {}`, so a JSON error report from npm passes with no findings. `runNpmAudit` in `tools/audit-gate/run.js` has no retry and no "incomplete" outcome | EWM-202 |
 | Security › At every level | Time-boxed exceptions as versioned data with a start date and an expiry no more than a month later; gate fails on malformed or expired entries | Not met | `config/audit-allowlist.json` entries are pinned by advisory and scope, and `assertWellFormedAllowance` and `evaluateAuditReport` fail on malformed, expired and unused entries. But no entry records a start date, and nothing checks the one-month ceiling (`REQUIRED_ALLOWANCE_FIELDS` has no start field) | EWM-248 |
 | Security › At every level | Maintained secret scanner in CI reads every tracked file; false positives in its allow list with reasons | Not met | No scanner in `.github/workflows/ci.yml`, `Makefile` or `scripts/lib/ci-stages.sh` | EWM-199 |
