@@ -74,6 +74,10 @@ Tab labels render at `#020101` in the design; the implementation uses `ink`
   (`montserrat-latin-wght-normal.woff2` from `@fontsource-variable/montserrat`
   5.3.0, `inter-latin-wght-normal.woff2` from `@fontsource-variable/inter`
   5.3.0), as CSS variables `--font-heading` / `--font-body`.
+- The last-resort failure screen (`app/global-error.tsx`) replaces the root
+  layout, so neither variable is set there and both tokens fall back to the
+  browser default. Its `<html>` carries `font-sans`, so the visitor's own
+  sans-serif stands in for both typefaces on that one screen.
 
 Type scale. Headings are fluid — the figure after the slash is the clamp; smaller
 copy stays fixed:
@@ -257,6 +261,12 @@ it fall to the document body. Per-surface detail lives in each page's
   route: `@next/next/no-html-link-for-pages` is an error in this project and
   resolves routes from `app/`, so `href="/contact"` fails lint. Anchors
   (`#software`), `tel:` and `mailto:` are fine.
+  The one exception is the last-resort failure screen's link home, a plain
+  `<a href="/">` styled with `pillButtonClassName` under one line-scoped
+  `eslint-disable-next-line @next/next/no-html-link-for-pages` comment that gives
+  its reason: that screen stands in for a failed site-wide frame, so its way home
+  is a full page load that does not depend on the client router. The page-level
+  failure screen keeps `next/link`.
 - **HeaderNav** — the primary navigation, one entry per page. 14px / 500,
   `clamp(18px,3vw,36px)` gap, inside `<nav aria-label="Primary">`. The entry for
   the current page carries `aria-current="page"`, and that attribute — not a
@@ -523,11 +533,28 @@ narrowest viewports rather than being clipped by the band.
   already taller than the viewport, there is no leftover space for any of
   these rules to consume, so its flow and the point the footer appears stay
   exactly as before.
+  The last-resort failure screen is the one document the root layout does not
+  frame: it supplies its own `<main id="main-content">`, so the same id rules
+  centre its band in the viewport with no header or footer around it.
 - **Not-found page**: a full-width `navy-950` section inside the page
   shell's landmark, holding a centred 760px content column — the
   partnerships h1 ramp in white, a `text-white/85` lead, and a white pill
   back to the home page. A recomposition of the partnerships hero's
   full-width band around a constrained column, not a new visual language.
+  The band is `components/site/MessageBand.tsx`; the page passes its heading,
+  its lead and its link.
+- **Failure screens**: `components/site/FailureScreen.tsx`, the not-found
+  page's `MessageBand` with the heading "Something went wrong", one sentence
+  saying that reloading usually helps, and two pills side by side: a
+  `<button>` carrying `pillButtonClassName` that reloads the document, and the
+  link back to the home page. It is drawn in two places:
+  - `app/error.tsx`, for a page whose own content fails: inside the page shell's
+    landmark, between the header and the footer, with the link home through
+    `next/link`;
+  - `app/global-error.tsx`, for a failure of the site-wide frame itself: a
+    document of its own with its own `main-content` landmark, a `font-sans`
+    root, no header and no footer, and the link home as a plain anchor (see
+    PillButton).
 - **Prose page**: a single `surface` section holding one centred 820px reading
   column — the page title through `SectionHeading as="h1"`, then long-form copy.
   Body blocks are hand-classed from tokens, not from a typography plugin: section
