@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 function withinOnePixel(actual: number, expected: number) {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
@@ -10,7 +10,7 @@ function withinOnePixel(actual: number, expected: number) {
  * middle of that grown area rather than hugging its top edge, so this reads
  * the space above and below the card inside the primary-content landmark.
  */
-function cardMarginsInsideMain(page: import("@playwright/test").Page) {
+function cardMarginsInsideMain(page: Page) {
   return page.evaluate(() => {
     const heading = document.querySelector("main h1");
     const card = heading?.closest("section")?.firstElementChild;

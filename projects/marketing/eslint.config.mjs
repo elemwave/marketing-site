@@ -34,6 +34,21 @@ const eslintConfig = defineConfig([
     "test-results/**",
   ]),
   {
+    // The standard is stated here, not left to the presets: a later preset change must not drop it.
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/consistent-type-imports": "error",
+    },
+  },
+  {
+    // Product code asserts nothing non-null; tests and browser specs may.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-non-null-assertion": "error",
+    },
+  },
+  {
     files: ["app/**/page.tsx", "app/not-found.tsx"],
     rules: {
       "no-restricted-imports": ["error", { paths: FORBIDDEN_CHROME_IMPORTS }],
