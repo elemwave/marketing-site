@@ -314,6 +314,37 @@ with the reason, beside the step and in the README's verification section.
   after a checkout that kept no token
 - **THEN** the fetches succeed, because the repository is public
 
+### Requirement: Continuous integration does not start on a draft pull request
+
+The `CI` workflow SHALL run no check job for a pull request while it is a
+draft, and SHALL then report its `CI` check as passed, saying the gate did not
+start on a draft pull request, rather than as failed. Marking the pull request
+ready for review SHALL start the gate, and returning it to draft SHALL cancel
+the run in progress. A push to `staging` or `main` SHALL run every check job
+as before. The workflow's concurrency group SHALL be made of the workflow, the
+head repository, the branch and the event, so another workflow on the same
+branch never shares it.
+
+#### Scenario: A draft pull request is opened or pushed to
+- **WHEN** a pull request that is a draft is opened, reopened or pushed to
+- **THEN** no check job runs
+- **AND** the `CI` check passes with a notice that the gate does not start on
+  a draft pull request
+
+#### Scenario: A draft is marked ready for review
+- **WHEN** a draft pull request is marked ready for review
+- **THEN** every check job runs and `CI` reports their result
+
+#### Scenario: A ready pull request is returned to draft
+- **WHEN** a pull request whose gate is running is converted to a draft
+- **THEN** the run in progress is cancelled
+- **AND** the `CI` check reports the gate as not started, not as failed
+
+#### Scenario: A push to a trusted branch
+- **WHEN** a commit is pushed to `staging` or `main`
+- **THEN** every check job runs and a passing revision is dispatched for
+  deployment as before
+
 ### Requirement: The dependency audit judges every installed dependency
 
 The dependency audit SHALL judge every dependency a workspace installs,
