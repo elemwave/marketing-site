@@ -430,3 +430,30 @@ the lint pass and the complexity pass must not be satisfiable out of step.
 #### Scenario: The complexity baseline is re-recorded
 - **WHEN** the complexity baseline is updated or its drift applied
 - **THEN** the locked plugin version is recorded with it
+
+### Requirement: The cheap tier runs on its own
+`make cheap-tier` SHALL run the gate's preparation, then every stage the
+gate's one stage declaration places in the cheap tier, in parallel over the
+whole tree, and no stage of the verify tier: no test suite, no static export,
+no service and no browser. It SHALL report every failed stage of a tier
+together once that tier has finished, exit non-zero when any stage fails, and
+say that it is not a verification verdict. The full gate is unchanged.
+
+#### Scenario: Every cheap stage passes
+- **WHEN** `make cheap-tier` runs on a tree whose cheap stages all pass
+- **THEN** the preparation runs first and every cheap stage runs after it
+- **AND** it exits zero without running any stage of the verify tier
+
+#### Scenario: Two cheap stages fail
+- **WHEN** two cheap stages fail in one run
+- **THEN** every cheap stage still finishes
+- **AND** both failures are named together, each with the tail of its log
+- **AND** the command exits non-zero
+
+#### Scenario: The preparation fails
+- **WHEN** a preparation stage fails
+- **THEN** no cheap stage runs and the command exits non-zero
+
+#### Scenario: A stage joins the cheap tier
+- **WHEN** a stage is added to the cheap tier in the stage declaration
+- **THEN** both `make ci` and `make cheap-tier` run it
