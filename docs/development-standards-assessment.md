@@ -241,6 +241,15 @@ Remaining repository-requirement failures:
 - The declared list is wider than the tested set in one respect: it names version
   floors, and the suite runs whichever version the pinned image ships. That
   difference is recorded where the list is declared, as the standards require.
+- The standards' A2 now asks for an automated scan against the WCAG A and AA rules
+  up to 2.2, a visible focus indicator at every Tab stop, and no horizontal
+  scrolling at phone width (375 px). `e2e/accessibility.spec.ts` scans every
+  covered page at the desktop width and at 375 by 812 with `target-size`
+  (WCAG 2.2's 2.5.8) enabled by name on top of axe's default rule set, and fails
+  a page that scrolls sideways at 375 px; the home page's carousel dots are
+  accepted one element at a time until EWM-225 changes them. Still to do: a Tab
+  walk checking a visible focus indicator at every stop, and a test holding the
+  covered pages to the site's routes.
 
 ## Repository requirements
 

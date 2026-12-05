@@ -33,9 +33,12 @@ recorded here because a list that reads as fully covered when it is not is worse
 than a narrower one.
 
 `e2e/accessibility.spec.ts` runs only under the `chromium` project: its failures
-live in a page's structure, names and contrast, which do not vary by rendering
-engine, so `firefox`, `webkit` and `mobile-chromium` exclude the file through
-`testIgnore` rather than running and skipping it.
+live in a page's structure, names, contrast and target sizes, which do not vary by
+rendering engine, so `firefox`, `webkit` and `mobile-chromium` exclude the file
+through `testIgnore` rather than running and skipping it. The layout does vary by
+width, so the file scans every page twice inside `chromium`, at the desktop width
+and at 375 by 812, where the header shows its Open menu button, and checks at 375
+that no page scrolls sideways.
 
 `e2e/visual-regression.spec.ts` runs only under the `chromium` project, and
 `firefox`, `webkit` and `mobile-chromium` exclude it the same way: its baselines
