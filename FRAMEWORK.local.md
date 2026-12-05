@@ -217,3 +217,9 @@ It applies to a new or changed handler of a `prefers-*` query, and a jsdom case 
 **Pin a requirement that states a size in pixels, such as a 24 by 24 target, with a Playwright assertion on the element's bounding box at each width the requirement names.**
 axe's `target-size` rule also passes an undersized target whose centre is far enough from its neighbours', so the scan stays green while the hit area shrinks.
 It applies to any new or changed minimum target, hit-area or spacing requirement, and a scan that merely stays clean does not show the size holds.
+
+## A browser test's wait for the page to be ready is shown to hold with the CPU slowed
+
+**Show a wait that stands for "the page's scripts have run" to hold with the CPU throttled, using the plant the test exists to catch: with `Emulation.setCPUThrottlingRate` at 8× and 20× in Chromium, every planted visit must still be caught.**
+At normal speed an early signal looks right, because the stage it stands for has already finished by the time the check reads it, and the gap opens only on a loaded gate runner.
+It applies to a new or changed wait on hydration, mount effects or any other readiness signal, and a pass at normal speed alone does not show it holds.
