@@ -147,7 +147,17 @@ the coverage gate.
 The Makefile assigns `HOST_UID` and `HOST_GID` with `?=`, so a value inherited
 from the calling shell's environment is respected: a worker whose own identity
 is `0` runs `make typecheck` and `make e2e` as that identity with no extra
-arguments. Only an unset variable falls back to the invoking user's uid and gid.
+arguments. Only an unset variable falls back: to the user and group who ran
+`sudo` when `make` runs under it (`SUDO_UID` and `SUDO_GID`, each on its own),
+otherwise to the invoking user's uid and gid, so `sudo make …` leaves no
+root-owned files in the checkout. The two repair steps that hand a root-owned
+directory back to that user (`node-modules-ownership` and `deps-workspace`) are
+the only containers that run as root, and they leave what they touch owned by
+that user.
+
+A checkout that an earlier `sudo make …` already left root-owned files in is not
+repaired by this: reclaim it once with `sudo chown -R "$(id -u):$(id -g)" .`,
+run from the checkout as the user who owns it.
 
 **To narrow a browser run, repeat `make e2e`'s `docker run` with the test file and `--project`,
 keeping its `-u $(HOST_UID):$(HOST_GID)`.**

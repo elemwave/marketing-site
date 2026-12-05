@@ -36,6 +36,34 @@ invoking user before installing dependencies.
 - **AND** the app and infrastructure dependency directories remain
   writable by the invoking user
 
+### Requirement: Containers that mount the working tree run as the person who started make
+
+A `make` command SHALL run every container that mounts the working tree as the
+user and group the caller exported in `HOST_UID` and `HOST_GID`. Each one the
+caller did not export SHALL be the one `sudo` names as its invoker when `make`
+runs under `sudo`, and otherwise the invoking user's own.
+
+The only containers that run as root are the two repair steps whose purpose is
+to hand a root-owned directory back to that user (`node-modules-ownership` and
+`deps-workspace`): they run as root to change the owner, and what they leave
+behind belongs to `HOST_UID` and `HOST_GID`.
+
+#### Scenario: make runs under sudo
+- **WHEN** a user who is not root runs a `make` command under `sudo` without
+  exporting `HOST_UID` or `HOST_GID`
+- **THEN** its containers run as that user and group, not as root
+- **AND** the files they create in the working tree belong to that user
+
+#### Scenario: make runs without sudo
+- **WHEN** a `make` command runs without `sudo` and without `HOST_UID` or
+  `HOST_GID` exported
+- **THEN** its containers run as the invoking user's own user and group
+
+#### Scenario: The caller exports the identity
+- **WHEN** a `make` command runs with `HOST_UID` and `HOST_GID` exported,
+  under `sudo` or not
+- **THEN** its containers run as the exported user and group
+
 ### Requirement: App dependency preparation follows the declared dependencies
 
 The app dependency preparation command SHALL install the app's declared
