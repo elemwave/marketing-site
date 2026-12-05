@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -160,8 +160,83 @@ describe('the gate tier runner', () => {
   });
 });
 
+describe('the cheap tier on its own', () => {
+  const TABLE = [
+    'Prep|prepare|deps|mark-prep|',
+    'Cheap one|cheap|a|mark-one|',
+    'Cheap two|cheap|b|check-prep|',
+    'Verify|verify|v|mark-verify|',
+  ];
+
+  it('runs the prepare tier, then the cheap tier, and nothing from the verify tier', () => {
+    const run = harness(TABLE, 'ci_gate_run_cheap');
+
+    expect(run.status).toBe(0);
+    expect(run.marker('prep')).toBe(true);
+    expect(run.marker('one')).toBe(true);
+    expect(run.marker('verify')).toBe(false);
+    expect(run.output).not.toMatch(/==> Verify/);
+    expect(run.output).toMatch(/not a verification verdict/);
+  });
+
+  it('reports every failed cheap stage together, after the whole tier has finished', () => {
+    const run = harness(
+      ['Prep|prepare|deps|pass-prep|', 'Broken one|cheap|a|fail-one|', 'Broken two|cheap|b|fail-two|', 'Slow|cheap|c|slowmark-slow|', 'Verify|verify|v|mark-verify|'],
+      'ci_gate_run_cheap',
+    );
+
+    expect(run.status).not.toBe(0);
+    expect(run.output).toMatch(/FAILED: Broken one/);
+    expect(run.output).toMatch(/FAILED: Broken two/);
+    expect(run.output).toMatch(/broke fail-one/);
+    expect(run.output).toMatch(/broke fail-two/);
+    expect(run.marker('slow')).toBe(true);
+    expect(run.marker('verify')).toBe(false);
+  });
+
+  it('runs no cheap stage when the preparation fails', () => {
+    const run = harness(['Prep|prepare|deps|fail-prep|', 'Cheap one|cheap|a|mark-one|'], 'ci_gate_run_cheap');
+
+    expect(run.status).not.toBe(0);
+    expect(run.output).toMatch(/FAILED: Prep/);
+    expect(run.marker('one')).toBe(false);
+  });
+
+  // The real entry point, with `make` replaced by a recorder, so the targets it
+  // runs are read off the one declaration make ci reads rather than a copy.
+  it('runs exactly the targets the declaration puts in the prepare and cheap tiers, preparation first', () => {
+    const bin = mkdtempSync(path.join(tmpdir(), 'cheap-tier-make-'));
+    const record = path.join(bin, 'targets');
+    writeFileSync(record, '');
+    writeFileSync(path.join(bin, 'make'), `#!/bin/sh\nprintf '%s\\n' "$2" >> '${record}'\n`);
+    chmodSync(path.join(bin, 'make'), 0o755);
+    const tierTargets = (tier) =>
+      sh(`. scripts/lib/ci-stages.sh; printf '%s\\n' "$CI_STAGES" | awk -F'|' '$2 == "${tier}" { print $4 }'`)
+        .stdout.split('\n')
+        .filter(Boolean)
+        .sort();
+    const prepare = tierTargets('prepare');
+    const cheap = tierTargets('cheap');
+
+    const run = sh('sh scripts/run-cheap-tier.sh', { env: { PATH: `${bin}:${process.env.PATH}` } });
+    const ran = readFileSync(record, 'utf8').split('\n').filter(Boolean);
+
+    expect(run.status).toBe(0);
+    expect(prepare.length).toBeGreaterThan(0);
+    expect(cheap.length).toBeGreaterThan(0);
+    expect(ran.slice(0, prepare.length).sort()).toEqual(prepare);
+    expect(ran.slice(prepare.length).sort()).toEqual(cheap);
+  });
+});
+
 describe('the gate entry points', () => {
-  const SOURCES = ['scripts/lib/ci-gate.sh', 'scripts/lib/ci-stages.sh', 'scripts/run-ci-gate.sh', 'scripts/run-ci-stage.sh'];
+  const SOURCES = [
+    'scripts/lib/ci-gate.sh',
+    'scripts/lib/ci-stages.sh',
+    'scripts/run-ci-gate.sh',
+    'scripts/run-ci-stage.sh',
+    'scripts/run-cheap-tier.sh',
+  ];
 
   it('offer no way to skip a tier', () => {
     for (const file of SOURCES) {
@@ -190,8 +265,9 @@ describe('the gate entry points', () => {
     expect(listed.stdout).toBe(real.stdout);
   });
 
-  it('are what make ci, make ci-stages and make ci-stage run', () => {
+  it('are what make ci, make ci-stages, make ci-stage and make cheap-tier run', () => {
     const makefile = readRepoFile('Makefile');
+    expect(makefile).toMatch(/^cheap-tier: ## .*\n\t@sh scripts\/run-cheap-tier\.sh$/m);
     expect(makefile).toMatch(/^ci: ## .*\n\t@sh scripts\/run-ci-gate\.sh$/m);
     expect(makefile).toMatch(/^ci-stages: ## .*\n\t@sh scripts\/run-ci-stage\.sh --list$/m);
     expect(makefile).toMatch(/^ci-stage: ## .*\n\t@sh scripts\/run-ci-stage\.sh "\$\(STAGE\)"$/m);
