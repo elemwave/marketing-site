@@ -253,7 +253,7 @@ describe('tools/ lint coverage', () => {
       .filter((line) => !/^\s*(\/\/|\/?\*)/.test(line))
       .join('\n');
     const bodies = new Map();
-    const starts = [...source.matchAll(/\n {2}it\((['"])(.*?)\1/g)];
+    const starts = [...source.matchAll(/\n {2}it\(\s*(['"])(.*?)\1/g)];
     starts.forEach((match, index) => {
       const end = index + 1 < starts.length ? starts[index + 1].index : undefined;
       bodies.set(match[2], source.slice(match.index, end));
@@ -277,7 +277,7 @@ describe('tools/ lint coverage', () => {
       // A synchronous `sh` blocks vitest's timer, so the allowance could not end a hung lint.
       expect(body, `${title} must not run a lint through the synchronous sh`).not.toMatch(/\bsh\(/);
       expect(body, `${title} must not run eslint directly`).not.toMatch(/npx eslint/);
-      expect(body.trimEnd(), `${title} must use the allowance`).toMatch(/\}, LINT_TIMEOUT_MS\);(\n\}\);)?$/);
+      expect(body.trimEnd(), `${title} must use the allowance`).toMatch(/\},\s*LINT_TIMEOUT_MS,?\s*\);(\n\}\);)?$/);
     }
     for (const [title, body] of bodies) {
       if (title === pinTitle || lintTitles.includes(title)) continue;
