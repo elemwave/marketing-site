@@ -136,9 +136,11 @@ describe('tools/ lint coverage', () => {
     expect(body).toEqual([
       '\tdocker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))',
       '\tdocker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools',
-      "\t$(repo-run) 'sh scripts/require-workspace-dependencies.sh infra'",
+      "\t$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'",
       '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra',
       '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts',
+      "\t$(repo-run) 'cd projects/marketing && node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'",
+      "\t$(repo-run) 'cd infra && ../projects/marketing/node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'",
     ]);
   });
 

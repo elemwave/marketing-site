@@ -145,9 +145,9 @@ describe('Makefile wiring of the workspace guard', () => {
     expect(guardAt).toBeLessThan(readsInstall);
   });
 
-  it('lint refuses a stale infrastructure install before it lints the infrastructure', () => {
+  it('lint refuses a stale install of either workspace before it lints the infrastructure or reads a manifest', () => {
     const lines = body('lint').split('\n').map((line) => line.trim());
-    const guardAt = lines.indexOf("$(repo-run) 'sh scripts/require-workspace-dependencies.sh infra'");
+    const guardAt = lines.indexOf("$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'");
     const lintsInfrastructure = lines.findIndex((line) => line.endsWith('npm run lint:infra'));
 
     expect(guardAt).toBeGreaterThanOrEqual(0);
