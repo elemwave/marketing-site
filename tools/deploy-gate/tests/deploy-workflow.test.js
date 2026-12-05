@@ -107,8 +107,55 @@ describe('the Deploy workflow gate', () => {
     expect(gate).toMatch(/GH_TOKEN: \${{ github\.token }}/);
   });
 
-  it('keeps the first step as environment selection', () => {
-    expect(steps[0]).toMatch(/name: Select the environment for this branch/);
+  it('keeps the reason check as the first step and environment selection as the second', () => {
+    expect(steps[0]).toMatch(/name: Require a reason for a publication\n/);
+    expect(steps[1]).toMatch(/name: Select the environment for this branch\n/);
+  });
+
+  const workflow = parse(readRepoFile('.github/workflows/deploy.yml'));
+  const reasonStep = (workflow.jobs?.deploy?.steps ?? []).find((step) => step.name === 'Require a reason for a publication');
+
+  it('declares an optional string reason input and names a publish run and a record run by reason, revision and environment', () => {
+    const reason = workflow.on?.workflow_dispatch?.inputs?.reason;
+    expect(reason).toMatchObject({ type: 'string', required: false });
+    expect(reason.description).toMatch(/required to publish by hand/);
+    const runName = workflow['run-name'] ?? '';
+    const environment = "github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name";
+    const revision = 'inputs.target_sha || github.sha';
+    expect(runName).toContain(`inputs.mode == 'record' && format('Record {0} as not published to {1}', ${revision}, ${environment})`);
+    expect(runName).toContain(`format('{0} · {1} to {2}', inputs.reason, ${revision}, ${environment})`);
+  });
+
+  // Runs the reason check's own script in an empty directory, the reason
+  // reaching it only through the environment, as the step's `env` hands it on.
+  function runReasonCheck(reason) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'deploy-reason-'));
+    const result = sh(reasonStep?.run ?? 'exit 99', { cwd: dir, env: { REASON: reason } });
+    return { ...result, output: `${result.stdout}${result.stderr}`, dir };
+  }
+
+  it('the reason check judges each reason of a table: an empty or space-only reason is refused saying a reason is required, a hostile reason runs nothing and no file appears, and an ordinary reason is accepted without being echoed', () => {
+    expect(reasonStep).toMatchObject({ if: "${{ inputs.mode == 'publish' }}", env: { REASON: '${{ inputs.reason }}' } });
+    expect(reasonStep.run).not.toContain('${{');
+    for (const reason of ['', '   ', ' \t \n ']) {
+      const run = runReasonCheck(reason);
+      expect(run.status).not.toBe(0);
+      expect(run.stdout).toMatch(/^::error title=Reason required::/m);
+    }
+    for (const reason of ['$(touch x)', '`touch y`', 'first line\ntouch z', 'Republish after the cache incident']) {
+      const run = runReasonCheck(reason);
+      expect(run.status).toBe(0);
+      expect(run.output).not.toContain(reason.split('\n')[0]);
+      expect(['x', 'y', 'z'].filter((name) => existsSync(path.join(run.dir, name)))).toEqual([]);
+    }
+  });
+
+  it('a publish run with no reason takes a concurrency group of its own, and a run with a reason keeps the shared group', () => {
+    const { group, 'cancel-in-progress': cancelInProgress } = workflow.concurrency ?? {};
+    expect(group).toBe(
+      "deploy-${{ github.ref_name }}-${{ inputs.mode }}${{ inputs.mode == 'record' && format('-{0}', inputs.target_sha) || '' }}${{ inputs.mode == 'publish' && inputs.reason == '' && format('-refused-{0}', github.run_id) || '' }}",
+    );
+    expect(cancelInProgress).toBe("${{ github.ref_name != 'main' }}");
   });
 
   // A page left open across a publication still asks for its own release's
@@ -229,6 +276,7 @@ describe('the CI dispatch of Deploy', () => {
   const VERIFIED = 'a'.repeat(40);
   const NEWER = 'b'.repeat(40);
   const REPO = 'elemwave/marketing-site';
+  const TITLE = '[EWM-1] feat(home): publish the new hero';
   const dispatchStep = (parse(readRepoFile('.github/workflows/ci.yml')).jobs?.['dispatch-deploy']?.steps ?? []).find(
     (step) => step.name === 'Dispatch the Deploy workflow',
   );
@@ -236,7 +284,7 @@ describe('the CI dispatch of Deploy', () => {
 
   // Runs the step's own script with a stand-in `gh` that logs every call and
   // answers `gh api` with `tip`, or fails it with `apiExit`.
-  function runDispatch({ branch = 'main', tip = VERIFIED, apiExit = 0 } = {}) {
+  function runDispatch({ branch = 'main', tip = VERIFIED, apiExit = 0, message = TITLE } = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-deploy-'));
     const bin = path.join(dir, 'bin');
     mkdirSync(bin);
@@ -261,7 +309,9 @@ esac
       { mode: 0o755 },
     );
     const result = sh(dispatchScript, {
+      cwd: dir,
       env: {
+        COMMIT_MESSAGE: message,
         PATH: `${bin}:${process.env.PATH}`,
         GITHUB_REF_NAME: branch,
         GITHUB_SHA: VERIFIED,
@@ -278,8 +328,12 @@ esac
       dispatches: calls.filter((call) => call.startsWith('ARGS|workflow|run|')),
       reads: calls.filter((call) => call.startsWith('ARGS|api|')),
       summary: existsSync(summary) ? readFileSync(summary, 'utf8') : '',
+      dir,
     };
   }
+
+  const dispatchArgs = (branch, reason) =>
+    `ARGS|workflow|run|deploy.yml|--repo|${REPO}|--ref|${branch}|-f|target_sha=${VERIFIED}|-f|source_run_id=${RUN_ID}|-f|reason=${reason}`;
 
   it('reads the dispatch step it runs', () => {
     expect(dispatchScript).toMatch(/gh workflow run deploy\.yml/);
@@ -305,9 +359,7 @@ esac
   it('dispatches on main when the verified revision is the newest revision of main', () => {
     const run = runDispatch({ tip: VERIFIED });
     expect(run.status).toBe(0);
-    expect(run.dispatches).toEqual([
-      `ARGS|workflow|run|deploy.yml|--repo|${REPO}|--ref|main|-f|target_sha=${VERIFIED}|-f|source_run_id=${RUN_ID}`,
-    ]);
+    expect(run.dispatches).toEqual([dispatchArgs('main', TITLE)]);
     expect(run.summary).toContain(`Dispatched Deploy from main for ${VERIFIED}`);
   });
 
@@ -315,9 +367,25 @@ esac
     const run = runDispatch({ branch: 'staging', apiExit: 1 });
     expect(run.status).toBe(0);
     expect(run.reads).toEqual([]);
-    expect(run.dispatches).toEqual([
-      `ARGS|workflow|run|deploy.yml|--repo|${REPO}|--ref|staging|-f|target_sha=${VERIFIED}|-f|source_run_id=${RUN_ID}`,
-    ]);
+    expect(run.dispatches).toEqual([dispatchArgs('staging', TITLE)]);
+  });
+
+  it('gives the dispatch its reason from a table of commit messages: the first line, the automatic reason when that line is empty or only spaces, and a hostile message unexecuted', () => {
+    expect(dispatchStep?.env?.COMMIT_MESSAGE).toBe('${{ github.event.head_commit.message }}');
+    expect(dispatchStep?.run).not.toContain('head_commit');
+    const automatic = `Automatic publication of ${VERIFIED} after CI`;
+    const rows = [
+      [`${TITLE}\n\nThe body explains the change.`, TITLE],
+      ['', automatic],
+      ['   \nA body under an empty title', automatic],
+      ['$(touch pwned) `touch pwned` "quoted"\ntouch pwned', '$(touch pwned) `touch pwned` "quoted"'],
+    ];
+    for (const [message, reason] of rows) {
+      const run = runDispatch({ branch: 'staging', message });
+      expect(run.status).toBe(0);
+      expect(run.dispatches).toEqual([dispatchArgs('staging', reason)]);
+      expect(existsSync(path.join(run.dir, 'pwned'))).toBe(false);
+    }
   });
 
   it('decides afresh on each run against the newest revision it reads then', () => {

@@ -13,6 +13,12 @@ name: Deploy
 # deploy role trusts; a `workflow_run` trigger would run from the default
 # branch instead.
 #
+# A publication says why it ran: CI passes the merged change's title as its
+# reason, and a person running it by hand must give one. The reason check is
+# the first step, so a refused run reads no revision and obtains no credential.
+# The reason reaches it through the environment only, never pasted into the
+# script, so it is never run as a command.
+#
 # No publication removes an earlier release's fingerprinted files. A page left
 # open across a release still asks for its own release's scripts and styles,
 # and each name is fixed by its content, so keeping them costs only storage.
@@ -34,6 +40,12 @@ on:
         required: false
         default: publish
         description: publish deploys the revision; record only notes in the run history that it was not published
+      reason:
+        description: Why this revision is published (required to publish by hand; CI gives the merged change's title)
+        required: false
+        type: string
+
+run-name: ${{ inputs.mode == 'record' && format('Record {0} as not published to {1}', inputs.target_sha || github.sha, github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name) || format('{0} · {1} to {2}', inputs.reason, inputs.target_sha || github.sha, github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name) }}
 
 concurrency:
   # Scoped by mode as well as branch: a record-mode dispatch writes only a
@@ -41,8 +53,10 @@ concurrency:
   # it must never cancel an in-flight publish-mode run through
   # cancel-in-progress. A record run is also scoped by its revision, because
   # its summary is the only place that revision is named: a record cancelled
-  # or replaced by the next one would leave a revision unrecorded.
-  group: deploy-${{ github.ref_name }}-${{ inputs.mode }}${{ inputs.mode == 'record' && format('-{0}', inputs.target_sha) || '' }}
+  # or replaced by the next one would leave a revision unrecorded. A publish
+  # run with no reason is refused at its first step, so it takes a group of
+  # its own and never cancels a publication in progress.
+  group: deploy-${{ github.ref_name }}-${{ inputs.mode }}${{ inputs.mode == 'record' && format('-{0}', inputs.target_sha) || '' }}${{ inputs.mode == 'publish' && inputs.reason == '' && format('-refused-{0}', github.run_id) || '' }}
   # A newer staging revision supersedes the one in flight. Production waits
   # instead, so a publication is never cut off halfway through its upload.
   cancel-in-progress: ${{ github.ref_name != 'main' }}
@@ -89,6 +103,21 @@ jobs:
     # longer matches the branch-scoped trust policy of the deploy role.
 
     steps:
+      # The `*publish_only` alias is defined on a later step, so this one
+      # spells its condition out.
+      - name: Require a reason for a publication
+        if: ${{ inputs.mode == 'publish' }}
+        env:
+          REASON: ${{ inputs.reason }}
+        run: |
+          case "$REASON" in
+            *[![:space:]]*) ;;
+            *)
+              echo "::error title=Reason required::A publication started by hand needs a reason. Run Deploy again and say why this revision is published."
+              exit 1
+              ;;
+          esac
+
       - name: Select the environment for this branch
         run: |
           case "$GITHUB_REF_NAME" in
