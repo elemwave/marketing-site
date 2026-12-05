@@ -1,5 +1,6 @@
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
+import { context } from '../cdk.json';
 import { SiteCertificateStack, SiteEnvironment, SiteStack, siteBucketName, siteEnvironment } from '../index';
 
 export const account = '123456789012';
@@ -12,8 +13,10 @@ export const staging = siteEnvironment('staging', {
 });
 export const production = siteEnvironment('production', {});
 
+// The deployment's `cdk synth` reads `cdk.json`'s context; an App built here
+// carries the same, so the stacks under test are the ones that deploy.
 export function synthesise(environment: SiteEnvironment = staging, hashes: readonly string[] = inlineScriptHashes): Template {
-    const app = new App();
+    const app = new App({ context });
     const certificateStack = new SiteCertificateStack(app, `elemwave-website-${environment.name}-certificate`, {
         env: { account, region: 'us-east-1' },
         crossRegionReferences: true,
