@@ -68,8 +68,12 @@ Tab labels render at `#020101` in the design; the implementation uses `ink`
 - `--font-heading` → **Montserrat** (weights 400–700). Headlines, section titles,
   tab card titles, footer column titles.
 - `--font-body` → **Inter** (weights 300–600). Body copy, buttons, bullets, links.
-- Loaded via `next/font/google` in `projects/marketing/app/layout.tsx` as CSS
-  variables `--font-heading` / `--font-body`.
+- Served from the repository through `next/font/local` in
+  `projects/marketing/app/layout.tsx`, one variable Latin file per family kept
+  in `projects/marketing/app/fonts/` with each family's licence text beside it
+  (`montserrat-latin-wght-normal.woff2` from `@fontsource-variable/montserrat`
+  5.3.0, `inter-latin-wght-normal.woff2` from `@fontsource-variable/inter`
+  5.3.0), as CSS variables `--font-heading` / `--font-body`.
 
 Type scale. Headings are fluid — the figure after the slash is the clamp; smaller
 copy stays fixed:
