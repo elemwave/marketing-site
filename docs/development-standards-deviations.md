@@ -17,3 +17,6 @@
 
   The repository is public, so every job runs on GitHub-hosted runners, which are fresh for every job; each job pinned to them says why beside its `runs-on` (Jose Diaz, at promotion, 5 Dec 2026).
   Reopen when: the repository becomes private, or it may otherwise select the internal runners.
+- **Each third-party version has a single source, covered by automated dependency updates** (repository requirement, "Supply chain › Dependencies").
+  Not brought to Node: its major is written in four places, `Makefile` `NODE_IMAGE`, the `Dockerfile`'s stage `base`, the default image of `scripts/check-duplication-budgets.sh` and `.github/workflows/deploy.yml` `env.NODE_VERSION`, and they stay. `tools/ci-gate/tests/image-provenance.test.js` fails when any Node image names a major other than the one the workflow runs, so they cannot drift apart at merge, and updates come from the board's recurring dependency card rather than an automated update tool (decided at promotion, 5 Dec 2026).
+  Reopen when: the project adopts an automated update tool that reads one version file, or a Node move needs a copy beyond these four.
