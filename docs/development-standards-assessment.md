@@ -119,7 +119,7 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
 - Short on:
   - the home page's carousel dots, under the minimum target size and accepted one element at a time in the scan (EWM-225);
   - a check of the visible focus indicator, and a note beside the routes pointing at the checked-page list (EWM-243);
-  - light and dark modes: EWM-222 records the light-only look as a deviation.
+  - light and dark modes: the light-only look is recorded as a deviation, with no reopening condition (EWM-237).
 
 ## Not applicable
 
@@ -169,7 +169,7 @@ The table lists the other 72: those not met, those that could not be assessed, a
 | How these standards are met | Allowance lives where the tool reads it, with reason and lift condition beside it; a stale allowance fails | Not met | `projects/marketing/playwright.config.ts` `testIgnore` entries have no comment (the reasons are in `docs/browser-support.md`). `eslint-disable-next-line` in `projects/marketing/components/home/CertificationsSection.tsx`, `projects/marketing/components/home/ScienceSection.tsx` and `projects/marketing/components/partnerships/MarqueeLogo.tsx` gives no reason. | EWM-228, EWM-237 |
 | How these standards are met | A recorded limitation names the condition that shows it lifted | Not met | `docs/browser-support.md` § What the tests cover (version floors not tested, no lift condition). `specs/decisions/calendly-popup-modal-booking-dialog.md` § Consequences (focus trapping lost) | EWM-237 |
 | How these standards are met | A document states what is true now, never its editing history | Not met | Records narrate their own editing history, among them `specs/decisions/production-on-s3-and-cloudfront.md`, `specs/decisions/publish-the-checked-export.md` and `specs/ui/style-guide.md`. | EWM-237 |
-| Commitment levels per project | Decision not to meet a specific requirement recorded in the deviations doc | Not met | The three `D2` clauses and the seven choices that decision records or cards make not to meet a requirement are recorded as proposed deviations. The light-only look, recorded by EWM-222 after the revision assessed, sits in the same record with no reopening condition. | EWM-222 |
+| Commitment levels per project | Decision not to meet a specific requirement recorded in the deviations doc | Not met | The three `D2` clauses and the seven choices that decision records or cards make not to meet a requirement are recorded as proposed deviations. The light-only look sits in the same record with no reopening condition ("Reopen when: not recorded"). | EWM-237 |
 | README | Names the cheap whole-project tier command | Not met | No standalone cheap-tier target in `Makefile`. `README.md` § The full gate describes the tier but names no command for it | EWM-241 |
 | Containers | Identifiers computed per invocation, taken from the invoker under `sudo` | Not met | `export HOST_UID ?= $(shell id -u)` yields 0 under `sudo`. No `SUDO_UID`/`SUDO_GID` handling | EWM-240 |
 | `.editorconfig` | `.editorconfig` at root | Not met | Absent | EWM-212 |

@@ -20,6 +20,6 @@ It holds no task of its own: every task is a card on the delivery board.
 - **Deployment.** The publication path has known defects (EWM-214). Open pages can mix releases, and the live check skips assets and most headers (EWM-246).
 - **Security.** No static security analyser runs in CI (EWM-250). An outage fails the audit rather than being retried and recorded as incomplete, which is a proposed deviation. Audit exceptions record no start date (EWM-248).
 - **Infrastructure.** Production stacks have no deletion protection, and the site bucket and logs have no retention rules (EWM-247).
-- **Accessibility.** The home page's carousel dots are under the minimum target size (EWM-225). No test checks the visible focus indicator (EWM-243). The light-only look is recorded as a deviation (EWM-222).
+- **Accessibility.** The home page's carousel dots are under the minimum target size (EWM-225). No test checks the visible focus indicator (EWM-243). The light-only look is recorded as a deviation with no reopening condition (EWM-237).
 
 The open decisions that block an outcome are listed under "Unresolved" in [the assessment](development-standards-assessment.md).
