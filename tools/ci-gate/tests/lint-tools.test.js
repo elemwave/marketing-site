@@ -71,7 +71,7 @@ function nestedSandbox({ configOnly = false } = {}) {
   const tools = path.join(app, 'tools');
   mkdirSync(tools);
   copyFileSync(path.join(ROOT, 'tools/eslint.config.mjs'), path.join(tools, 'eslint.config.mjs'));
-  const entries = configOnly ? [] : ['audit-gate', 'ci-gate', 'coverage-files-gate', 'deploy-gate', 'inline-script-hashes'];
+  const entries = configOnly ? [] : ['audit-gate', 'ci-gate', 'deploy-gate', 'inline-script-hashes'];
   for (const entry of entries) {
     symlinkSync(path.join(ROOT, 'tools', entry), path.join(tools, entry));
   }
