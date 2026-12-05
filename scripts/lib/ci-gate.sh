@@ -14,7 +14,8 @@
 #
 # Before sourcing: source scripts/lib/ci-stages.sh, define
 # `ci_gate_runner <target>`, and set LOG_DIR to an empty writable directory.
-# The entry points are scripts/run-ci-gate.sh and scripts/run-ci-stage.sh.
+# The entry points are scripts/run-ci-gate.sh, scripts/run-ci-stage.sh and
+# scripts/run-cheap-tier.sh.
 #
 # POSIX sh. Sourcing this file defines functions and runs nothing.
 
@@ -139,6 +140,26 @@ ci_gate_run_all() {
         fi
     done
     printf '\nGate passed: every stage of every tier.\n'
+}
+
+# The cheap tier on its own: every tier in order up to and including the cheap
+# tier, so the preparation the cheap stages need runs first, and nothing after
+# it. A tier fails as it does in the whole gate, every failure reported
+# together. A quick look over the whole tree, never a verdict.
+ci_gate_run_cheap() {
+    printf 'Running the cheap tier on its own: not a verification verdict.\n'
+    printf 'Only make ci gives a verdict.\n'
+    for ci_gate_tier in $CI_TIERS; do
+        printf '\n=== %s tier\n' "$ci_gate_tier"
+        if ! ci_gate_run_tier "$ci_gate_tier"; then
+            printf '\nStopped: the %s tier failed.\n' "$ci_gate_tier" >&2
+            return 1
+        fi
+        if [ "$ci_gate_tier" = cheap ]; then
+            printf '\nCheap tier passed: not a verdict; only make ci gives one.\n'
+            return 0
+        fi
+    done
 }
 
 # One named stage, in the gate's environment: the prepare tier, then the

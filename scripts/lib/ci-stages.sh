@@ -3,9 +3,10 @@
 # The full gate's stages.
 #
 # This is the one declaration of what the gate runs. `make ci` runs it,
-# `make ci-stages` lists it, `make ci-stage` runs one entry of it, and the CI
-# parity test holds the workflow to the same targets. A stage added anywhere
-# else is a stage one of those four does not know about.
+# `make ci-stages` lists it, `make ci-stage` runs one entry of it,
+# `make cheap-tier` runs its prepare and cheap tiers, and the CI parity test
+# holds the workflow to the same targets. A stage added anywhere else is a
+# stage one of those five does not know about.
 #
 # One stage per line: name|tier|lane|target|after
 #

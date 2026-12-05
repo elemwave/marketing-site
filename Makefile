@@ -54,6 +54,10 @@ help: ## Display this help message
 ci: ## Run every CI check: prepare, then the cheap tier in parallel, then verify (no way to leave a tier out)
 	@sh scripts/run-ci-gate.sh
 
+.PHONY: cheap-tier
+cheap-tier: ## Run the prepare tier, then the cheap tier in parallel, alone: no test suite, export or browser; never a verdict
+	@sh scripts/run-cheap-tier.sh
+
 .PHONY: ci-stages
 ci-stages: ## List the gate's stages by the names make ci prints
 	@sh scripts/run-ci-stage.sh --list
