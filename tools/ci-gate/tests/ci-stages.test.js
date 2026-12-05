@@ -10,6 +10,8 @@ const STAGES = [
   ['App dependencies', 'prepare', 'deps'],
   ['Workspace dependencies', 'prepare', 'deps-workspace'],
   ['Lint', 'cheap', 'lint'],
+  ['Shell scripts', 'cheap', 'lint-shell'],
+  ['Workflows', 'cheap', 'lint-workflows'],
   ['Type-check', 'cheap', 'typecheck'],
   ['File size', 'cheap', 'shape-size'],
   ['Duplication', 'cheap', 'shape-duplication'],

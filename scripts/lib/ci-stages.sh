@@ -30,6 +30,8 @@ CI_STAGES='Tool images|prepare|deps|ci-images|
 App dependencies|prepare|deps|deps|
 Workspace dependencies|prepare|deps|deps-workspace|
 Lint|cheap|lint|lint|
+Shell scripts|cheap|shell|lint-shell|
+Workflows|cheap|workflows|lint-workflows|
 Type-check|cheap|typecheck|typecheck|
 File size|cheap|size|shape-size|
 Duplication|cheap|duplication|shape-duplication|

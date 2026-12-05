@@ -85,6 +85,10 @@ jobs:
         run: make ci-images deps deps-workspace
       - name: Lint
         run: make lint
+      - name: Analyse the shell scripts
+        run: make lint-shell
+      - name: Lint the workflows
+        run: make lint-workflows
       - &ecr-public-logout
         name: Log out of Amazon ECR Public
         if: ${{ always() }}

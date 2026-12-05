@@ -108,6 +108,21 @@ lint: ## Lint the app (add FILES="a.tsx b.tsx" to narrow) and tools/ (no narrowe
 	docker compose run --rm ${s} npm run lint -- $(FILES)
 	docker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools
 
+# Both checks run in the tools image (the Compose `tools` service), which they
+# build on first use. A FILES given on make's own command line reaches them as
+# CHECK_FILES, taken as typed and split by xargs, so a name holding a space is
+# written in quotes, a `$` needs no escaping, and nothing in the list is expanded
+# or run; a FILES or CHECK_FILES left in the environment narrows nothing.
+lint-shell lint-workflows: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
+
+.PHONY: lint-shell
+lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.sh b.sh" to narrow)
+	@sh scripts/check-shell-scripts.sh
+
+.PHONY: lint-workflows
+lint-workflows: ## Lint the GitHub workflows and their inline scripts with actionlint (add FILES=".github/workflows/ci.yml" to narrow)
+	@sh scripts/check-workflows.sh
+
 .PHONY: typecheck
 typecheck: ## Type-check the app and the infrastructure (whole-project; tsc takes no file argument)
 	docker compose run --rm ${s} npm run typecheck
