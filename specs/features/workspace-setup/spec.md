@@ -430,3 +430,29 @@ the lint pass and the complexity pass must not be satisfiable out of step.
 #### Scenario: The complexity baseline is re-recorded
 - **WHEN** the complexity baseline is updated or its drift applied
 - **THEN** the locked plugin version is recorded with it
+
+### Requirement: The infrastructure tests refuse an unacknowledged CDK warning annotation
+`make test-infrastructure` SHALL fail when any stack the infrastructure tests
+synthesise — the site stack and the certificate stack, for staging and for
+production — carries a CDK warning annotation that is not acknowledged, and
+its output SHALL name the warning. The tests SHALL synthesise those stacks
+with the context `infra/cdk.json` gives the deployment. A warning that must
+stay is acknowledged at the construct that raises it with
+`Annotations.of(scope).acknowledgeWarning(id, message)`, the message giving the
+warning's text, why it is accepted and what would lift it.
+
+#### Scenario: A construct raises a warning nobody acknowledged
+- **WHEN** a construct in either stack raises a CDK warning annotation and no
+  acknowledgement names its id
+- **THEN** `make test-infrastructure` fails
+- **AND** the output names the warning's text and the stack carrying it
+
+#### Scenario: The warning is acknowledged at its construct
+- **WHEN** the construct that raises the warning acknowledges its id
+- **THEN** that warning does not fail `make test-infrastructure`
+
+#### Scenario: The stacks as they stand
+- **WHEN** the infrastructure tests synthesise the stacks as they currently
+  stand
+- **THEN** no stack carries a warning annotation and no warning is
+  acknowledged
