@@ -86,6 +86,53 @@ and the infrastructure workspaces SHALL be judged independently.
 - **THEN** the affected workspace is installed again
 - **AND** the output states that installation ran
 
+### Requirement: Dependency installs reuse the worker's shared package cache
+
+On an Overboards worker that offers a shared package cache, every dependency
+installation the project runs SHALL keep the packages it downloads in a place
+of the project's own within that cache, and SHALL take a package the cache
+already holds from there instead of downloading it again. That covers the
+application and workspace installations, the duplication check's detector
+and the volume a convergence red run fills. Whether the cache can be used
+SHALL be decided before installing, by trying to create and write the
+project's place in it. A cache that cannot be used SHALL be reported once and
+skipped, and SHALL never make an installation fail. Where no cache is
+offered, every installation SHALL behave as it did before.
+
+#### Scenario: A worker offers a cache that can be used
+- **WHEN** an installation or the duplication check runs on a worker whose
+  cache can be written
+- **THEN** every package it downloads is kept in the project's place in that
+  cache
+- **AND** nothing of the cache is written inside the checkout
+
+#### Scenario: A second installation finds every package in the cache
+- **WHEN** dependencies the cache already holds are installed again into an
+  empty installation, with the package registry unreachable
+- **THEN** the installation succeeds from the cache alone
+- **AND** the duplication check's second run downloads nothing for its
+  detector
+
+#### Scenario: No cache is offered
+- **WHEN** no shared package cache is offered
+- **THEN** every installation runs as before, keeping nothing after it ends
+- **AND** nothing about a shared cache is reported
+
+#### Scenario: A cache that cannot be used
+- **WHEN** the offered cache cannot be created or written, or stopped being
+  writable since an earlier command used it
+- **THEN** one message names the cache and says it is not used, at most once
+  for each command however many installations it runs
+- **AND** every installation runs without the shared cache and succeeds as it
+  would have if none had been offered
+
+#### Scenario: A red run fills a fresh dependency volume
+- **WHEN** a convergence red run fills a fresh dependency volume on a worker
+  whose cache can be used
+- **THEN** the volume is filled from the shared cache
+- **AND** where the identity that fills the volume cannot write the cache, one
+  message says so and the volume is filled without it
+
 ### Requirement: Repository-level checks refuse a stale workspace install
 
 Each repository-level check that reads a workspace install, namely the
