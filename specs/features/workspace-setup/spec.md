@@ -181,7 +181,8 @@ layer cache keeps it.
 
 Each repository-level check that reads a workspace install, namely the
 infrastructure type-check, the infrastructure lint, the app tests with coverage,
-the infrastructure tests, the dependency audit and the duplication check, SHALL refuse to run when the workspace it reads
+the infrastructure tests, the dependency audit, the duplication check and the
+formatter's apply and check commands (`make format` and `make format-check`), SHALL refuse to run when the workspace it reads
 is not known to match its declared dependencies. It SHALL fail before
 producing a result, name the out-of-date workspace and the command that
 refreshes it, and change nothing in the working tree. Checks that run inside
@@ -215,6 +216,14 @@ the application container are unaffected.
 - **WHEN** the duplication check runs in any of its modes and the app
   workspace's install is not known to match its declared dependencies
 - **THEN** it exits as unusable tooling before measuring anything
+- **AND** the message names `projects/marketing` and `make deps-workspace`
+
+#### Scenario: The formatter meets a stale app install
+
+- **WHEN** `make format` or `make format-check` runs and the app workspace's
+  install, which holds the formatter, is not known to match its declared
+  dependencies
+- **THEN** it exits with a failure before formatting or checking any file
 - **AND** the message names `projects/marketing` and `make deps-workspace`
 
 #### Scenario: The full verification gate runs
@@ -718,10 +727,12 @@ so the lint pass and the complexity pass must not be satisfiable out of step.
 `make cheap-tier` SHALL run the gate's preparation, then every stage the
 gate's one stage declaration places in the cheap tier, in parallel over the
 whole tree, and no stage of the verify tier: no test suite, no static export,
-no service and no browser. It SHALL report every failed stage of a tier
-together once that tier has finished, exit non-zero when any stage fails, and
-say that it is not a verification verdict. The full gate, `make ci`, runs the
-stages of both tiers.
+no service and no browser. The preparation ends by formatting the tree, so
+`make cheap-tier` rewrites every formatted file whose layout differs and names
+each file it changed, as the full gate does. It SHALL report every failed stage
+of a tier together once that tier has finished, exit non-zero when any stage
+fails, and say that it is not a verification verdict. The full gate, `make ci`,
+runs the stages of both tiers.
 
 #### Scenario: Every cheap stage passes
 
@@ -745,6 +756,154 @@ stages of both tiers.
 
 - **WHEN** a stage is added to the cheap tier in the stage declaration
 - **THEN** both `make ci` and `make cheap-tier` run it
+
+#### Scenario: The cheap tier meets a misformatted file
+
+- **WHEN** `make cheap-tier` runs on a tree holding a misformatted file
+- **THEN** its preparation reformats that file and names it
+- **AND** the cheap stages read the formatted tree
+
+### Requirement: The local gate formats the code and names each file it changed
+
+`make ci` SHALL lay out every TypeScript, JavaScript, JSON, CSS and Markdown
+file the formatter covers with the one pinned Prettier, in place, on every run,
+as the last stage of its preparation, so no stage that reads the code starts
+before formatting has finished. The gate's own output SHALL name each file it
+changed, or say that it changed none. Layout alone SHALL NOT fail the gate.
+`make format` SHALL apply the formatter alone in the same way, and
+`make cheap-tier`, and `make ci-stage` for a stage after the preparation or for
+`Format` itself, format the tree because they run the preparation; they remain
+diagnostics, never verdicts. `make ci-stage` for an earlier preparation stage
+SHALL stop at that stage and not format. Formatting needs nothing installed on
+the host beyond Docker: it runs in a one-shot container of the pinned Node
+image.
+
+#### Scenario: A file is misformatted
+
+- **WHEN** `make ci` or `make format` runs on a tree holding a misformatted
+  file, in `infra/` or any other formatted area
+- **THEN** the file is rewritten in the formatter's layout
+- **AND** the output names it under `Formatted <n> file(s):`
+- **AND** formatting passes and the gate carries on to its other stages
+
+#### Scenario: The tree is already formatted
+
+- **WHEN** every formatted file is already formatted, including straight after
+  a run that reformatted files
+- **THEN** no file changes, the output says `Formatter changed no file.` and
+  formatting passes
+- **AND** a second run leaves the tree byte for byte as the first left it
+
+#### Scenario: The formatter is missing
+
+- **WHEN** the formatter is not installed or cannot run
+- **THEN** formatting fails with a message saying so, and the gate, the cheap
+  tier or the single stage running it fails
+
+#### Scenario: A file cannot be parsed
+
+- **WHEN** a formatted file cannot be parsed
+- **THEN** formatting fails with the formatter's message naming that file
+- **AND** the file is neither skipped nor reported as formatted
+
+#### Scenario: The formatter does not settle
+
+- **WHEN** a third formatting pass still changes files
+- **THEN** formatting fails, says that the formatter did not settle after three
+  passes and names the files still changing
+
+#### Scenario: The format script is run by hand without a valid mode
+
+- **WHEN** `scripts/format-tree.sh` is run with no mode, or with a mode other
+  than `--write` or `--check`
+- **THEN** it prints its usage line, changes no file and exits 2
+
+#### Scenario: Two runs act on one checkout at once
+
+- **WHEN** two gate runs format one checkout at the same time
+- **THEN** the outcome is not guaranteed, because the gate takes no lock
+  between runs in one checkout
+- **AND** the next run formats whatever they left and names it
+
+#### Scenario: A preparation stage before formatting runs on its own
+
+- **WHEN** `make ci-stage` names a preparation stage declared before `Format`
+- **THEN** it runs the preparation only as far as that stage and formats
+  nothing
+
+### Requirement: CI refuses code that is not formatted
+
+CI SHALL check the layout of every formatted file with the same pinned
+Prettier, writing nothing, and SHALL fail naming each file that is not
+formatted. The gate's one stage declaration SHALL pair its `Format` stage with
+that check, so the parity test fails when CI does not run it. Every verify job
+and the aggregate CI result SHALL wait for the check. `make format-check` SHALL
+run the same check alone.
+
+#### Scenario: A pushed file is not formatted
+
+- **WHEN** CI runs on a revision holding a file in a formatted area that is not
+  formatted
+- **THEN** the CI run fails
+- **AND** the failure names each unformatted file
+
+#### Scenario: Every file is formatted
+
+- **WHEN** every formatted file is already formatted
+- **THEN** the check passes and changes no file
+- **AND** running it again on the same revision gives the same verdict
+
+#### Scenario: A file cannot be parsed
+
+- **WHEN** a formatted file cannot be parsed
+- **THEN** the check fails with the formatter's message naming that file
+
+#### Scenario: The formatter is missing
+
+- **WHEN** the formatter is not installed or cannot run
+- **THEN** the check fails with a message saying so
+
+#### Scenario: The gate's format stage loses its CI check
+
+- **WHEN** the stage declaration pairs `Format` with `make format-check` and no
+  CI job runs it
+- **THEN** the parity test fails
+
+### Requirement: One ignore file holds everything the formatter leaves alone
+
+The formatter's own ignore file, `.prettierignore`, SHALL be the only list this
+repository writes of what the formatter leaves alone, each exclusion beside a
+comment giving its reason. It SHALL exclude by name `FRAMEWORK.md`, `AGENTS.md`,
+`CLAUDE.md`, `GEMINI.md`, `docs/aircury/`, `.agents/`, `.claude/`, every lock
+file, `projects/marketing/public/`, `skills-lock.json` and the three code-shape
+baselines the shape tooling rewrites itself. The formatter SHALL also read the
+root `.gitignore`, so untracked output is left alone without being repeated.
+No gate script, Make target or CI step SHALL name a formatted area or an
+exclusion of its own. Shell scripts, the `Makefile`, YAML and every language
+other than TypeScript, JavaScript, JSON, CSS and Markdown SHALL be neither
+changed nor checked. Markdown prose SHALL keep its author's line breaks.
+
+#### Scenario: A vendored or generated file is formatted differently
+
+- **WHEN** a file the ignore file names is laid out other than the formatter
+  would lay it out
+- **THEN** neither `make format` nor CI's check changes or reports it
+
+#### Scenario: A code-shape baseline is re-recorded
+
+- **WHEN** a code-shape baseline is re-recorded and nothing else changes
+- **THEN** CI's format check still passes
+
+#### Scenario: A person asks what the formatter leaves alone
+
+- **WHEN** a person reads `.prettierignore`
+- **THEN** each exclusion is there with the reason it is excluded
+
+#### Scenario: A Markdown paragraph spans several lines
+
+- **WHEN** the formatter lays out a Markdown paragraph written one sentence per
+  line
+- **THEN** each sentence stays on its own line
 
 ### Requirement: Every gate stage reads the whole tree, whatever the gate was given
 
