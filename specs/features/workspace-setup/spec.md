@@ -92,16 +92,15 @@ On an Overboards worker that offers a shared package cache, every dependency
 installation the project runs SHALL keep the packages it downloads in a place
 of the project's own within that cache, and SHALL take a package the cache
 already holds from there instead of downloading it again. That covers the
-application and workspace installations, the duplication check's detector
-and the volume a convergence red run fills. Whether the cache can be used
-SHALL be decided before installing, by trying to create and write the
-project's place in it. A cache that cannot be used SHALL be reported once and
-skipped, and SHALL never make an installation fail. Where no cache is
-offered, every installation SHALL behave as it did before.
+application and workspace installations and the volume a convergence red run
+fills. Whether the cache can be used SHALL be decided before installing, by
+trying to create and write the project's place in it. A cache that cannot be
+used SHALL be reported once and skipped, and SHALL never make an installation
+fail. Where no cache is offered, every installation SHALL behave as it did
+before.
 
 #### Scenario: A worker offers a cache that can be used
-- **WHEN** an installation or the duplication check runs on a worker whose
-  cache can be written
+- **WHEN** an installation runs on a worker whose cache can be written
 - **THEN** every package it downloads is kept in the project's place in that
   cache
 - **AND** nothing of the cache is written inside the checkout
@@ -110,8 +109,6 @@ offered, every installation SHALL behave as it did before.
 - **WHEN** dependencies the cache already holds are installed again into an
   empty installation, with the package registry unreachable
 - **THEN** the installation succeeds from the cache alone
-- **AND** the duplication check's second run downloads nothing for its
-  detector
 
 #### Scenario: No cache is offered
 - **WHEN** no shared package cache is offered

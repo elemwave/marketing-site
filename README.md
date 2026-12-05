@@ -85,8 +85,7 @@ The worker names its root in `OVERBOARDS_PACKAGE_CACHE_DIR` (`/workspace/.cache`
 Where it is set, every container that installs npm packages keeps npm's cache
 in `<root>/elemwave-marketing-npm` instead of a cache thrown away with the
 container: `make install`, `make deps`, `make deps-workspace` (and so
-`make init` and the gate's install stages), the duplication check's `jscpd`,
-and a red-run launcher's volume fill.
+`make init` and the gate's install stages) and a red-run launcher's volume fill.
 Every install passes `--prefer-offline`, so a package the cache holds is not
 fetched again, and a warm master carries the cache to the next run.
 `scripts/package-cache-dir.sh` decides once for each make command whether the
@@ -94,11 +93,6 @@ directory can be created and written.
 A root that cannot be used is skipped with one line on standard error, and the
 installs go on with their own throwaway cache: a cache is never worth a failed
 run.
-Where a cache is decided, the duplication check's detector container runs as
-the Makefile's `HOST_UID` and `HOST_GID`, as every other installing container
-does, not as the invoking user's own id. On a worker's rootless engine that
-user is the workspace owner who made the root, while the invoking user's id
-maps to one who cannot write it.
 Contributors' machines and hosted CI name no root, so nothing changes there.
 
 ### Where CI runs
