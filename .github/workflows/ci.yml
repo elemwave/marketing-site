@@ -45,6 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/actions/select-runner
+          persist-credentials: false
       - id: runner
         uses: ./.github/actions/select-runner
         with:
@@ -63,6 +64,9 @@ jobs:
       - &checkout
         name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # No later step uses git with the token, so none is left behind.
+        with:
+          persist-credentials: false
       - &aws-credentials
         name: Assume the CI images role
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2

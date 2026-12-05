@@ -113,6 +113,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          # The publication gate's fetches read a public repository, so they
+          # need no stored token.
+          persist-credentials: false
 
       - name: Verify the revision may be published
         if: *publish_only
@@ -129,6 +132,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
 
       # The published files must be the files the CI app job already checked
       # (specs/decisions/publish-the-checked-export.md), never a fresh build
