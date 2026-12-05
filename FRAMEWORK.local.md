@@ -12,6 +12,8 @@ The standing list of known defects and improvements
 is the **Backlog** column of the delivery board named in
 `README.md § AI delivery board`,
 not a file in this repository.
+A list kept in a file here falls out of date beside the board,
+and nobody working from the board reads it.
 
 Read the board before proposing or planning work,
 so a known finding is not rediscovered and written up again.
@@ -19,9 +21,13 @@ When work turns up something real but out of scope,
 file it through the `overboards-add-card` skill
 (`.agents/skills/overboards-add-card/SKILL.md`),
 which checks whether a card already covers it first.
+A card filed another way skips that check and can repeat one already on the board,
+so the same work gets specified and built twice.
 A card's evidence is dated the day it was filed,
 so re-verify it against the current code before acting on it,
 and comment any correction on the card as part of the same delivery.
+Evidence acted on unchecked leads to changing code that has moved since the card was filed,
+and a correction left off the card sends the next reader after the same stale evidence.
 
 ## Card commit subjects
 
@@ -31,10 +37,18 @@ the card's public key in square brackets, exactly one space,
 then an ordinary Conventional Commits subject.
 The Overboards pipeline requires that form on every commit
 in a card branch's delivery range, and that holds inside submodules too.
+Its commit check names any subject without the key before the push,
+so the commit has to be rewritten before the card can move on.
+A keyless commit that does land leaves nothing in `git log`
+that leads a reader from the change back to the card explaining why it was made.
 
 A commit that belongs to no card stays a plain Conventional Commit.
+A key on a commit that belongs to no card sends a reader
+to a card that does not explain the change.
 Subjects already written as `EWM-1 | …` stay as they are:
 history is not rewritten to match.
+Rewriting published commits changes the id of every commit after them,
+so every branch and clone built on them diverges and has to be repaired by hand.
 
 ## Source comments are not product state
 
@@ -43,6 +57,7 @@ not product requirements by themselves.
 When a card exposes uncertainty hidden in a comment,
 fix only the behaviour the card owns and leave the uncertain fact visible
 unless the card or a person explicitly asks for a new product state.
+Hiding or papering over the uncertain fact takes it out of sight of anyone who could confirm it.
 
 For example, a `// ?` beside a name may justify a follow-up card
 to confirm that name,
@@ -98,6 +113,8 @@ A record that pins an exact version, or keeps a minor line, holds the
 update back whatever the registry offers or a trial bump shows.
 The manifest carries no comment saying so, so a pinned exact version
 looks like any other until that search is made.
+A run that skips the search raises the dependency anyway,
+against a decision nobody has reopened.
 
 **Link a decision record with a root-anchored path
 (`/specs/decisions/<name>.md`), whatever `docs/aircury/capabilities/decision-records.md` shows.**
@@ -118,6 +135,10 @@ and the registry version checks "discovery tools, not gates"; that
 distinction is about whether the run blocks delivery, and does not
 answer whether the tool has a narrower invocation, so it does not
 exempt the run from the line.
+Without the line, the stage's record shows a project-wide run
+with nothing saying that the tool has no narrower form.
+That reads as the widened check the family forbids before the merge,
+and the tool's cost never reaches the friction record that a person reviews.
 
 ## Typecheck and export build are whole-project checks
 
@@ -127,10 +148,17 @@ narrowing.** A focused stage may still run them under the shared
 non-narrowable-check exception, and records one `Friction:` line for each
 run; `make app-build` must complete before browser checks that consume the
 static export.
+Skipped, a change that breaks the type check or the export build
+is first found by the merge gate, after the card has been reviewed.
+Browser checks run before the build finishes test the previous export,
+or none, so their result says nothing about the branch.
+A run without its `Friction:` line reads as the widened check the family forbids before the merge.
 
 **To try the built export in a browser for steps no spec covers, write a scratch spec under `projects/marketing/e2e/`, run it with the `make e2e` recipe's `docker run` and `npx playwright test <file> --project=chromium`, and delete it afterwards.**
 `playwright.config.ts`'s `webServer` starts `npm run start:export` itself, so only `make app-build` has to come first and nothing is served by hand.
 It applies to anyone trying a QA script item or a review suspicion that no committed spec reaches.
+A page served by hand can differ from the export the suite tests, so what it shows may not reproduce,
+and a scratch spec left behind joins every later run as a test nobody specified.
 
 ## A lockfile change needs both installs refreshed
 
@@ -144,6 +172,11 @@ The checks that read it (`typecheck`, `test-app`, `test-infrastructure`
 and `audit`) now refuse to run against a stale workspace install and
 name `make deps-workspace`; a command you run yourself in the Node image
 with the repository mounted has no such guard, so refresh both first.
+Without the refresh, that command reads the stale install
+and reports on packages the lockfile no longer names.
+Without `make deps`, `make lint`, the app half of `make typecheck` and `make app-build`
+run in the Compose `app` service against the stale volume with no guard that says so,
+so each passes or fails on packages the lockfile no longer names.
 
 ## A `tools/**` test file needs the whole-repo mount, not the app service alone
 
@@ -168,6 +201,9 @@ it.
 
 **When a rebase conflicts on an image under `e2e/*-snapshots/`, take either copy to finish the pick, then regenerate it on the rebased tree with `make e2e-update-visuals` and commit only the images that moved.**
 Two cards that change the same page each re-render the whole image, so git cannot merge them.
+Either copy kept as it is lacks the other card's change, so the visual test fails on the rebased tree.
+Anything else committed alongside the moved images enters the delivery as a change nobody made on purpose,
+and a reviewer has to tell it apart from the card's own.
 It applies to any card whose baseline commit overlaps one that landed while it waited, and a baseline kept in its own commit is the easiest to replay.
 
 ## A behaviour that reacts to a media-query change is proven in a browser
