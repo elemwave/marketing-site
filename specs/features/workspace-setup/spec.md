@@ -811,3 +811,35 @@ made.
   `beforeEach` hook for a concurrent test and the guard is such a hook
 - **AND** the unit test run still fails a concurrent test that makes no
   assertion
+
+### Requirement: The lint pass refuses an unused or undeclared package
+`make lint` SHALL run knip's dependency checks (`knip --dependencies`) over
+`projects/marketing/package.json` and over `infra/package.json`, both
+`dependencies` and `devDependencies`, with the knip release the app's lock
+file installs, and SHALL fail on any package one of them declares and nothing
+references, or any package imported without being declared, naming the
+package and the manifest. What counts as referenced is what knip's own plugins
+find. A package they cannot see is excused in `projects/marketing/knip.jsonc`'s
+`ignoreDependencies`, each with a comment giving its reason, and an excuse that
+no longer matches anything SHALL fail the lint pass too.
+
+#### Scenario: The last use of a declared package is removed
+- **WHEN** nothing references a package a manifest declares any more
+- **THEN** `make lint` fails, naming the package and the manifest
+
+#### Scenario: A package is imported without being declared
+- **WHEN** code under either workspace imports a package its manifest does not
+  declare and no excuse names
+- **THEN** `make lint` fails, naming the package and the importing file
+
+#### Scenario: An excuse outlives its package
+- **WHEN** `ignoreDependencies` names a package knip would not report
+- **THEN** `make lint` fails, naming the excuse to remove
+
+#### Scenario: The workspace install is stale
+- **WHEN** either workspace's installed dependencies do not match its lock file
+- **THEN** `make lint` fails before knip runs, naming `make deps-workspace`
+
+#### Scenario: The manifests as they stand
+- **WHEN** knip reads both manifests as they currently stand
+- **THEN** it reports no unused, unlisted or unresolved package or binary
