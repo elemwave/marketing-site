@@ -42,7 +42,8 @@ describe('CI image pulls authenticate to Amazon ECR Public', () => {
     expect(byName.lint.text).toMatch(/id-token:\s*write/);
   });
 
-  it.each(AUTHENTICATED_JOBS)('authenticates before pulling images in the %s job', (name) => {
+  /** The job assumes the role and logs in before it pulls images, and logs out as its last step. */
+  function expectAuthenticatedPulls(name) {
     const job = byName[name];
     expect(job).toBeDefined();
     expect(job.text).toMatch(/[&*]read_only/);
@@ -59,9 +60,15 @@ describe('CI image pulls authenticate to Amazon ECR Public', () => {
     expect(logoutIndex).toBeGreaterThan(imagesIndex);
     // The logout is the job's last step, so no later step runs logged in.
     expect(job.text.lastIndexOf('\n      - ')).toBe(job.text.lastIndexOf('\n', logoutIndex));
+  }
+
+  it.each(AUTHENTICATED_JOBS)('authenticates before pulling images in the %s job', expectAuthenticatedPulls);
+
+  it('authenticates before pulling images in the format job', () => {
+    expectAuthenticatedPulls('format');
   });
 
-  // The other five jobs alias these two steps, so their definitions on `lint`
+  // The other six jobs alias these two steps, so their definitions on `lint`
   // are what every check job runs.
   it('assumes the CI images role in us-east-1', () => {
     const step = /- &aws-credentials\n([\s\S]*?)\n {6}- /.exec(byName.lint.text)?.[1] ?? '';

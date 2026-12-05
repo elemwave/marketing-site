@@ -14,6 +14,8 @@ import { executableLines, readRepoFile, sh } from './sh.js';
  *   mark-x      leaves marker-x in the log directory
  *   slowmark-x  takes one second, then leaves marker-x
  *   check-x     succeeds only when marker-x already exists
+ *   changed-x   prints "changed a.ts", as a formatter names a file it changed,
+ *               and succeeds
  */
 function harness(table, body) {
   const logDir = mkdtempSync(path.join(tmpdir(), 'ci-gate-'));
@@ -24,6 +26,7 @@ function harness(table, body) {
     ci_gate_runner() {
       case "$1" in
         pass-*) echo "ran $1" ;;
+        changed-*) echo "changed a.ts" ;;
         fail-*) echo "broke $1"; return 1 ;;
         sleep-*) sleep 1; echo "slept $1" ;;
         mark-*) : > "$LOG_DIR/marker-\${1#mark-}" ;;
@@ -160,6 +163,53 @@ describe('the gate tier runner', () => {
   });
 });
 
+describe('a stage that fixes the tree', () => {
+  // Declared with a check form: the gate runs the fix and prints what it changed.
+  const FIX = 'Fix|prepare|deps|changed-fix||fix-check';
+  const CHANGED = /^--- Fix passed\n {4}changed a\.ts$/m;
+
+  it('prints the files it changed, indented, after it passes', () => {
+    const run = harness([FIX, 'Cheap|cheap|c|pass-cheap|'], 'ci_gate_run_tier prepare');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(CHANGED);
+  });
+
+  it('prints nothing of a passing plain stage log', () => {
+    const run = harness(['Plain|prepare|deps|changed-plain|'], 'ci_gate_run_tier prepare');
+
+    expect(run.status).toBe(0);
+    expect(run.output).toMatch(/^--- Plain passed$/m);
+    expect(run.output).not.toMatch(/changed a\.ts/);
+  });
+
+  it('prints the files it changed when make cheap-tier runs the preparation', () => {
+    const run = harness([FIX, 'Cheap|cheap|c|pass-cheap|'], 'ci_gate_run_cheap');
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(CHANGED);
+  });
+
+  it('prints the files it changed when make ci-stage runs a cheap stage', () => {
+    const run = harness([FIX, 'Cheap|cheap|c|pass-cheap|'], "ci_gate_run_single 'Cheap'");
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(CHANGED);
+  });
+
+  it('does not run when make ci-stage names a prepare stage declared before it', () => {
+    const run = harness(
+      ['Prep|prepare|deps|mark-prep|', FIX, 'Cheap|cheap|c|pass-cheap|'],
+      "ci_gate_run_single 'Prep'",
+    );
+
+    expect(run.status).toBe(0);
+    expect(run.marker('prep')).toBe(true);
+    expect(run.output).not.toMatch(/==> Fix/);
+    expect(run.output).not.toMatch(/changed a\.ts/);
+  });
+});
+
 describe('the cheap tier on its own', () => {
   const TABLE = [
     'Prep|prepare|deps|mark-prep|',
@@ -261,7 +311,7 @@ describe('the gate entry points', () => {
     const listed = sh('sh scripts/run-ci-stage.sh --list', { env: { CI_STAGES: 'Lint|cheap|lint|lint|' } });
 
     expect(listed.status).toBe(0);
-    expect(listed.stdout.split('\n').filter(Boolean)).toHaveLength(16);
+    expect(listed.stdout.split('\n').filter(Boolean)).toHaveLength(17);
     expect(listed.stdout).toBe(real.stdout);
   });
 

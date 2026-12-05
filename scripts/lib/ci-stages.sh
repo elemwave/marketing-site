@@ -8,7 +8,7 @@
 # holds the workflow to the same targets. A stage added anywhere else is a
 # stage one of those five does not know about.
 #
-# One stage per line: name|tier|lane|target|after
+# One stage per line: name|tier|lane|target|after|check
 #
 #   name    What the gate prints and `make ci-stage STAGE=...` accepts.
 #   tier    prepare, cheap or verify, run in that order. A tier starts only
@@ -20,8 +20,14 @@
 #           order. Stages that write the same artefacts share a lane: the app
 #           tests write coverage and the export writes .next and out, both
 #           under projects/marketing.
-#   target  The make target the stage runs. CI calls the same target.
+#   target  The make target the stage runs. CI calls the same target, or the
+#           stage's `check` form.
 #   after   A stage of the same tier that must pass before this one starts.
+#   check   Optional. The make target CI runs in the stage's place when the
+#           stage fixes the tree locally instead of checking it: the gate
+#           applies the formatter, CI checks the layout and writes nothing.
+#           Only a prepare-tier stage carries one, so the tree is fixed before
+#           any stage reads it.
 #
 # POSIX sh, so a worker host needs no language toolchain to run the gate.
 # Sourcing this file defines functions and runs nothing.
@@ -29,6 +35,7 @@
 CI_STAGES='Tool images|prepare|deps|ci-images|
 App dependencies|prepare|deps|deps|
 Workspace dependencies|prepare|deps|deps-workspace|
+Format|prepare|deps|format||format-check
 Lint|cheap|lint|lint|
 Shell scripts|cheap|shell|lint-shell|
 Workflows|cheap|workflows|lint-workflows|
@@ -77,6 +84,10 @@ ci_stage_target() {
 
 ci_stage_after() {
     ci_stage_field "$1" 5
+}
+
+ci_stage_check() {
+    ci_stage_field "$1" 6
 }
 
 ci_stage_slug() {

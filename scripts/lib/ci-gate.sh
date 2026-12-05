@@ -57,6 +57,12 @@ ci_gate_run_stage() {
 
     if [ "$ci_gate_status" = 0 ]; then
         printf -- '--- %s passed\n' "$1"
+        # A stage that fixes the tree (one declared with a check form) names
+        # the files it changed: that list is its result, so it is printed
+        # here rather than left in the log.
+        if [ -n "$(ci_stage_check "$1")" ]; then
+            sed 's/^/    /' "$(ci_gate_log_file "$1")"
+        fi
     else
         printf -- '--- %s failed (exit %s)\n' "$1" "$ci_gate_status"
     fi

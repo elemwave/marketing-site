@@ -9,6 +9,7 @@ const STAGES = [
   ['Tool images', 'prepare', 'ci-images'],
   ['App dependencies', 'prepare', 'deps'],
   ['Workspace dependencies', 'prepare', 'deps-workspace'],
+  ['Format', 'prepare', 'format'],
   ['Lint', 'cheap', 'lint'],
   ['Shell scripts', 'cheap', 'lint-shell'],
   ['Workflows', 'cheap', 'lint-workflows'],
@@ -99,6 +100,43 @@ describe('the gate stage declaration', () => {
     expect(targets.length).toBeGreaterThan(10);
     for (const [, , target] of STAGES) {
       expect(targets).toContain(target);
+    }
+  });
+
+  // A stage that fixes the tree locally declares the check CI runs in its place.
+  it('declares the format check CI runs in place of the format stage, and no other check form', () => {
+    expect(run("ci_stage_check 'Format'").stdout).toBe('format-check\n');
+    for (const [name] of STAGES.filter(([stage]) => stage !== 'Format')) {
+      expect(run(`ci_stage_check '${name}'`).stdout).toBe('');
+    }
+  });
+
+  /** Each stage declared with a check form, with its tier and that form. */
+  function stagesWithCheck() {
+    return STAGES.map(([name, tier]) => [name, tier, run(`ci_stage_check '${name}'`).stdout.trim()]).filter(
+      ([, , check]) => check !== '',
+    );
+  }
+
+  it('lets only a prepare-tier stage carry a check form, so it finishes before anything reads the code', () => {
+    const withCheck = stagesWithCheck();
+    expect(withCheck).not.toEqual([]);
+    for (const [, tier] of withCheck) {
+      expect(tier).toBe('prepare');
+    }
+  });
+
+  it('formats after the workspace install, in its lane, as the last stage of the prepare tier', () => {
+    expect(run("ci_stage_lane 'Format'").stdout).toBe(run("ci_stage_lane 'Workspace dependencies'").stdout);
+    expect(lines(run('ci_stages_in_tier prepare').stdout).at(-1)).toBe('Format');
+  });
+
+  it('points every check form at a target the Makefile declares', () => {
+    const targets = makefileTargets();
+    const withCheck = stagesWithCheck();
+    expect(withCheck).not.toEqual([]);
+    for (const [, , check] of withCheck) {
+      expect(targets).toContain(check);
     }
   });
 });

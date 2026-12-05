@@ -18,7 +18,7 @@ permissions: {}
 
 env:
   # Maintained by hand in the AWS account, mirroring the deploy role. See
-  # infra/README.md. Grants only ECR Public authentication, so the six check
+  # infra/README.md. Grants only ECR Public authentication, so the seven check
   # jobs below acquire their images under identified-client quota rather than
   # the anonymous one. Each job holds its session for the 15 minutes AWS
   # allows at least, and logs Docker out again as its last step.
@@ -26,10 +26,12 @@ env:
 
 # Every check job runs the make targets `make ci` runs, through the same
 # containers, images and configuration, so CI and the local gate cannot
-# disagree about a file. The jobs follow the gate's tiers, declared once in
-# scripts/lib/ci-stages.sh: each job prepares as the prepare tier does, the
-# cheap jobs run in parallel, and the verify jobs start only once every cheap
-# job has passed. tools/ci-gate/tests/ci-parity.test.js holds this file to that
+# disagree about a file. A stage the gate fixes locally (the formatter) runs
+# here as its declared check form instead, which writes nothing. The jobs
+# follow the gate's tiers, declared once in scripts/lib/ci-stages.sh: each job
+# prepares as the prepare tier does, the cheap jobs run in parallel, and the
+# verify jobs start only once every cheap job and the format check have
+# passed. tools/ci-gate/tests/ci-parity.test.js holds this file to that
 # declaration, so a stage added to the gate and not here fails the tests.
 
 jobs:
@@ -94,6 +96,23 @@ jobs:
         if: ${{ always() }}
         run: docker logout public.ecr.aws
 
+  # The gate formats the tree in its prepare tier; CI checks the layout
+  # instead, writing nothing, and fails naming each unformatted file.
+  format:
+    name: Format
+    needs: [runner-target]
+    runs-on: *runner
+    permissions: *read_only
+    steps:
+      - *checkout
+      - *aws-credentials
+      - *ecr-public-login
+      - name: Prepare images and dependencies
+        run: make ci-images deps deps-workspace
+      - name: Check the layout
+        run: make format-check
+      - *ecr-public-logout
+
   typecheck:
     name: Type-check
     needs: [runner-target]
@@ -147,7 +166,7 @@ jobs:
 
   test-infrastructure:
     name: Infrastructure tests
-    needs: [runner-target, lint, typecheck, shape, audit]
+    needs: [runner-target, lint, format, typecheck, shape, audit]
     runs-on: *runner
     permissions: *read_only
     steps:
@@ -162,7 +181,7 @@ jobs:
 
   app:
     name: App tests, static export, browser tests and performance budget
-    needs: [runner-target, lint, typecheck, shape, audit]
+    needs: [runner-target, lint, format, typecheck, shape, audit]
     runs-on: *runner
     permissions: *read_only
     steps:
@@ -207,7 +226,7 @@ jobs:
   ci:
     name: CI
     if: ${{ !cancelled() && github.event.action != 'closed' }}
-    needs: [runner-target, lint, typecheck, shape, audit, test-infrastructure, app]
+    needs: [runner-target, lint, format, typecheck, shape, audit, test-infrastructure, app]
     runs-on: *runner
     permissions: {}
     # The first job is skipped only on a draft, which leaves every check job

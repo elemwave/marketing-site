@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { executableLines, readRepoFile, sh } from './sh.js';
 
-/** The declared stages as { name, tier, target }, read from the gate's own declaration. */
+/**
+ * The declared stages as { name, tier, target, check }, read from the gate's own
+ * declaration. `check` is the target CI runs in the stage's place, or ''.
+ */
 function declaredStages() {
   const { stdout, status } = sh(
-    '. scripts/lib/ci-stages.sh; ci_stages_list | while IFS= read -r s; do printf "%s|%s|%s\\n" "$s" "$(ci_stage_tier "$s")" "$(ci_stage_target "$s")"; done',
+    '. scripts/lib/ci-stages.sh; ci_stages_list | while IFS= read -r s; do printf "%s|%s|%s|%s\\n" "$s" "$(ci_stage_tier "$s")" "$(ci_stage_target "$s")" "$(ci_stage_check "$s" 2>/dev/null)"; done',
   );
   expect(status).toBe(0);
   return stdout
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [name, tier, target] = line.split('|');
-      return { name, tier, target };
+      const [name, tier, target, check = ''] = line.split('|');
+      return { name, tier, target, check };
     });
 }
 
@@ -53,9 +56,12 @@ describe('CI parity with the local gate', () => {
   const jobs = workflowJobs(lines);
   const checkJobs = jobs.filter((job) => job.targets.length > 0);
   const targetsIn = (tier) => stages.filter((stage) => stage.tier === tier).map((stage) => stage.target);
+  /** The target CI runs for a stage: its check form where it has one, else the gate's own target. */
+  const ciTarget = (stage) => stage.check || stage.target;
+  const checkStages = stages.filter((stage) => stage.check !== '');
 
   it('reads the declaration and the workflow it is meant to compare', () => {
-    expect(stages).toHaveLength(16);
+    expect(stages).toHaveLength(17);
     expect(jobs.length).toBeGreaterThanOrEqual(4);
     expect(checkJobs.length).toBeGreaterThanOrEqual(4);
   });
@@ -72,12 +78,42 @@ describe('CI parity with the local gate', () => {
 
   it('calls exactly the make targets the gate declares', () => {
     const called = new Set(checkJobs.flatMap((job) => job.targets));
-    expect([...called].sort()).toEqual(stages.map((stage) => stage.target).sort());
+    expect([...called].sort()).toEqual(stages.map(ciTarget).sort());
+  });
+
+  // The gate fixes the tree there; CI checks it and writes nothing.
+  it('calls no target of a stage that has a check form', () => {
+    expect(checkStages).not.toEqual([]);
+    const called = new Set(checkJobs.flatMap((job) => job.targets));
+    for (const stage of checkStages) {
+      expect({ stage: stage.name, called: called.has(stage.target) }).toEqual({ stage: stage.name, called: false });
+    }
+  });
+
+  it('starts the verify jobs and the aggregate result only after each job running a check form', () => {
+    const verify = targetsIn('verify');
+    const verifyJobs = checkJobs.filter((job) => job.targets.some((target) => verify.includes(target)));
+    const aggregate = jobs.find((job) => job.name === 'ci');
+    const checkFormJobs = checkJobs.filter((job) => checkStages.some((stage) => job.targets.includes(stage.check)));
+
+    expect(checkStages).not.toEqual([]);
+    expect(checkFormJobs).toHaveLength(checkStages.length);
+    for (const job of [...verifyJobs, aggregate]) {
+      for (const checkJob of checkFormJobs) {
+        expect({ job: job.name, needs: job.needs }).toEqual({
+          job: job.name,
+          needs: expect.arrayContaining([checkJob.name]),
+        });
+      }
+    }
   });
 
   it('prepares every check job the way the gate prepares', () => {
+    const preparation = stages
+      .filter((stage) => stage.tier === 'prepare' && stage.check === '')
+      .map((stage) => stage.target);
     for (const job of checkJobs) {
-      for (const target of targetsIn('prepare')) {
+      for (const target of preparation) {
         expect({ job: job.name, targets: job.targets }).toEqual({
           job: job.name,
           targets: expect.arrayContaining([target]),

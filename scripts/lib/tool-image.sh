@@ -9,7 +9,7 @@
 #
 # The shape of the retry is the load-bearing part. `public.ecr.aws` rate-limits
 # anonymous pulls by source IP, so a refusal arrives in milliseconds rather
-# than as a timeout, and CI's six jobs all start their pull within the same
+# than as a timeout, and CI's seven jobs all start their pull within the same
 # second. A short window retried in lockstep therefore fails the same way
 # twice: the 3 attempts at a fixed 5s this once held spanned 12 seconds, which
 # outlasted no limit and kept the jobs in step. Growing the delay widens the
