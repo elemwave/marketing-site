@@ -20,3 +20,6 @@
 - **The production build fails on any warning nobody has accepted** (required of every project, under Continuous integration › Production build).
   Not brought to the site's static export (`next build`, with Turbopack): Next.js has no setting that fails its build on a warning, and the standards rule out a reader of a tool's output built by the project itself; `turbopack.ignoreIssue` can silence an issue, but nothing fails the build on one left unsilenced. The infrastructure's CDK synthesis does meet it: `make test-infrastructure` fails on any warning annotation not acknowledged at its construct (EWM-233, 5 Dec 2026).
   Reopen when: Next.js offers a setting that fails its build on a warning nobody has accepted.
+- **Where the release path can read approvals, it checks them too** (required from `R2`).
+  Not brought to marketing-site: the release path does not read approvals, because `main`'s protection, which binds every account, refuses an unapproved merge before it happens (card EWM-234, 5 Dec 2026).
+  Reopen when: `main`'s protection stops binding every account.
