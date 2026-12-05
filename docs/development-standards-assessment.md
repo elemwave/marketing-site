@@ -54,8 +54,9 @@ Remaining repository-requirement failures:
   `staging` requires no review: a repository ruleset lets only administrators
   create, update, force-push to or delete it
   ([Publish production from main on the staging design](specs/decisions/production-on-s3-and-cloudfront.md)).
-- `enforce_admins` is off, so this holds for contributors and not for the two
-  repository administrators.
+- On `main` the protection binds every account, the repository
+  administrators included (`enforce_admins` is on), and no user, team or app
+  may skip the required review.
 
 ### D — documentation and specifications (D2)
 
