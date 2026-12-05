@@ -13,16 +13,21 @@ export const staging = siteEnvironment('staging', {
 });
 export const production = siteEnvironment('production', {});
 
+export interface SynthesisedStacks {
+    readonly certificateStack: SiteCertificateStack;
+    readonly siteStack: SiteStack;
+}
+
 // The deployment's `cdk synth` reads `cdk.json`'s context; an App built here
 // carries the same, so the stacks under test are the ones that deploy.
-export function synthesise(environment: SiteEnvironment = staging, hashes: readonly string[] = inlineScriptHashes): Template {
+export function synthesiseStacks(environment: SiteEnvironment = staging, hashes: readonly string[] = inlineScriptHashes): SynthesisedStacks {
     const app = new App({ context });
     const certificateStack = new SiteCertificateStack(app, `elemwave-website-${environment.name}-certificate`, {
         env: { account, region: 'us-east-1' },
         crossRegionReferences: true,
         domainName: environment.domainName,
     });
-    const stack = new SiteStack(app, `elemwave-website-${environment.name}`, {
+    const siteStack = new SiteStack(app, `elemwave-website-${environment.name}`, {
         env: { account, region: 'eu-west-1' },
         crossRegionReferences: true,
         environment,
@@ -31,5 +36,9 @@ export function synthesise(environment: SiteEnvironment = staging, hashes: reado
         inlineScriptHashes: hashes,
     });
 
-    return Template.fromStack(stack);
+    return { certificateStack, siteStack };
+}
+
+export function synthesise(environment: SiteEnvironment = staging, hashes: readonly string[] = inlineScriptHashes): Template {
+    return Template.fromStack(synthesiseStacks(environment, hashes).siteStack);
 }
