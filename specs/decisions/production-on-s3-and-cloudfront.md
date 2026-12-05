@@ -64,8 +64,20 @@ and the zone is still in Google's DNS rather than Route 53.
   A separate production role was considered and rejected by the maintainer
   in favour of one role to administer.
   Trade-off: a workflow running from `staging` could, if altered,
-  write to the production bucket;
-  review of what lands on `staging` is what guards against that.
+  write to the production bucket.
+  A repository ruleset on `staging` is what guards against that:
+  only the repository administrator role
+  can create, update, force-push to or delete `staging`,
+  so nobody else can change the workflow that runs from it,
+  not even while `staging` is absent between a release and the next.
+  The ruleset requires no pull request and no review.
+  The pipeline pushes as an administrator and lands work directly,
+  so a change an administrator makes to `staging`, the pipeline's included,
+  is reviewed by nothing the host enforces;
+  that is the residual this trade-off accepts.
+  The ruleset is a repository setting, not a file in this repository:
+  an administrator creates it, and the rules the host applies to `staging`
+  show it.
   The role is also trusted by the `main` branch of `elemwave/infrastructure`,
   so the production bucket permissions reach that repository as well.
 - **The content policy admits the published pages' scripts while they are replaced.**
@@ -94,3 +106,7 @@ and the zone is still in Google's DNS rather than Route 53.
   GitHub dispatches a workflow by the file on the default branch,
   so a staging push made before this change reaches `main`
   may fail to dispatch until it does.
+- Collaborators with write access cannot create, push to or merge into
+  `staging`; an administrator lands their work.
+  Whatever creates, pushes to, force-pushes or recreates `staging`,
+  the pipeline and the release included, runs as an administrator.
