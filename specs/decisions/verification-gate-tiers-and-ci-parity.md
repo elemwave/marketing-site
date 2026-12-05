@@ -115,6 +115,19 @@ and is matched by CI.
   and `make urls` prints the address that follows from it,
   so two stacks on one machine need not contend for a port.
   The gate itself publishes no port.
+- **A browser test that passes only on its retry fails the run.**
+  `make e2e` sets `CI`, under which `projects/marketing/playwright.config.ts`
+  retries a failed test once, and `failOnFlakyTests: true` fails the run
+  when a test needed that retry; the report marks the test flaky.
+  The development standards turn automatic retries off,
+  because a retry turns a test that fails at random into one nobody looks at;
+  the single retry is kept because it is what tells a test that fails
+  always from one that fails sometimes, which `retries: 0` would lose.
+  A run without `CI` retries nothing, so nothing changes there.
+  A test found flaky is filed as a defect, never skipped, loosened
+  or given a longer limit to make the run pass.
+  `tools/ci-gate/tests/browser-retries.test.js` holds the setting,
+  the single retry and `make e2e`'s `CI`.
 - **Trade-offs accepted.**
   CI jobs build the app image and pull tool images
   instead of using the npm cache, which costs time on every run.
