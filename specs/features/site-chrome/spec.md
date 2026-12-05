@@ -160,3 +160,30 @@ MUST return to the control that opens the menu.
 - **WHEN** a visitor closes a booking dialog that was opened from the
   narrow-viewport menu
 - **THEN** keyboard focus returns to the control that opens the menu
+
+### Requirement: Every page loads without a script error in each supported browser
+
+Every page SHALL load without a script error in each supported browser, from
+the moment it is requested until its scripts have taken over the page drawn at
+build time. This holds on every page, including the not-found page, where the
+browser's own report that the requested address was not found is the one
+report not counted. Any other script error the browser reports on any page
+fails that page's check, and the failure names each error and the address on
+which it was raised.
+
+#### Scenario: Visitor opens any page in a supported browser
+- **WHEN** a visitor opens any page in any supported browser
+- **THEN** the browser reports no script error while the page loads
+- **AND THEN** the page's scripts take over the page drawn at build time
+
+#### Scenario: Visitor opens an address that does not exist
+- **WHEN** a visitor opens an address that has no page
+- **THEN** the not-found page is shown
+- **AND THEN** the browser reports no script error other than its own report
+  that the address was not found
+
+#### Scenario: A page raises a script error
+- **WHEN** a page raises a script error in a supported browser
+- **THEN** that page's check fails in that browser
+- **AND THEN** the failure names each error and the address on which it was
+  raised
