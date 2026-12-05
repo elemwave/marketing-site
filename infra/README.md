@@ -22,10 +22,10 @@ below, and the `App` wired up at the end of the file.
 `ENVIRONMENT` selects which environment is synthesised (`staging` by default);
 `siteEnvironment` in `index.ts` is where each one is described.
 
-| Environment | Branch | Domain | Access | Search engines |
-| --- | --- | --- | --- | --- |
-| `staging` | `staging` | `staging.elemwave.com` | shared basic auth | excluded (`X-Robots-Tag`) |
-| `production` | `main` | `www.elemwave.com` | public | allowed |
+| Environment | Branch | Domain | Access | Search engines | Protected from deletion |
+| --- | --- | --- | --- | --- | --- |
+| `staging` | `staging` | `staging.elemwave.com` | shared basic auth | excluded (`X-Robots-Tag`) | no |
+| `production` | `main` | `www.elemwave.com` | public | allowed | yes (see Notes) |
 
 Each environment has two stacks:
 
@@ -361,6 +361,32 @@ npm run deploy  # deploy the site stack of $ENVIRONMENT
   the construct that raises it with
   `Annotations.of(scope).acknowledgeWarning(id, message)`, the message giving
   the warning's text, why it is accepted and what would lift it.
+- **Production's stacks refuse deletion.** `siteEnvironment` declares
+  whether an environment is protected from deletion, and both of its stacks
+  take CloudFormation termination protection from that: production's are
+  protected, staging's are not. A `cdk destroy` or a CloudFormation delete of a
+  protected stack fails and leaves the stack as it was. The setting reaches a
+  stack that already exists only when that stack is next deployed. The workflow
+  deploys the site stack on every run, but deploys it alone (`--exclusively`
+  in [`deploy.yml`](../.github/workflows/deploy.yml)), so
+  `elemwave-website-production-certificate` is protected only from the
+  operator's next deploy of it:
+
+  ```sh
+  ENVIRONMENT=production npx cdk deploy elemwave-website-production-certificate
+  ```
+
+  To delete a production stack on purpose, turn its protection off first, in
+  the stack's own region, then delete it:
+
+  ```sh
+  aws cloudformation update-termination-protection --no-enable-termination-protection \
+    --region eu-west-1 --stack-name elemwave-website-production
+  aws cloudformation update-termination-protection --no-enable-termination-protection \
+    --region us-east-1 --stack-name elemwave-website-production-certificate
+  ```
+
+  The next deploy of either stack turns its protection back on.
 - **The buckets are disposable.** Each is destroyed with its stack and its
   contents are deleted with it; the site is republished from the repository
   every time.
