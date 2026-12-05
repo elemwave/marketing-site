@@ -548,3 +548,91 @@ warning's text, why it is accepted and what would lift it.
   stand
 - **THEN** no stack carries a warning annotation and no warning is
   acknowledged
+
+### Requirement: The coverage check names every untested source file
+
+The app coverage check (`make test-app`) SHALL measure the product code
+(`app/`, `components/` and `lib/`), the site scripts
+(`projects/marketing/scripts/`), the repository's tooling (`tools/`) and the
+root JavaScript scripts (`scripts/`), and the whole infrastructure test check
+(`make test-infrastructure` with no `PATHS`) SHALL measure every source file
+under `infra/`. Each SHALL fail, naming the file, when a measured source file
+with executable code has no covered line and no exemption entry names it,
+including a file no test loads. The rule is held by the coverage tools' own
+per-file settings; the repository keeps no separate gate on a percentage of
+covered files. Test files and test-only helpers are not measured.
+
+#### Scenario: A new source file has no test
+- **WHEN** a source file with executable code is added to any measured area
+  and no test covers a line of it
+- **THEN** the check covering that area fails
+- **AND** its output names that file
+
+#### Scenario: A file holds no executable code
+- **WHEN** a measured file holds only type declarations
+- **THEN** the check does not name it and no exemption entry is needed
+
+#### Scenario: Every measured file has a covered line
+- **WHEN** every measured file outside the exemption list has a covered line
+  and the product code meets its aggregate thresholds
+- **THEN** both checks pass and name no file
+- **AND** a second run on the same commit gives the same verdict and names the
+  same files
+
+#### Scenario: A test fails or no coverage is collected
+- **WHEN** a test fails, or the run produces no coverage report
+- **THEN** the check fails and does not report success
+
+#### Scenario: The infrastructure tests are narrowed
+- **WHEN** `make test-infrastructure` runs with `PATHS` naming test files
+- **THEN** only those tests run, no coverage is collected and no file is named
+  as untested
+
+#### Scenario: A narrowed infrastructure run names no test
+- **WHEN** `PATHS` names a test file that does not exist, or matches no test
+- **THEN** the check fails, reporting that no tests were found, and names no
+  file as untested
+
+### Requirement: Files left untested are listed with their reason
+
+A measured source file deliberately left untested SHALL be named in the
+coverage tool's own exclusion list (`coverage.exclude` in
+`projects/marketing/vitest.config.mjs`, or `collectCoverageFrom` in
+`infra/jest.config.js`), with a comment directly above the entry opening
+`exempt:` or `owed:` and giving its reason. An entry is exempt when no test can
+sensibly run the file where the coverage tool can see it: a process entry
+point, generated code, a configuration read by another tool, code that runs
+only in another runtime, or a file a test runs only as a spawned child process,
+its comment naming that test. An entry is owed
+when no test runs the file at all, dated with the day the rule was adopted and
+saying a test that covers it would lift it.
+
+#### Scenario: An exemption entry has no reason
+- **WHEN** an entry in either exclusion list, other than the patterns for
+  tests, declarations and build output, has no `exempt:` or `owed:` comment
+  directly above it
+- **THEN** the coverage-rule test fails, naming that entry
+
+#### Scenario: A listed file stays untested
+- **WHEN** a file named in an exclusion list has no covered line
+- **THEN** the coverage check does not name it
+
+### Requirement: The product code's aggregate coverage thresholds hold
+
+The app coverage check SHALL also hold the product code (`app/`, `components/`
+and `lib/`) alone to the line, statement, function and branch thresholds
+recorded in `config/coverage-thresholds.json`, measured over the product code
+and not over the site scripts, tooling or infrastructure. The file SHALL record
+the measurement the thresholds were pinned against and its date. No threshold
+is recorded above its measurement, and the line threshold is never recorded
+below the C2 floor of 50%.
+
+#### Scenario: Product coverage falls
+- **WHEN** the product code measures below any recorded threshold
+- **THEN** the app coverage check fails, naming the measure that fell short
+
+#### Scenario: The scripts and tools are less covered than the product
+- **WHEN** the site scripts, tooling or root scripts are covered less than the
+  product code
+- **THEN** the aggregate thresholds are unaffected, as they measure the
+  product code alone
