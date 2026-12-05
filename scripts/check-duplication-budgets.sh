@@ -149,7 +149,7 @@ bind_mount_writable() {
 }
 
 new_report_dir() {
-    REPORT_DIR="$(mktemp -d "$REPORT_PARENT/boards-duplication.XXXXXX")"
+    REPORT_DIR="$(mktemp -d "$REPORT_PARENT/duplication.XXXXXX")"
     # Remote Docker bind mounts may map the directory owner to nobody; the report
     # holds only generated duplication metrics, and the cleanup removes it.
     chmod 0777 "$REPORT_DIR"
