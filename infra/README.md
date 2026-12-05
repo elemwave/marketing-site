@@ -322,7 +322,8 @@ changes the OIDC subject claim from
 `repo:elemwave@94376369/marketing-site@1349628253:ref:refs/heads/<branch>` to
 `repo:elemwave@94376369/marketing-site@1349628253:environment:<name>`, and the role stops trusting
 the workflow. Adding an environment later means updating the trust policy in
-the same commit.
+the same commit. An environment is added when a deployment needs its approvals
+or its secrets.
 
 ## Day-to-day commands
 

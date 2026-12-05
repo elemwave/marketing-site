@@ -318,7 +318,10 @@ it fall to the document body. Per-surface detail lives in each page's
   do not add a separate pill or bespoke marquee control.
 - **Booking dialog** — Calendly's own popup modal, deliberately outside the
   design system. It is the one surface on the site that does not use these
-  tokens, so nothing here is ours to restyle:
+  tokens, so nothing here is ours to restyle. This is lifted when Calendly
+  offers styling of its modal that can follow this guide, as
+  [the booking dialog record](/specs/decisions/calendly-popup-modal-booking-dialog.md)
+  says. As Calendly draws it:
   scrim `rgba(31,31,31,0.4)` with no blur;
   panel 80% wide between 900px and 1000px, 90% tall capped at 680px,
   square corners, no shadow, no title bar;
@@ -519,7 +522,7 @@ narrowest viewports rather than being clipped by the band.
 - **Page shell**: `body` is a full-viewport flex column (`display: flex;
   flex-direction: column; min-height: 100dvh;`). The element that actually
   precedes `<footer>` — `main`, on every route including not-found, since the
-  root layout now supplies it uniformly — carries `flex: 1 1 auto` via the
+  root layout supplies it uniformly — carries `flex: 1 1 auto` via the
   shared landmark's id selector `#main-content`, so on a page shorter than the
   viewport the content area's own background grows to meet the footer instead
   of leaving plain `body` background between them. That element's own last
@@ -614,10 +617,9 @@ The value is not a Tailwind default, so it is written as an arbitrary variant
 somewhere the design did not choose.
 
 The alternative was to let the header wrap into rows, which needs no breakpoint
-and hides nothing — a real argument while there were two entries, and how the
-header worked until the third arrived. It was dropped because wrapping does not
-scale: at four or five entries the header becomes a stack, and the navigation
-would have to change anyway.
+and hides nothing. It is rejected because wrapping does not scale: at four or
+five entries the header becomes a stack, and the navigation would have to
+change anyway.
 
 This exception does not generalise. Everything else on the site still scales
 fluidly, and a second breakpoint needs its own justification, not this one.
@@ -652,24 +654,30 @@ fluidly, and a second breakpoint needs its own justification, not this one.
 ## Known gaps and inconsistencies
 
 - Section title sizes differ slightly (56px software vs 58px science); treated as
-  intentional.
+  intentional. Lifted when both section titles take one size.
 - Colours are hex literals inherited from a WordPress theme, not a formal token
-  system; this guide is the first canonical token layer.
+  system; this guide is the first canonical token layer. Lifted when every
+  colour a component uses resolves to a token in `@theme`.
 - The contact heading's underline bar is 64px and left-aligned, against
   `SectionHeading`'s 80px centred one. A variant, not a second primitive: the
   contact heading is an `h1` with a different ramp and no description slot, so
   serving both from one component would mean four props for one caller.
-- `ItemTabs` (formerly inside `SoftwareSection`) writes `rounded-[28px]` literally rather than using the
+  Lifted when a second caller needs the contact heading's form, which makes one
+  component for both worth its props.
+- `ItemTabs` writes `rounded-[28px]` literally rather than using the
   `--radius-card` token that holds the same value, and this guide lists the book
   panel radius as a flat `40px` where the code clamps it. Pre-existing drift;
-  new work should not copy either habit.
+  new work should not copy either habit. Lifted when `ItemTabs` uses
+  `--radius-card` and this guide records the book panel radius as the clamp the
+  code applies.
 - Logo assets are inconsistently trimmed: aspect ratios span 0.71–3.10, and some
   carry baked-in padding. Two — `logo-european-union.webp`
   and `logo-cost.webp` — have no alpha channel and render as opaque blocks on
-  `surface`; neither is on the partner marquee any longer. None of this is
+  `surface`; neither is on the partner marquee. None of this is
   fixable in CSS. The partner marquee sidesteps it by putting every logo on a
   white card, which is why it does so, so a mark without transparency added
-  later stays legible.
+  later stays legible. Lifted when every logo asset is trimmed to its mark and
+  carries an alpha channel.
 
 ## Strict reuse rules
 
