@@ -35,7 +35,8 @@ and is matched by CI.
   and `tools/ci-gate/tests/ci-parity.test.js` holds CI to it.
 - **Three tiers, lanes in parallel.**
   `prepare` makes the images and dependencies available,
-  `cheap` runs every check needing no service, build or test suite,
+  `cheap` runs every check needing no service, build or test suite
+  (lint, the shell analysis and the workflow lint among them),
   and `verify` runs the suites, the static export and what reads the export.
   A tier starts only once the one before it has passed.
   Stages that write the same artefacts share a lane and run in order;
@@ -68,7 +69,7 @@ and is matched by CI.
   and runs inside the Node image where the tooling tests run.
 - **Installs belong to the prepare tier.**
   `deps` fills the Compose volume and `deps-workspace` the working tree;
-  no check target installs anything,
+  no check target installs anything into the working tree or a dependency volume,
   so parallel checks never write the same `node_modules`.
   `make init` runs both, so focused checks work straight after it.
   `deps-workspace` first removes and recreates both dependency directories
@@ -78,6 +79,12 @@ and is matched by CI.
   The Playwright image is not pulled in the prepare tier:
   `make e2e` pulls it on first use,
   so jobs that never run a browser do not download it.
+  The tools image is not built in the prepare tier either:
+  `make lint-shell` and `make lint-workflows` build it on first use,
+  installing ShellCheck and actionlint into an image layer,
+  so jobs that never run them do not pay for it.
+  Both tools are held to recorded versions
+  in the `tools` stage of the root `Dockerfile`.
 - **CI calls the same make targets**,
   on pull requests and on pushes to `staging` and `main`.
   Each job prepares as the prepare tier does,
@@ -109,6 +116,10 @@ and is matched by CI.
   because a gate that prints only that a pull failed
   cannot tell a rate limit from a moved tag.
   `tools/ci-gate/tests/tool-image.test.js` holds both properties.
+  That retry covers the images the prepare tier pulls.
+  The base of the tools image is pulled by its build with no retry:
+  a refusal there makes the check report that it could not run,
+  never a verdict, and a rerun resumes from the build cache.
 - **CI pulls as an identified client.**
   CI's six check jobs authenticate to Amazon ECR Public with the
   `github-ci-ecr-public-pull` OIDC role before pulling, so they acquire
@@ -156,6 +167,6 @@ and is matched by CI.
 - A declared stage must have its dependency earlier in the same tier; the declaration tests enforce it.
 - Adding or changing a gate stage means editing `scripts/lib/ci-stages.sh`, and `tools/ci-gate/tests/ci-parity.test.js` keeps CI in line with it.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
-- CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure.
+- CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run.
 - Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins.
 - A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.
