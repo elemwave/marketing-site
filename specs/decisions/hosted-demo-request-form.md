@@ -18,7 +18,7 @@ retention and possible storage outside the European Economic Area.
 
 The English demo-request disclosure may be published before the approved
 Spanish source receives it, as expressly approved for EWM-133; updating that
-source is a follow-up. Existing translated policy content remains unchanged.
+source is a follow-up. The translated policy content stays as approved.
 
 Related precedent:
 [Embed Calendly's own popup modal as the booking dialog](/specs/decisions/calendly-popup-modal-booking-dialog.md).
@@ -26,6 +26,9 @@ Related precedent:
 ## Consequences
 
 The website stays static and collects no form data. The form account owner
-maintains validation, response access, deletion and delivery. Human QA must
-verify the hosted form's settings and wording before release. Changing the
-public form address requires rebuilding the site.
+maintains validation, response access, deletion and delivery; collecting
+requests on the site's own terms is reopened when Elemwave cannot read each
+response, or cannot delete it at twelve months. Human QA must verify the
+hosted form's settings and wording before release. Changing the public form
+address requires rebuilding the site; this is reopened when the address
+changes more than once in a year.

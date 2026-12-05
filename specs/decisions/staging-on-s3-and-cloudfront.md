@@ -19,11 +19,11 @@ with `eu-west-1` as the project region.
 
 ## Decision
 
-- The marketing app switches to Next.js **static export** (`output: "export"`).
-  The whole site becomes a directory of files,
-  which removes the need for any server runtime in staging.
-  The now-unreachable `builder` and `runner` stages of the root `Dockerfile`
-  are deleted; `docker compose` only ever used the `base` stage for `next dev`.
+- The marketing app is a Next.js **static export** (`output: "export"`).
+  The whole site is a directory of files,
+  so staging needs no server runtime.
+  The root `Dockerfile` holds only the `base` stage,
+  which `docker compose` targets for `next dev`.
 - Staging is an **S3 bucket, private, fronted by CloudFront** through an
   Origin Access Control.
   The bucket has no public access and no website hosting;
@@ -64,7 +64,9 @@ with `eu-west-1` as the project region.
   Isolating the certificate in its own stack keeps that wait
   out of the deployment pipeline entirely.
   The alternative — delegating a `staging.elemwave.com` sub-zone to Route 53 —
-  was rejected for now as more moving parts than the team wants.
+  is rejected as more moving parts than the team wants.
+  It is reopened when the staging record or the certificate's validation record
+  needs changing more than once in a year.
 - Access is restricted by **HTTP basic authentication in a CloudFront Function**
   on the viewer-request event.
   The same function rewrites extension-less paths to their `index.html`,
@@ -102,7 +104,7 @@ with `eu-west-1` as the project region.
   before the bucket exists.
 - GitHub Actions authenticates through **OIDC**, with no stored AWS keys.
   The role's trust policy is pinned to the `staging` branch of this repository.
-  Production later extended the same design, the same role and the same workflow to `main`
+  Production uses the same design, the same role and the same workflow from `main`
   ([Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md)).
 - **A deployment runs only after CI passes.**
   The deploy workflow has no push trigger;
@@ -121,10 +123,10 @@ with `eu-west-1` as the project region.
 
 ## Consequences
 
-- The staging credentials sit in clear text in the rendered CloudFront Function, readable by anyone with read access to the AWS account. The access control keeps out crawlers and casual visitors and is not a strong one.
-- Certificate validation and the staging DNS record stay manual, one-off operator steps, because the DNS zone is outside AWS.
-- The deployment role and OIDC provider are maintained by hand in the AWS account, and `infra/README.md` must keep documenting the policies the role needs.
-- The site can hold no server-side behaviour: no API routes, server actions or request-time rendering, because it is a static export.
-- Content publication lives in the workflow, not the stack, so its per-prefix cache rules and invalidation must be kept in step with the stack by hand.
+- The staging credentials sit in clear text in the rendered CloudFront Function, readable by anyone with read access to the AWS account. The access control keeps out crawlers and casual visitors and is not a strong one. This is reopened when staging has to hold content that must be kept from more than crawlers and casual visitors, or someone outside the team is found to have read access to the account.
+- Certificate validation and the staging DNS record stay manual, one-off operator steps, because the DNS zone is outside AWS. This is reopened when the `elemwave.com` zone moves into Route 53, or one of these steps has to be repeated more than once in a year.
+- The deployment role and OIDC provider are maintained by hand in the AWS account, and `infra/README.md` must keep documenting the policies the role needs. This is reopened when the role or the provider is found to differ from the policies `infra/README.md` documents.
+- The site can hold no server-side behaviour: no API routes, server actions or request-time rendering, because it is a static export. This is reopened when a feature needs request-time behaviour that no third-party service can provide.
+- Content publication lives in the workflow, not the stack, so its per-prefix cache rules and invalidation must be kept in step with the stack by hand. This is reopened when a publication serves a stale or wrongly cached object because the two fell out of step.
 - Every pipeline run deploys the site stack, a cheap no-op when nothing changed.
 - A deployment can only follow a passing CI run, and an on-demand run is gated the same way.

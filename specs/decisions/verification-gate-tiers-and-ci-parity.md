@@ -162,11 +162,11 @@ and is matched by CI.
 
 ## Consequences
 
-- CI jobs build the app image and pull tool images instead of using the npm cache, which costs time on every run.
-- A runner without Docker and Compose cannot run the checks.
+- CI jobs build the app image and pull tool images instead of using the npm cache, which costs time on every run. This is reopened when building and pulling the images takes longer, in a CI run, than the checks they serve.
+- A runner without Docker and Compose cannot run the checks. This is reopened when the project needs a runner without Docker and Compose.
 - A declared stage must have its dependency earlier in the same tier; the declaration tests enforce it.
 - Adding or changing a gate stage means editing `scripts/lib/ci-stages.sh`, and `tools/ci-gate/tests/ci-parity.test.js` keeps CI in line with it.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
-- CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run.
-- Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins.
+- CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
+- Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins. A pin is reopened when its major version reaches the end of its support.
 - A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.

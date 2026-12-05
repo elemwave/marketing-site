@@ -42,7 +42,7 @@ and the zone is still in Google's DNS rather than Route 53.
   ([Host the staging site on S3 and CloudFront, provisioned with CDK](/specs/decisions/staging-on-s3-and-cloudfront.md)) rather than a
   production-specific set of cache headers.
 - **One deploy workflow, keyed by branch.**
-  `deploy.yml` replaces `deploy-staging.yml`:
+  `deploy.yml` serves both environments:
   dispatched against `staging` it publishes staging,
   against `main` it publishes production,
   and against any other branch it stops before doing anything.
@@ -75,6 +75,8 @@ and the zone is still in Google's DNS rather than Route 53.
   so a change an administrator makes to `staging`, the pipeline's included,
   is reviewed by nothing the host enforces;
   that is the residual this trade-off accepts.
+  A separate production role is reopened when a change lands on `staging`
+  that the ruleset should have refused.
   The ruleset is a repository setting, not a file in this repository:
   an administrator creates it, and the rules the host applies to `staging`
   show it.
@@ -92,8 +94,12 @@ and the zone is still in Google's DNS rather than Route 53.
   carrying the policy in each document through a `<meta>` element was rejected
   because it cannot express `frame-ancestors`
   and would weaken the header policy the standards test.
+  The two-phase deployment is reopened when a page's scripts are reported,
+  or shown by a test, to be blocked while a publication replaces them.
 - **The production certificate and the `www` record are manual, one-off steps,**
   exactly as for staging, and for the same reason.
+  Managing them in the stack is reopened when the certificate lapses unnoticed,
+  or the record needs changing more than once in a year.
 
 ## Consequences
 
@@ -102,11 +108,13 @@ and the zone is still in Google's DNS rather than Route 53.
   Until then the first production publication fails its revision check,
   because the address still answers from the old host;
   re-running it after the switch confirms the release.
-- Staging deployments now run through `deploy.yml`.
+- Staging deployments run through `deploy.yml`.
   GitHub dispatches a workflow by the file on the default branch,
-  so a staging push made before this change reaches `main`
-  may fail to dispatch until it does.
+  so a change to `deploy.yml` reaches staging dispatch only once it is on `main`,
+  and a staging push that depends on the change may fail to dispatch until then.
 - Collaborators with write access cannot create, push to or merge into
   `staging`; an administrator lands their work.
   Whatever creates, pushes to, force-pushes or recreates `staging`,
   the pipeline and the release included, runs as an administrator.
+  This is reopened when a second person needs to land work on `staging`
+  without an administrator.

@@ -39,15 +39,17 @@ having seen it.
   Publishing a SHA whose artefact has expired fails; recreating it means
   re-running CI for that SHA so the export checks run again, and then running
   Deploy by hand for that SHA, because the re-run does not republish a SHA
-  that is no longer the newest commit of `main`.
+  that is no longer the newest commit of `main`. A longer retention is
+  reopened when a revision older than 7 days needs republishing twice in a
+  quarter.
 - **Node stays on the deploy runner for infrastructure synthesis only.**
-  `infra/` still runs `npm ci` and `npx cdk`; the site no longer needs a
-  Node toolchain there.
+  `infra/` runs `npm ci` and `npx cdk`; the site needs no Node toolchain
+  there.
 
 ## Consequences
 
 Deploy needs `actions: read` to download another workflow run's artefact,
-and no longer needs the site's dependencies or `npm run build`. The
-content-policy hasher and the live-revision check are unaffected: both
-still read `projects/marketing/out`, which is now the downloaded export
-plus the revision marker stamped at publication time.
+and needs neither the site's dependencies nor `npm run build`. The
+content-policy hasher and the live-revision check both read
+`projects/marketing/out`, which holds the downloaded export plus the
+revision marker stamped at publication time.

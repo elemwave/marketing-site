@@ -22,15 +22,16 @@ code.
   with the files). The [style guide](/specs/ui/style-guide.md) records the
   package and version each file came from. One variable file covers every weight the
   site uses, and every character on the site's pages lies in the Latin range.
-- **Loaded through `next/font/local` under the same two CSS variables.**
+- **Loaded through `next/font/local` under two CSS variables.**
   `projects/marketing/app/layout.tsx` declares the weight ranges the site uses
   (Montserrat 400 to 700, Inter 300 to 600) and sets `--font-montserrat` and
-  `--font-inter` as before, so nothing downstream of those variables changes.
+  `--font-inter`, the two variables the site's styles read their typefaces
+  from.
   The framework copies each file into the export with a content hash, and a
   browser loads it from the site's own address.
 - **No package dependency, and nothing fetched at install or build time.**
   The Fontsource packages were fetched once to take the files and are not in
-  any manifest; depending on them would bring back a fetch and add two
+  any manifest; depending on them would add a fetch at install time and two
   packages to audit.
 
 ## Consequences
@@ -40,9 +41,11 @@ code.
 - A build whose layout names a typeface file that is missing fails and names
   the file, rather than publishing without it.
 - Updating a typeface means replacing its file and licence text by hand, and
-  the style guide's recorded package version with them.
+  the style guide's recorded package version with them. This is reopened when
+  a defect or licence notice is published for a held typeface file.
 - Only the Latin range is held, so a character outside it falls back to the
-  next typeface in the stack.
+  next typeface in the stack. This is reopened when the site's copy needs a
+  character outside the Latin range.
 - The two licence texts are one licence apart from their copyright lines, so
   the duplication gate leaves `app/fonts` out of its measure, as it does other
   verbatim third-party files.

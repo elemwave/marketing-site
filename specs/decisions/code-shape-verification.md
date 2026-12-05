@@ -88,3 +88,5 @@ suppress each finding inline in product code.
   no duplication area, is not held by these gates until one is added.
   The duplication check refuses a clone it cannot charge to an area rather
   than drop it.
+  A wider measured set is reopened when a file or finding of concern turns up
+  outside the measured directories, or a new top-level directory is added.
