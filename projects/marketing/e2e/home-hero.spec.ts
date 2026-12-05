@@ -15,27 +15,28 @@ type Width = (typeof WIDTHS)[number];
 
 /**
  * The hero's height in pixels before the opening changed, measured on the
- * base export per browser project and window width (900 px high). The widths
- * 384/390, 507/514, 628/642 and 881/890 sit either side of the four widths at
- * which the former headline changed its number of lines. Firefox and WebKit
- * wrapped it 5 to 13 px later than Chromium did, and 387, 511, 635 and 886 px
- * sit inside those bands, where the engines' former heights differ by one
- * former-headline line. The measurements were taken with a throwaway spec
- * stepping the viewport 1 px at a time on the unchanged export; they are not
- * kept in the repository, so re-measure the same way if a font or width
- * changes.
+ * base export per browser project and window width (900 px high), with the
+ * typefaces the site loads from `app/fonts`. The former headline changed its
+ * number of lines at 390, 512, 639 and 872 px in Chromium, and at 390, 514,
+ * 641 or 642 and 890 px in Firefox and WebKit. The pairs 384/390, 507/514
+ * and 628/642 sit either side of the first three, and 820/881 in Chromium and
+ * 881/890 in Firefox and WebKit either side of the last. 881 and 886 px sit
+ * inside the last band, where Chromium's former height differs from Firefox's
+ * and WebKit's by one former-headline line. The measurements were taken with
+ * a throwaway spec stepping the viewport 1 px at a time on that export; they
+ * are not kept in the repository, so re-measure the same way if a font or
+ * width changes.
  *
- * At 360, 390 and 393 px, in Chromium at 387 px, and from 1050 px up, the
- * band's own minimum height `clamp(420px,55vw,700px)` set that height. At every
- * other width (384, 387 in Firefox and WebKit, 507 to 514, 628 to 642, 768, 820,
- * 881 to 890, 1024 and 1040 px) the height exceeded the minimum, because the
- * former headline and the stacked picture and gap filled it: only those widths
- * show the reserved space at work.
+ * At 360, 390 and 393 px, and from 1050 px up, the band's own minimum height
+ * `clamp(420px,55vw,700px)` set that height. At every other width (384, 387,
+ * 507 to 514, 628 to 642, 768, 820, 881 to 890, 1024 and 1040 px) the height
+ * exceeded the minimum, because the former headline and the stacked picture
+ * and gap filled it: only those widths show the reserved space at work.
  */
 const HEIGHT_BEFORE: Record<string, Record<Width, number>> = {
   chromium: {
-    360: 420, 384: 432.06, 387: 420, 390: 420, 393: 420, 507: 469.31, 511: 440.16, 514: 441.72, 628: 500.28,
-    635: 472.69, 642: 476.28, 768: 547.67, 820: 558.28, 881: 570.69, 886: 608.97, 890: 609.91, 1024: 642.88,
+    360: 420, 384: 432.06, 387: 433.77, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
+    635: 503.89, 642: 476.28, 768: 547.67, 820: 558.28, 881: 607.67, 886: 608.97, 890: 609.91, 1024: 642.88,
     1040: 646.86, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
   },
   firefox: {
@@ -49,8 +50,8 @@ const HEIGHT_BEFORE: Record<string, Record<Width, number>> = {
     1040: 646.77, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
   },
   "mobile-chromium": {
-    360: 420, 384: 432.06, 387: 420, 390: 420, 393: 420, 507: 469.31, 511: 440.16, 514: 441.72, 628: 500.28,
-    635: 472.69, 642: 476.28, 768: 547.67, 820: 558.28, 881: 570.69, 886: 608.97, 890: 609.91, 1024: 642.88,
+    360: 420, 384: 432.06, 387: 433.77, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
+    635: 503.89, 642: 476.28, 768: 547.67, 820: 558.28, 881: 607.67, 886: 608.97, 890: 609.91, 1024: 642.88,
     1040: 646.86, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
   },
 };
