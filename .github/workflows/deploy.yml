@@ -67,6 +67,9 @@ env:
 jobs:
   deploy:
     name: Build and publish
+    # GitHub-hosted on purpose: the repository is public, so this job stays on
+    # GitHub-hosted runners rather than following the runner target
+    # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
     # Deliberately no `environment:`. Referencing one changes the OIDC subject
     # claim to `repo:elemwave@94376369/marketing-site@1349628253:environment:<name>`, which no

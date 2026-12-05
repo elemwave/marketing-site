@@ -34,6 +34,8 @@ jobs:
   runner-target:
     name: Require runner target
     if: ${{ github.event.action != 'closed' }}
+    # GitHub-hosted on purpose: this job resolves the runner target, so it runs
+    # before any target is known.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -214,6 +216,9 @@ jobs:
     name: Dispatch deployment
     needs: [ci]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
+    # GitHub-hosted on purpose: the repository is public, so this job stays on
+    # GitHub-hosted runners rather than following the runner target
+    # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
     permissions:
       actions: write
@@ -268,6 +273,9 @@ jobs:
     name: Record an unpublished revision
     needs: [ci]
     if: ${{ always() && github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.ci.result != 'success' }}
+    # GitHub-hosted on purpose: the repository is public, so this job stays on
+    # GitHub-hosted runners rather than following the runner target
+    # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
     permissions:
       actions: write
