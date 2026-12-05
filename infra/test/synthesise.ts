@@ -12,7 +12,7 @@ export const staging = siteEnvironment('staging', {
 });
 export const production = siteEnvironment('production', {});
 
-export function synthesise(environment: SiteEnvironment = staging): Template {
+export function synthesise(environment: SiteEnvironment = staging, hashes: readonly string[] = inlineScriptHashes): Template {
     const app = new App();
     const certificateStack = new SiteCertificateStack(app, `elemwave-website-${environment.name}-certificate`, {
         env: { account, region: 'us-east-1' },
@@ -25,7 +25,7 @@ export function synthesise(environment: SiteEnvironment = staging): Template {
         environment,
         siteBucketName: siteBucketName(environment.name, account),
         certificate: certificateStack.certificate,
-        inlineScriptHashes,
+        inlineScriptHashes: hashes,
     });
 
     return Template.fromStack(stack);
