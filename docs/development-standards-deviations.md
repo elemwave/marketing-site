@@ -23,3 +23,8 @@
 - **Where the release path can read approvals, it checks them too** (required from `R2`).
   Not brought to marketing-site: the release path does not read approvals, because `main`'s protection, which binds every account, refuses an unapproved merge before it happens (card EWM-234, 5 Dec 2026).
   Reopen when: `main`'s protection stops binding every account.
+- **Every commit carries its card's reference at the front** (Git and code review › At every level).
+  Not brought to two subjects, `docs: record the example revision checked on <date>` and `chore(release): open the next release`: each records a fact and changes no behaviour, its subject is the whole explanation, and both are written by routines shared across Aircury's projects.
+  Every other commit names its card, as `FRAMEWORK.local.md` § Card commit subjects states (EWM-236, 5 Dec 2026).
+  Reopen when: a card-less commit of any other kind lands on `staging`.
+  The entry goes when the standards admit commits without a card.
