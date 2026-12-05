@@ -97,7 +97,9 @@ fills. Whether the cache can be used SHALL be decided before installing, by
 trying to create and write the project's place in it. A cache that cannot be
 used SHALL be reported once and skipped, and SHALL never make an installation
 fail. Where no cache is offered, every installation SHALL behave as it did
-before.
+before. A package the tools image installs when that image is built is not a
+dependency installation in this sense: the image build's own layer cache keeps
+it.
 
 #### Scenario: A worker offers a cache that can be used
 - **WHEN** an installation runs on a worker whose cache can be written
@@ -323,6 +325,46 @@ web-framework-specific rules.
 #### Scenario: tools/ holds only its own config
 - **WHEN** the lint pass runs and `tools/` holds no file but `eslint.config.mjs`
 - **THEN** the lint pass exits successfully and reports no problem
+
+### Requirement: The repository's shell scripts and workflows pass static analysis in the cheap tier
+Every tracked shell script SHALL pass the shell analysis (`make lint-shell`,
+ShellCheck at its default severity, following sourced files), and every
+workflow under `.github/workflows/` SHALL pass the workflow lint
+(`make lint-workflows`, actionlint, which also hands each inline `run:`
+script to ShellCheck). Both SHALL run as stages of the full gate's cheap tier
+and in CI's lint job. A shell script is a tracked file whose name ends in
+`.sh` or whose first line is a `#!` line naming `sh`, `bash`, `dash` or `ksh`,
+found from the tracked files when the check runs. A check that cannot run
+SHALL fail with a status of its own (2), say that nothing was verified, and
+never pass. A deliberate exception SHALL be one inline
+`# shellcheck disable=SCnnnn` directive naming the one rule, directly above
+the line it excuses, with its reason beside it on the same line, and never an
+exception for a whole file or the repository. A finding of actionlint's own
+SHALL be fixed in the workflow, not excused. Both tools run in the tools
+image, held to recorded versions; its two packages are installed when the
+image is built and kept by the build's layer cache, which the shared package
+cache requirement does not govern.
+
+#### Scenario: A shell script or workflow holds a finding
+- **WHEN** either check runs and a file it reads holds a finding
+- **THEN** it exits 1
+- **AND** the output names the file, the line and the rule, and says how a
+  deliberate exception is written
+
+#### Scenario: A clean tree
+- **WHEN** either check runs over the tree as it stands
+- **THEN** it exits 0 and says how many files it checked
+
+#### Scenario: A check that could not run
+- **WHEN** the tools image cannot be built or started, the tool errors, or the
+  tracked files cannot be listed
+- **THEN** the check exits 2 and says that nothing was verified
+- **AND** the cheap tier fails
+
+#### Scenario: An excused finding
+- **WHEN** a shell finding carries a `# shellcheck disable=SCnnnn` directive
+  naming its rule directly above the line, with its reason beside it
+- **THEN** the check does not report that finding
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 `make lint` SHALL NOT read `projects/marketing/playwright-report/` or
