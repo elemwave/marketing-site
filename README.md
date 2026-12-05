@@ -350,6 +350,8 @@ When the remote carries no `staging`, the first stage that needs it creates it
 from `main`; that is a resting state, not a fault.
 After a card lands, the merge stage maintains the single release pull request
 from `staging` to `main`.
+`CI` does not start on a draft pull request, so the release pull request, a draft
+between releases, runs no gate of its own until it is marked ready for review.
 
 ### What the pipeline reads from this project
 
