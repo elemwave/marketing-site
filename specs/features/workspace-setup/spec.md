@@ -124,8 +124,8 @@ application and workspace installations and the volume a convergence red run
 fills. Whether the cache can be used SHALL be decided before installing, by
 trying to create and write the project's place in it. A cache that cannot be
 used SHALL be reported once and skipped, and SHALL never make an installation
-fail. Where no cache is offered, every installation SHALL behave as it did
-before.
+fail. Where no cache is offered, every installation SHALL keep nothing it
+downloads once it ends.
 
 #### Scenario: A worker offers a cache that can be used
 - **WHEN** an installation runs on a worker whose cache can be written
@@ -140,7 +140,7 @@ before.
 
 #### Scenario: No cache is offered
 - **WHEN** no shared package cache is offered
-- **THEN** every installation runs as before, keeping nothing after it ends
+- **THEN** every installation keeps nothing it downloads once it ends
 - **AND** nothing about a shared cache is reported
 
 #### Scenario: A cache that cannot be used
@@ -322,22 +322,22 @@ Development tooling runs on developer and CI machines, so it is not left out.
 - **AND** an advisory below the threshold without an exception does not
   become a blocking finding
 
-#### Scenario: npm answers without an audit report
-- **WHEN** `npm audit --json` answers with anything other than one JSON object
-  holding a numeric `auditReportVersion` and an object `vulnerabilities`, such
-  as the error object npm prints when it cannot reach the advisory service
+#### Scenario: The audit tool answers without a report
+- **WHEN** the audit tool answers with anything other than a report the audit
+  can read, such as the error it gives when it cannot reach the advisory
+  service
 - **THEN** the audit fails, saying it could not run and that nothing was
   audited
-- **AND** the output shows what npm said, and says in plain words when the
-  advisory service could not be reached
+- **AND** the output shows what the audit tool said, and says in plain words
+  when the advisory service could not be reached
 - **AND** the output names no recorded exception and gives no advice about
   removing or extending one
 
 ### Requirement: The lint pass also covers the repository's own tooling
 `make lint` SHALL check every JavaScript source and test file under
-`tools/` against rules suited to plain Node.js tooling, in addition to
-its existing coverage of `projects/marketing` under that project's own,
-web-framework-specific rules.
+`tools/` against rules suited to plain Node.js tooling, as well as
+`projects/marketing` under that project's own, web-framework-specific
+rules.
 
 #### Scenario: A file under tools/ violates a rule
 - **WHEN** the lint pass runs and a file under `tools/` violates a rule
@@ -349,25 +349,24 @@ web-framework-specific rules.
 - **THEN** it reports no problem for `tools/`
 
 #### Scenario: tools/ holds only its own config
-- **WHEN** the lint pass runs and `tools/` holds no file but `eslint.config.mjs`
+- **WHEN** the lint pass runs and `tools/` holds only the lint pass's own
+  configuration
 - **THEN** the lint pass exits successfully and reports no problem
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
-`make lint` SHALL NOT read `projects/marketing/playwright-report/` or
-`projects/marketing/test-results/`, the output `make e2e` leaves in the
-checkout, and SHALL still read every source file of `projects/marketing` it
-read before.
+`make lint` SHALL NOT read the report and results `make e2e` leaves in
+`projects/marketing`, and SHALL read every source file of
+`projects/marketing`.
 
 #### Scenario: Lint after the browser tests
-- **WHEN** `make e2e` has written `projects/marketing/playwright-report/` and
-  `projects/marketing/test-results/` and the tree is otherwise unchanged
-- **THEN** `make lint` reports no problem in either directory and passes as it
-  does on a fresh checkout
+- **WHEN** `make e2e` has left its report and results in `projects/marketing`
+  and the tree is otherwise unchanged
+- **THEN** `make lint` reports no problem in either and passes as it does on a
+  fresh checkout
 
 #### Scenario: Source stays covered
 - **WHEN** the lint pass runs
-- **THEN** every app source, test and configuration file it read before is
-  still read
+- **THEN** it reads every app source, test and configuration file
 
 ### Requirement: The lint pass and the type check hold the app's code rules
 `make lint` SHALL fail on any finding over the app, warnings included, whether
@@ -392,8 +391,8 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 - **THEN** the lint pass fails, naming the file and the rule
 
 #### Scenario: A suppression suppresses nothing
-- **WHEN** an `eslint-disable` comment suppresses no finding
-- **THEN** the lint pass fails on the warning ESLint reports for it
+- **WHEN** a lint-suppression comment suppresses no finding
+- **THEN** the lint pass fails on the warning the linter reports for it
 
 #### Scenario: A narrowed lint names a file the lint does not read
 - **WHEN** `FILES` names a file the lint ignores or has no configuration for,
@@ -407,19 +406,18 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 - **THEN** the type check fails, naming the file and the parameter
 
 #### Scenario: The development server is running
-- **WHEN** the type check runs while the development server has written its own
-  route validator under `.next/dev/types`
+- **WHEN** the type check runs while the development server has generated its
+  own route validator for its own use
 - **THEN** that generated file is not checked, and the type check reads the
-  validator `next typegen` writes under `.next/types` instead
+  route validator the build generates instead
 
 ### Requirement: The complexity plugin's version is tied to its reading
-`eslint-plugin-sonarjs` is loaded only by the code-shape complexity pass, so
-the lint pass and the complexity pass must not be satisfiable out of step.
+The complexity rules' plugin is loaded only by the code-shape complexity pass,
+so the lint pass and the complexity pass must not be satisfiable out of step.
 
 #### Scenario: The locked plugin version differs from the measured one
 - **WHEN** the lint pass or the complexity pass runs and the lock file resolves
-  `eslint-plugin-sonarjs` at a version other than the one recorded in
-  `shape-plugin-version.json`
+  the complexity rules' plugin at a version other than its recorded version
 - **THEN** the pass fails
 - **AND** the output names both versions and the complexity commands to run
 

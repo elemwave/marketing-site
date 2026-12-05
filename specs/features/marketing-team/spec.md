@@ -63,7 +63,7 @@ team spells it, accents included.
   inside Elemwave is licensed from a vendor: the physics is ours, the code is
   open, and when you ask a technical question you are talking to someone who
   writes it."
-- **AND** it no longer lists computational electromagnetics, EMC and RF as
+- **AND** it does not list computational electromagnetics, EMC and RF as
   specialisms
 
 #### Scenario: Names keep their accents
