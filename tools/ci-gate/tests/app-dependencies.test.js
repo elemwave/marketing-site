@@ -2,22 +2,9 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ROOT, executableLines, readRepoFile, sh } from './sh.js';
+import { ROOT, executableLines, makefileRecipe as recipe, sh } from './sh.js';
 
 const SCRIPT = path.join(ROOT, 'scripts/ensure-app-dependencies.sh');
-
-/** The recipe lines of one Makefile target: the tab-indented lines after its rule line. */
-function recipe(target) {
-  const lines = readRepoFile('Makefile').split('\n');
-  const start = lines.findIndex((line) => line.startsWith(`${target}:`));
-  expect(start).toBeGreaterThanOrEqual(0);
-  const body = [];
-  for (const line of lines.slice(start + 1)) {
-    if (!line.startsWith('\t')) break;
-    body.push(line);
-  }
-  return body;
-}
 
 describe('app dependency preparation', () => {
   let app;

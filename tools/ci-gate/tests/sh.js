@@ -71,3 +71,16 @@ export function makefileTargets() {
     .filter(Boolean)
     .map((match) => match[1]);
 }
+
+/** The recipe lines of one Makefile target: the tab-indented lines after its rule line. */
+export function makefileRecipe(target) {
+  const lines = readRepoFile('Makefile').split('\n');
+  const start = lines.findIndex((line) => line.startsWith(`${target}:`));
+  if (start < 0) throw new Error(`Makefile has no target ${target}`);
+  const body = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('\t')) break;
+    body.push(line);
+  }
+  return body;
+}
