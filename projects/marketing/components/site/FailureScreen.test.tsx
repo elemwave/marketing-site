@@ -1,17 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FailureScreen } from "@/components/site/FailureScreen";
 import { pillButtonClassName } from "@/components/site/PillButton";
-import { loadModule } from "@/test/load-module";
 
 vi.mock("next/link", () => import("@/test/next-link-stand-in"));
-
-type FailureScreenModule = typeof import("@/components/site/FailureScreen");
-
-async function loadFailureScreen() {
-  const { FailureScreen } = await loadModule<FailureScreenModule>("@/components/site/FailureScreen");
-  expect(FailureScreen).toBeTypeOf("function");
-  return FailureScreen!;
-}
 
 function stubReload() {
   const reload = vi.fn();
@@ -44,15 +36,13 @@ describe("the failure screen", () => {
     vi.unstubAllGlobals();
   });
 
-  it("should state that something went wrong as its primary heading", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should state that something went wrong as its primary heading", () => {
     render(<FailureScreen />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeInTheDocument();
   });
 
-  it("should explain in one sentence that reloading usually helps", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should explain in one sentence that reloading usually helps", () => {
     render(<FailureScreen />);
 
     expect(
@@ -60,8 +50,7 @@ describe("the failure screen", () => {
     ).toBeInTheDocument();
   });
 
-  it("should reload the document when Reload the page is activated", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should reload the document when Reload the page is activated", () => {
     const reload = stubReload();
     render(<FailureScreen />);
 
@@ -70,8 +59,7 @@ describe("the failure screen", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("should reload once for each of two quick activations and leave the screen unchanged", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should reload once for each of two quick activations and leave the screen unchanged", () => {
     const reload = stubReload();
     render(<FailureScreen />);
 
@@ -84,16 +72,14 @@ describe("the failure screen", () => {
     expect(screen.getByRole("button", { name: "Reload the page" })).toBe(button);
   });
 
-  it("should not reload by itself when it is drawn", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should not reload by itself when it is drawn", () => {
     const reload = stubReload();
     render(<FailureScreen />);
 
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("should link home through the router by default", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should link home through the router by default", () => {
     render(<FailureScreen />);
 
     const link = screen.getByRole("link", { name: "Back to the home page" });
@@ -101,8 +87,7 @@ describe("the failure screen", () => {
     expect(link).toHaveAttribute("data-framework-link");
   });
 
-  it("should link home as a plain document link when asked", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should link home as a plain document link when asked", () => {
     render(<FailureScreen homeNavigation="document" />);
 
     const link = screen.getByRole("link", { name: "Back to the home page" });
@@ -112,8 +97,7 @@ describe("the failure screen", () => {
     expect(clickIsLeftToTheBrowser(link)).toBe(true);
   });
 
-  it("should draw the not-found page's dark band with a white pill button", async () => {
-    const FailureScreen = await loadFailureScreen();
+  it("should draw the not-found page's dark band with a white pill button", () => {
     const { container } = render(<FailureScreen />);
 
     const band = container.firstElementChild!;

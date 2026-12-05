@@ -2,24 +2,20 @@ import { queryAllByRole, queryByRole } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadModule } from "@/test/load-module";
+import GlobalErrorPage from "@/app/global-error";
 import { plantedFailures } from "@/test/planted-failures";
 
 vi.mock("./globals.css", () => ({}));
 vi.mock("next/link", () => import("@/test/next-link-stand-in"));
-
-type GlobalErrorModule = typeof import("@/app/global-error");
 
 /**
  * Draws the last-resort document as markup and parses it: a document root
  * cannot be mounted inside a test container. Its body is copied into the test's
  * own document, whose window the accessible-name queries need.
  */
-async function drawDocument(thrown: unknown = plantedFailures[0].thrown) {
-  const globalErrorModule = await loadModule<GlobalErrorModule>("@/app/global-error");
-  expect(globalErrorModule.default).toBeTypeOf("function");
+function drawDocument(thrown: unknown = plantedFailures[0].thrown) {
   // Widened so the tests can pass what the framework may hand over: any thrown value.
-  const GlobalError: ComponentType<{ error: unknown }> = globalErrorModule.default!;
+  const GlobalError: ComponentType<{ error: unknown }> = GlobalErrorPage;
   const markup = renderToStaticMarkup(<GlobalError error={thrown} />);
   const parsed = new DOMParser().parseFromString(markup, "text/html");
   const body = document.createElement("div");
@@ -33,35 +29,35 @@ describe("the last-resort failure screen", () => {
     document.body.replaceChildren();
   });
 
-  it("should draw a complete English document of its own", async () => {
-    const { markup, parsed } = await drawDocument();
+  it("should draw a complete English document of its own", () => {
+    const { markup, parsed } = drawDocument();
 
     expect(markup).toMatch(/^<html lang="en"[ >]/);
     expect(markup).toContain("<body");
     expect(parsed.documentElement.lang).toBe("en");
   });
 
-  it("should name the browser tab Something went wrong | Elemwave", async () => {
-    const { parsed } = await drawDocument();
+  it("should name the browser tab Something went wrong | Elemwave", () => {
+    const { parsed } = drawDocument();
 
     expect(parsed.title).toBe("Something went wrong | Elemwave");
   });
 
-  it("should use the visitor's own sans-serif typeface in place of the site's", async () => {
-    const { parsed } = await drawDocument();
+  it("should use the visitor's own sans-serif typeface in place of the site's", () => {
+    const { parsed } = drawDocument();
 
     expect(parsed.documentElement.classList).toContain("font-sans");
   });
 
-  it("should hold no site header or footer", async () => {
-    const { body } = await drawDocument();
+  it("should hold no site header or footer", () => {
+    const { body } = drawDocument();
 
     expect(queryByRole(body, "banner")).toBeNull();
     expect(queryByRole(body, "contentinfo")).toBeNull();
   });
 
-  it("should hold the failure screen in the one main landmark", async () => {
-    const { body } = await drawDocument();
+  it("should hold the failure screen in the one main landmark", () => {
+    const { body } = drawDocument();
 
     const landmarks = queryAllByRole(body, "main");
     expect(landmarks).toHaveLength(1);
@@ -71,8 +67,8 @@ describe("the last-resort failure screen", () => {
     ).not.toBeNull();
   });
 
-  it("should link home as a plain document link", async () => {
-    const { body } = await drawDocument();
+  it("should link home as a plain document link", () => {
+    const { body } = drawDocument();
 
     const link = queryByRole(body, "link", { name: "Back to the home page" });
     expect(link?.tagName).toBe("A");
@@ -80,8 +76,8 @@ describe("the last-resort failure screen", () => {
     expect(link?.hasAttribute("data-framework-link")).toBe(false);
   });
 
-  it("should publish no organisation record and declare no canonical address", async () => {
-    const { parsed } = await drawDocument();
+  it("should publish no organisation record and declare no canonical address", () => {
+    const { parsed } = drawDocument();
 
     expect(parsed.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);
     expect(parsed.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
@@ -89,8 +85,8 @@ describe("the last-resort failure screen", () => {
 
   it.each(plantedFailures)(
     "should show the failure screen and nothing of the thrown value ($label)",
-    async ({ thrown, leaks }) => {
-      const { parsed, body } = await drawDocument(thrown);
+    ({ thrown, leaks }) => {
+      const { parsed, body } = drawDocument(thrown);
 
       expect(
         queryByRole(body, "heading", { level: 1, name: "Something went wrong" }),
