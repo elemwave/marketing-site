@@ -150,6 +150,12 @@ pattern fine. `docker compose run app` reports "No test files found" for
 anything under `tools/` with no error, so the silence is easy to mistake for
 an empty suite rather than a mount mismatch.
 
+**A `tools/**` test that needs an npm package loads it with `createRequire`
+anchored on `projects/marketing/package.json`, and that workspace declares it.**
+`tools/` has no `node_modules`, so a bare `import` from a test there fails to
+resolve, and a package only reached through another dependency can vanish with
+it.
+
 ## A conflicting visual baseline is regenerated, never merged
 
 **When a rebase conflicts on an image under `e2e/*-snapshots/`, take either copy to finish the pick, then regenerate it on the rebased tree with `make e2e-update-visuals` and commit only the images that moved.**
