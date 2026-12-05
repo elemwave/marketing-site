@@ -261,8 +261,7 @@ Remaining repository-requirement failures:
   scrolling at phone width (375 px). `e2e/accessibility.spec.ts` scans every
   covered page at the desktop width and at 375 by 812 with `target-size`
   (WCAG 2.2's 2.5.8) enabled by name on top of axe's default rule set, and fails
-  a page that scrolls sideways at 375 px; the home page's carousel dots are
-  accepted one element at a time until EWM-225 changes them. Still to do: a Tab
+  a page that scrolls sideways at 375 px. Still to do: a Tab
   walk checking a visible focus indicator at every stop, and a test holding the
   covered pages to the site's routes.
 
