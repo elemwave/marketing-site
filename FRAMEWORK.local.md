@@ -25,14 +25,35 @@ and comment any correction on the card as part of the same delivery.
 
 ## Card commit subjects
 
-A commit that belongs to a card on the delivery board names the card first:
+Every commit names its card on the delivery board first:
 `[EWM-<number>] type(scope): description` —
 the card's public key in square brackets, exactly one space,
 then an ordinary Conventional Commits subject.
+A commit with no card cannot be traced to why it was made
+or to the review that let it in.
 The Overboards pipeline requires that form on every commit
 in a card branch's delivery range, and that holds inside submodules too.
 
-A commit that belongs to no card stays a plain Conventional Commit.
+Only two subjects go without a card.
+Each records a fact and changes no behaviour,
+and a routine shared across Aircury's projects writes it:
+
+- `docs: record the example revision checked on <date>`,
+  the record in `docs/template-adoption.md` of the example project revision
+  this project was last compared against,
+  however its date and capitals are written;
+- `chore(release): open the next release`,
+  which the shared `roll-out-staging` skill writes.
+
+Work of any other kind gets a card on the board before it is committed,
+a commit a person makes outside the pipeline included:
+when no card covers it, file one first
+through the `overboards-add-card` skill.
+
+`docs/development-standards-deviations.md` records the two as a deviation
+from the standards, with what reopens it.
+A merge commit GitHub writes when it merges a pull request
+is not a subject anybody writes: it stays as GitHub writes it.
 Subjects already written as `EWM-1 | …` stay as they are:
 history is not rewritten to match.
 
