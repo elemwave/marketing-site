@@ -167,8 +167,8 @@ export function ScienceSection({
         {/* Preserve the space below the picture when captions are absent. */}
         <div className="mt-6 min-h-[46px] sm:min-h-[28px]" />
 
-        {/* Dots */}
-        <div className="mt-4 flex justify-center gap-[10px]">
+        {/* Dots: each a 24px target (WCAG 2.2's 2.5.8) holding the visible 10px circle, with no gap between them. */}
+        <div className="mt-4 flex justify-center">
           {slides.map((s, i) => (
             <button
               key={s.caption}
@@ -176,11 +176,16 @@ export function ScienceSection({
               onClick={() => selectSlide(i)}
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === slide ? "true" : undefined}
-              className={cn(
-                "h-[10px] w-[10px] cursor-pointer rounded-full border-none p-0",
-                i === slide ? "bg-navy-950" : "bg-dot-idle",
-              )}
-            />
+              className="flex h-6 w-6 cursor-pointer items-center justify-center border-none bg-transparent p-0"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "h-[10px] w-[10px] rounded-full",
+                  i === slide ? "bg-navy-950" : "bg-dot-idle",
+                )}
+              />
+            </button>
           ))}
         </div>
       </div>

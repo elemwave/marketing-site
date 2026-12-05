@@ -37,44 +37,7 @@ interface ScanException {
   readonly followUp: string;
 }
 
-/**
- * The home page's ten science carousel dots fail WCAG 2.2's minimum target size at both widths: each is
- * a 10 px button 10 px from the next. Meeting 24 px changes the dots' size or spacing, which is
- * Elemwave's to approve, so each dot is accepted here until EWM-225 lands and removes these entries.
- */
-function carouselDot(width: Width, slide: number): ScanException {
-  return {
-    path: HOME.path,
-    width,
-    check: "target-size",
-    element: `button[aria-label="Go to slide ${slide}"]`,
-    reason: "a 10 px carousel dot 10 px from the next; a 24 px target changes the dots' look",
-    followUp: "EWM-225",
-  };
-}
-
-const EXCEPTIONS: readonly ScanException[] = [
-  carouselDot("desktop", 1),
-  carouselDot("desktop", 2),
-  carouselDot("desktop", 3),
-  carouselDot("desktop", 4),
-  carouselDot("desktop", 5),
-  carouselDot("desktop", 6),
-  carouselDot("desktop", 7),
-  carouselDot("desktop", 8),
-  carouselDot("desktop", 9),
-  carouselDot("desktop", 10),
-  carouselDot("phone", 1),
-  carouselDot("phone", 2),
-  carouselDot("phone", 3),
-  carouselDot("phone", 4),
-  carouselDot("phone", 5),
-  carouselDot("phone", 6),
-  carouselDot("phone", 7),
-  carouselDot("phone", 8),
-  carouselDot("phone", 9),
-  carouselDot("phone", 10),
-];
+const EXCEPTIONS: readonly ScanException[] = [];
 
 /**
  * axe-core's own default rule set, with WCAG 2.2's minimum target size (2.5.8) switched on by
