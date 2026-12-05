@@ -114,6 +114,18 @@ code from outside contributors on a machine that keeps state between jobs.
 (`.github/actions/select-runner/action.yml`), for a repository made private
 first.
 
+**Each job holds only the token permissions its own steps use, and no checkout keeps the token.**
+CI and Deploy grant nothing at workflow level (`permissions: {}`): each job
+declares what its steps use, and only a job that assumes a cloud role holds
+`id-token: write`.
+Every `actions/checkout` sets `persist-credentials: false`, so no later step,
+a third-party action or an install script included, can read the repository
+token from the working copy.
+No checkout is an exception: the only later step that uses git over the
+network, Deploy's publication gate, fetches from a public repository.
+`tools/ci-gate/tests/checkout-credentials.test.js` and
+`tools/deploy-gate/tests/deploy-workflow.test.js` hold the workflows to this.
+
 ### Focused checks
 
 | Command                                          | What it checks                                     | Narrowing                                         |
