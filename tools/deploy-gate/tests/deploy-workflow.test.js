@@ -54,10 +54,15 @@ describe('the Deploy workflow gate', () => {
     expect(steps.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('grants checks read without dropping the existing token permissions', () => {
-    expect(deployText).toMatch(/^permissions:\n(?: {2}.+\n)* {2}checks: read/m);
-    expect(deployText).toMatch(/^permissions:\n(?: {2}.+\n)* {2}id-token: write/m);
-    expect(deployText).toMatch(/^permissions:\n(?: {2}.+\n)* {2}contents: read/m);
+  it('grants nothing at workflow level, so the deploy job alone holds the token permissions its steps use', () => {
+    const workflow = parse(readRepoFile('.github/workflows/deploy.yml'));
+    expect(workflow.permissions).toEqual({});
+    expect(workflow.jobs.deploy.permissions).toEqual({
+      'id-token': 'write',
+      contents: 'read',
+      actions: 'read',
+      checks: 'read',
+    });
   });
 
   it('does not attach a GitHub environment to the publication job', () => {

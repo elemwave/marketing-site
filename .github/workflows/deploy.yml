@@ -43,13 +43,9 @@ concurrency:
   # instead, so a publication is never cut off halfway through its upload.
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
-permissions:
-  id-token: write
-  contents: read
-  # Required to download an artefact uploaded by a different workflow run
-  # (the ci.yml push run that checked RELEASE_SHA).
-  actions: read
-  checks: read
+# Nothing at workflow level: each job declares the token permissions its own
+# steps use, so a job added later holds none of them until someone grants it.
+permissions: {}
 
 env:
   AWS_ACCOUNT_ID: "663038650422"
@@ -71,6 +67,19 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    permissions:
+      # "Assume the deployment role" exchanges it for the deploy role's
+      # short-lived credentials.
+      id-token: write
+      # Both checkouts, and the branch and revision fetches in "Verify the
+      # revision may be published".
+      contents: read
+      # "Resolve the CI run that checked this revision" reads ci.yml's runs and
+      # jobs, and "Download the checked export" downloads an artefact uploaded
+      # by that other workflow run.
+      actions: read
+      # "Verify the revision may be published" reads the revision's CI check.
+      checks: read
     # Deliberately no `environment:`. Referencing one changes the OIDC subject
     # claim to `repo:elemwave@94376369/marketing-site@1349628253:environment:<name>`, which no
     # longer matches the branch-scoped trust policy of the deploy role.
