@@ -198,6 +198,17 @@ Development tooling runs on developer and CI machines, so it is not left out.
 - **AND** an advisory below the threshold without an exception does not
   become a blocking finding
 
+#### Scenario: npm answers without an audit report
+- **WHEN** `npm audit --json` answers with anything other than one JSON object
+  holding a numeric `auditReportVersion` and an object `vulnerabilities`, such
+  as the error object npm prints when it cannot reach the advisory service
+- **THEN** the audit fails, saying it could not run and that nothing was
+  audited
+- **AND** the output shows what npm said, and says in plain words when the
+  advisory service could not be reached
+- **AND** the output names no recorded exception and gives no advice about
+  removing or extending one
+
 ### Requirement: The lint pass also covers the repository's own tooling
 `make lint` SHALL check every JavaScript source and test file under
 `tools/` against rules suited to plain Node.js tooling, in addition to
