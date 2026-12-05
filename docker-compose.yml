@@ -33,6 +33,25 @@ services:
     networks:
       - elemwave
 
+  # The tools image the static checks run in (make lint-shell, make lint-workflows).
+  # Behind a profile, so make build and make ci-images never build it; only the two
+  # check targets do. It reads the working tree and writes nothing to it.
+  tools:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: tools
+    profiles:
+      - checks
+    working_dir: /repo
+    # Only make exports these; a bare `docker compose` still runs as root.
+    user: '${HOST_UID:-0}:${HOST_GID:-0}'
+    environment:
+      HOME: /tmp
+    volumes:
+      - '.:/repo:ro'
+    network_mode: none
+
 networks:
   elemwave:
     driver: 'bridge'
