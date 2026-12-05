@@ -138,6 +138,17 @@ describe('the Deploy workflow gate', () => {
       expect(browserStep).not.toMatch(/npx playwright/);
     });
   });
+
+  it("keys the npm cache on the infrastructure's lock file and the manifest beside it", () => {
+    const setUpNode = (parse(readRepoFile('.github/workflows/deploy.yml')).jobs?.deploy?.steps ?? []).find(
+      (step) => step.name === 'Set up Node.js',
+    );
+    expect(setUpNode?.with?.cache).toBe('npm');
+    expect(String(setUpNode?.with?.['cache-dependency-path'] ?? '').trim().split('\n')).toEqual([
+      'infra/package-lock.json',
+      'infra/package.json',
+    ]);
+  });
 });
 
 describe('the CI dispatch of Deploy', () => {

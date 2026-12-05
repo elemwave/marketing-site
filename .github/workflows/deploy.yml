@@ -229,7 +229,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: infra/package-lock.json
+          cache-dependency-path: |
+            infra/package-lock.json
+            infra/package.json
 
       - name: Install infrastructure dependencies
         if: *publish_only
