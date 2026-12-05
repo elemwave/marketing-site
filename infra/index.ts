@@ -55,6 +55,8 @@ export interface SiteEnvironment {
     readonly domainName: string;
     readonly access: SiteAccess;
     readonly searchIndexing: 'allowed' | 'excluded';
+    /** Whether CloudFormation refuses to delete the environment's stacks until protection is turned off on purpose. */
+    readonly protectedFromDeletion: boolean;
 }
 
 /**
@@ -90,6 +92,7 @@ export function siteEnvironment(name: string, variables: NodeJS.ProcessEnv = pro
                 domainName: 'staging.elemwave.com',
                 access: { kind: 'shared-credentials', credentials: readBasicAuthCredentials(variables) },
                 searchIndexing: 'excluded',
+                protectedFromDeletion: false,
             };
         case 'production':
             return {
@@ -97,6 +100,7 @@ export function siteEnvironment(name: string, variables: NodeJS.ProcessEnv = pro
                 domainName: 'www.elemwave.com',
                 access: { kind: 'public' },
                 searchIndexing: 'allowed',
+                protectedFromDeletion: true,
             };
         default:
             throw new Error(`Unknown ENVIRONMENT "${name}": expected staging or production.`);
@@ -142,7 +146,7 @@ export function withPublishedHashes(built: readonly string[], publishedDirectory
 }
 
 export interface SiteCertificateStackProps extends StackProps {
-    readonly domainName: string;
+    readonly environment: SiteEnvironment;
 }
 
 /**
@@ -159,16 +163,18 @@ export class SiteCertificateStack extends Stack {
     public readonly certificate: ICertificate;
 
     constructor(scope: Construct, id: string, props: SiteCertificateStackProps) {
-        super(scope, id, props);
+        super(scope, id, { ...props, terminationProtection: props.environment.protectedFromDeletion });
+
+        const { domainName } = props.environment;
 
         this.certificate = new Certificate(this, 'Certificate', {
-            domainName: props.domainName,
+            domainName,
             validation: CertificateValidation.fromDns(),
         });
 
         new CfnOutput(this, 'CertificateArn', {
             value: this.certificate.certificateArn,
-            description: `ACM certificate served by the ${props.domainName} distribution`,
+            description: `ACM certificate served by the ${domainName} distribution`,
         });
     }
 }
@@ -191,7 +197,7 @@ export interface SiteStackProps extends StackProps {
  */
 export class SiteStack extends Stack {
     constructor(scope: Construct, id: string, props: SiteStackProps) {
-        super(scope, id, props);
+        super(scope, id, { ...props, terminationProtection: props.environment.protectedFromDeletion });
 
         const { environment } = props;
 
@@ -341,7 +347,7 @@ const certificateStack = new SiteCertificateStack(app, `${APP_NAME}-${environmen
     env: { account: AWS_ACCOUNT, region: CERTIFICATE_REGION },
     crossRegionReferences: true,
     description: `ACM certificate for the ${environment.name} distribution (manual DNS validation)`,
-    domainName: environment.domainName,
+    environment,
 });
 
 new SiteStack(app, `${APP_NAME}-${environment.name}`, {

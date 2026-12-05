@@ -25,7 +25,7 @@ export function synthesiseStacks(environment: SiteEnvironment = staging, hashes:
     const certificateStack = new SiteCertificateStack(app, `elemwave-website-${environment.name}-certificate`, {
         env: { account, region: 'us-east-1' },
         crossRegionReferences: true,
-        domainName: environment.domainName,
+        environment,
     });
     const siteStack = new SiteStack(app, `elemwave-website-${environment.name}`, {
         env: { account, region: 'eu-west-1' },

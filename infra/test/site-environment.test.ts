@@ -6,12 +6,13 @@ describe('site environments', () => {
         STAGING_BASIC_AUTH_PASSWORD: 'let-me-in',
     };
 
-    it('serves staging on its subdomain, behind the shared credentials, out of search indexes', () => {
+    it('serves staging on its subdomain, behind the shared credentials, out of search indexes, and deletable', () => {
         expect(siteEnvironment('staging', credentialVariables)).toEqual({
             name: 'staging',
             domainName: 'staging.elemwave.com',
             access: { kind: 'shared-credentials', credentials: { username: 'elemwave', password: 'let-me-in' } },
             searchIndexing: 'excluded',
+            protectedFromDeletion: false,
         });
     });
 
@@ -19,12 +20,13 @@ describe('site environments', () => {
         expect(() => siteEnvironment('staging', {})).toThrow(/STAGING_BASIC_AUTH_USER/);
     });
 
-    it('serves production publicly on the www address and lets search engines index it', () => {
+    it('serves production publicly on the www address and lets search engines index it, and protects it from deletion', () => {
         expect(siteEnvironment('production', {})).toEqual({
             name: 'production',
             domainName: 'www.elemwave.com',
             access: { kind: 'public' },
             searchIndexing: 'allowed',
+            protectedFromDeletion: true,
         });
     });
 
