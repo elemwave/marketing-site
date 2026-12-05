@@ -32,13 +32,18 @@ matrix service, which is more than a four-page site warrants. The difference is
 recorded here because a list that reads as fully covered when it is not is worse
 than a narrower one.
 
-`e2e/accessibility.spec.ts` runs only under the `chromium` project: its failures
-live in a page's structure, names, contrast and target sizes, which do not vary by
-rendering engine, so `firefox`, `webkit` and `mobile-chromium` exclude the file
-through `testIgnore` rather than running and skipping it. The layout does vary by
-width, so the file scans every page twice inside `chromium`, at the desktop width
+`e2e/accessibility.spec.ts` runs only under the `chromium` project: its scan's
+failures live in a page's structure, names, contrast and target sizes, which do not
+vary by rendering engine, so `firefox`, `webkit` and `mobile-chromium` exclude the
+file through `testIgnore` rather than running and skipping it. The layout does vary
+by width, so the file scans every page twice inside `chromium`, at the desktop width
 and at 375 by 812, where the header shows its Open menu button, and checks at 375
-that no page scrolls sideways.
+that no page scrolls sideways. The file also walks every Tab stop of every page at
+the desktop width inside `chromium`, failing a stop that looks the same focused and
+unfocused. That walk is the one part where the engine matters, because each
+engine draws its own default focus ring: the ring is checked in `chromium` alone
+and not compared across engines, one engine being enough for a check of the site's
+own focus styles.
 
 `e2e/visual-regression.spec.ts` runs only under the `chromium` project, and
 `firefox`, `webkit` and `mobile-chromium` exclude it the same way: its baselines
