@@ -18,6 +18,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./test/setup.ts"],
+    // The default allows a focused test whenever CI is unset, and `make test-app` passes no CI.
+    allowOnly: false,
+    // A test that makes no assertion fails, so it is never counted as covering what it touches.
+    expect: { requireAssertions: true },
     include: [
       "{app,components,lib,scripts}/**/*.test.{ts,tsx,mjs}",
       "../../tools/**/*.test.{js,mjs}",

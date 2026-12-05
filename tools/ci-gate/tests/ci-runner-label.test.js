@@ -74,9 +74,12 @@ describe('CI names one pinned GitHub-hosted runner label', () => {
   });
 
   it.each(ciFiles())('%s names only the pinned label for hosted runners', (file) => {
-    for (const label of hostedLabels(readRepoFile(file))) {
-      expect(label).toBe(HOSTED_RUNNER_LABEL);
-    }
+    // One assertion over the whole list, so a file that names no hosted label (the
+    // select-runner action has no `runs-on`) still asserts, with an empty list passing.
+    const notPinned = hostedLabels(readRepoFile(file)).filter(
+      (label) => label !== HOSTED_RUNNER_LABEL,
+    );
+    expect(notPinned).toEqual([]);
   });
 
   it('finds the hosted labels of the workflows, so the checks above are not vacuous', () => {

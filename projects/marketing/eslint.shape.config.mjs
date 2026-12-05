@@ -72,6 +72,9 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Planted on purpose: the focused and assertion-free tests the unit run
+      // must refuse, run only by scripts/unit-test-refusals.test.mjs (EWM-232).
+      "test/runner-refusals/**",
     ],
   },
 ];
