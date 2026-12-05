@@ -48,9 +48,12 @@ Remaining repository-requirement failures:
 - Agreed: R3. Observed: R3.
 - Evidence: `.github/CODEOWNERS` carries a single catch-all rule naming three
   handles, each verified to resolve.
-  Branch protection on `main` and `staging` requires the `CI` status check and
-  one approving review from a code owner, dismisses stale approvals, and blocks
-  force pushes and deletions.
+  Branch protection on `main` requires the `CI` status check and one approving
+  review from a code owner, dismisses stale approvals, and blocks force pushes
+  and deletions.
+  `staging` requires no review: a repository ruleset lets only administrators
+  create, update, force-push to or delete it
+  ([Publish production from main on the staging design](specs/decisions/production-on-s3-and-cloudfront.md)).
 - `enforce_admins` is off, so this holds for contributors and not for the two
   repository administrators.
 
