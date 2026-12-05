@@ -63,7 +63,7 @@ Remaining repository-requirement failures:
   team and legal pages, for site chrome, document metadata, search visibility,
   security headers and accessibility inspection, for workspace setup and app
   packaging, and for staging and production deployment.
-  `specs/decisions/` holds six topic records plus the directory index.
+  `specs/decisions/` holds six topic records.
   `AGENTS.md` is present, and the project is worked by agents.
 - D3 is neither agreed nor claimed: no document names an owner or source of
   truth, and the project keeps no improvement audit in `/IMPROVEMENTS.md` or on

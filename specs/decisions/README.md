@@ -19,16 +19,6 @@
   or `Superseded by`.
 - Read relevant ADRs before changing areas they govern.
 
-## Index
-
-- [`automated-accessibility-inspection.md`](automated-accessibility-inspection.md)
-- [`calendly-popup-modal-booking-dialog.md`](calendly-popup-modal-booking-dialog.md)
-- [`hosted-demo-request-form.md`](hosted-demo-request-form.md)
-- [`production-on-s3-and-cloudfront.md`](production-on-s3-and-cloudfront.md)
-- [`publish-the-challenge-simulations-as-the-sites-own-videos.md`](publish-the-challenge-simulations-as-the-sites-own-videos.md)
-- [`publish-the-checked-export.md`](publish-the-checked-export.md)
-- [`record-unpublished-trusted-branch-revisions.md`](record-unpublished-trusted-branch-revisions.md)
-- [`shared-site-chrome-and-navigation.md`](shared-site-chrome-and-navigation.md)
-- [`staging-on-s3-and-cloudfront.md`](staging-on-s3-and-cloudfront.md)
-- [`verification-gate-tiers-and-ci-parity.md`](verification-gate-tiers-and-ci-parity.md)
-- [`visual-regression-baselines-in-the-browser-gate.md`](visual-regression-baselines-in-the-browser-gate.md)
+This directory keeps no index of its records:
+a shared list is one more file that every parallel change would have to edit.
+List the directory instead.
