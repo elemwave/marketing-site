@@ -10,11 +10,11 @@ which have to come from one place or they will drift.
 
 Two properties of this project constrain the answer.
 The site is a **static export** (`output: "export"`,
-[Host the staging site on S3 and CloudFront, provisioned with CDK](specs/decisions/staging-on-s3-and-cloudfront.md)):
+[Host the staging site on S3 and CloudFront, provisioned with CDK](/specs/decisions/staging-on-s3-and-cloudfront.md)):
 there is no server runtime and no request-time routing,
 so every route is known at build time.
 And the header is a **server component**, by design.
-Pages compose the header directly so the current route stays build-time data,
+The root layout composes the header once for every page,
 while `Header` owns its dark surface and glow containment.
 
 The navigation also has to fit at phone widths, and it does not.
@@ -38,8 +38,8 @@ Every size on the site is a `clamp()`.
   The rule is that `components/site/` holds what every page renders,
   and `components/<page>/` holds what one page renders.
 
-- **Chrome is now composed once, by the root and `(site)` layouts, not
-  per page.**
+- **Chrome is composed once, by the root and `(site)` layouts, not per
+  page.**
   `app/layout.tsx` renders Header, the primary-content landmark and Footer
   around every route, including the not-found page (`app/not-found.tsx`); a
   nested `app/(site)/layout.tsx` adds the organisation record for every page
@@ -56,26 +56,21 @@ Every size on the site is a `clamp()`.
   MUST NOT become the overflow-clipping ancestor for unique content that
   follows the hero — the science carousel arrows and the partner marquee would
   be cut.
-  This was originally rejected as "a shared layout holding header and footer"
-  because the not-found page's dark band wrapped the header directly and a
-  shared layout would have had to be parameterised by route to express that
-  difference. Recomposing that band as a section inside not-found's own
-  landmark (matching how the home and partnerships heroes already place a
-  dark band immediately after the header) removed the one page that needed
-  route-specific chrome, so the objection no longer holds — see Alternatives
-  considered.
+  Every page needs identical chrome: the not-found page's dark band is a
+  section inside not-found's own landmark, the same shape the home and
+  partnerships heroes use for the dark band immediately after the header, so
+  no page needs a layout parameterised by route.
 
 - **The header reads its current route from the router itself, in two small
   client islands, rather than taking it as a prop.**
   `HeaderNav` (the logo link and the wide-viewport entry row) and `NavToggle`
-  (the narrow-viewport drawer) each call `usePathname()` internally. Once
-  chrome is composed by the layouts rather than by pages, no page-level prop
-  chain remains available to carry the route down to the header, so this
-  moved from a page-supplied prop to the router. The static export still
-  prerenders every route (`output: "export"`), so the served HTML for each
-  route carries the right `aria-current` and the right logo link — there is
-  no client-only rendering gap, matching how `NavToggle` already behaved
-  before this change.
+  (the narrow-viewport drawer) each call `usePathname()` internally. Chrome
+  is composed by the layouts, not by pages, so no page-level prop chain
+  exists to carry the route down to the header. `Header` stays a server
+  component around the two islands. The static export prerenders every route
+  (`output: "export"`), so the served HTML for each route carries the right
+  `aria-current` and the right logo link — there is no client-only rendering
+  gap.
 
 - **Cross-page links use the framework's link component; anchors do not.**
   This is not stylistic: the project's lint configuration
@@ -204,29 +199,6 @@ Every size on the site is a `clamp()`.
 
 ## Alternatives considered
 
-- **A shared layout holding header and footer.**
-  Originally rejected: pages needed different chrome context, because the
-  not-found page wrapped the header in its own dark band while every other
-  page did not, and a layout would have needed route-specific parameters to
-  express that — more indirection for the same coupling.
-  **This is the decision now.** The objection depended on not-found's band
-  wrapping the header; recomposing that band as a section inside not-found's
-  own landmark, the same shape the home and partnerships heroes already use,
-  removed the one page that needed different chrome. With every page needing
-  identical chrome, the root and `(site)` layouts compose it once instead of
-  every page repeating the same three lines.
-- **Reading the pathname at runtime, in two small client islands.**
-  Originally rejected for the header as a whole: converting the whole,
-  server-rendered header into a client component to discover something the
-  build already knew would have contradicted the server/client split recorded
-  above.
-  **This is the decision now, narrowed to exactly the two pieces that need
-  the route.** Once chrome moved out of pages and into the layouts, no
-  page-level prop chain remained to carry the current route down to the
-  header, so `HeaderNav` and `NavToggle` read it from the router themselves.
-  `Header` stays a server component around them; only those two islands ship
-  client JavaScript for this, the same shape `NavToggle` already used before
-  this change.
 - **Leaving chrome in `components/home/` and importing it from other pages.**
   Rejected: it would make the directory name a lie,
   and every new page would inherit the confusion.
