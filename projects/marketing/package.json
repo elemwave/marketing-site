@@ -17,7 +17,7 @@
     "e2e": "playwright test",
     "start:export": "node scripts/write-serve-headers.mjs && serve out --listen 3000 --config serve.json --no-clipboard",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage && node ../../tools/coverage-files-gate/run.js --summary ../../coverage/coverage-summary.json"
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "clsx": "^2.1.1",

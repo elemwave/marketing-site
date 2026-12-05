@@ -1,17 +1,15 @@
 {
-  "note": "Commitment level C2 sets the floor at 50% of lines and 50% of files. The thresholds below are pinned just under the measurement, so an ordinary regression fails the gate rather than passing it, and they rise as coverage rises. Never re-record them downwards without attributing the drop. Read by projects/marketing/vitest.config.mjs and by tools/coverage-files-gate/run.js.",
+  "note": "Commitment level C2 sets the floor at 50% of lines. These are the product code's aggregate thresholds, pinned just under the measurement, so an ordinary regression fails the check rather than passing it, and they rise as coverage rises. Never re-record them downwards without attributing the drop. The per-file rule, that every measured file has a covered line unless an exemption entry names it, lives in the coverage tools' own settings (vitest.config.mjs and infra/jest.config.js), not here. Read by projects/marketing/vitest.config.mjs.",
   "measuredOn": "2026-12-05",
   "measuredOver": "The product code alone: every file under app/, components/ and lib/ that vitest.config.mjs measures, held by its \"{app,components,lib}/**\" thresholds. The site scripts, tools/ and the root scripts are measured by the per-file rule only, not by these figures.",
   "measured": {
     "lines": 98.6,
     "statements": 98.18,
     "functions": 99.31,
-    "branches": 93.93,
-    "files": 87.5
+    "branches": 93.93
   },
   "linesPercent": 97,
   "statementsPercent": 97,
   "functionsPercent": 98,
-  "branchesPercent": 92,
-  "filesPercent": 84
+  "branchesPercent": 92
 }

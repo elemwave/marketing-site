@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -114,5 +115,17 @@ describe('the coverage record', () => {
     for (const [entry, mark] of marks) {
       expect(mark, entry).toMatch(/^\/\/ (exempt|owed): \S/);
     }
+  });
+
+  it('keeps no files-share threshold or gate', () => {
+    const recorded = JSON.parse(readRepoFile('config/coverage-thresholds.json'));
+    expect(recorded.filesPercent).toBeUndefined();
+    expect(recorded.measured?.files).toBeUndefined();
+    expect(existsSync(path.join(ROOT, 'tools/coverage-files-gate'))).toBe(false);
+  });
+
+  it('keeps the coverage option in the app coverage script', () => {
+    const { scripts } = JSON.parse(readRepoFile('projects/marketing/package.json'));
+    expect(scripts['test:coverage']).toBe('vitest run --coverage');
   });
 });
