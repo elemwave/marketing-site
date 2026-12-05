@@ -170,6 +170,23 @@ web-framework-specific rules.
 - **WHEN** the lint pass runs and `tools/` holds no file but `eslint.config.mjs`
 - **THEN** the lint pass exits successfully and reports no problem
 
+### Requirement: The lint pass reads source, not what the browser tests leave behind
+`make lint` SHALL NOT read `projects/marketing/playwright-report/` or
+`projects/marketing/test-results/`, the output `make e2e` leaves in the
+checkout, and SHALL still read every source file of `projects/marketing` it
+read before.
+
+#### Scenario: Lint after the browser tests
+- **WHEN** `make e2e` has written `projects/marketing/playwright-report/` and
+  `projects/marketing/test-results/` and the tree is otherwise unchanged
+- **THEN** `make lint` reports no problem in either directory and passes as it
+  does on a fresh checkout
+
+#### Scenario: Source stays covered
+- **WHEN** the lint pass runs
+- **THEN** every app source, test and configuration file it read before is
+  still read
+
 ### Requirement: The complexity plugin's version is tied to its reading
 `eslint-plugin-sonarjs` is loaded only by the code-shape complexity pass, so
 the lint pass and the complexity pass must not be satisfiable out of step.
