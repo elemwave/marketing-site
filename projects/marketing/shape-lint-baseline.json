@@ -1,4 +1,7 @@
 {
+  "e2e/accessibility.spec.ts": {
+    "sonarjs/no-empty-collection": 1
+  },
   "e2e/certifications-buttons.spec.ts": {
     "sonarjs/assertions-in-tests": 2,
     "sonarjs/no-skipped-tests": 2
