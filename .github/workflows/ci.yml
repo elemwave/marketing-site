@@ -4,7 +4,9 @@ on:
   pull_request:
     # `closed` joins the concurrency group below, so closing a pull request
     # cancels its runs; the first job and the `ci` job skip on it.
-    types: [opened, synchronize, reopened, closed]
+    # The gate does not start on a draft: `ready_for_review` starts it, and
+    # `converted_to_draft` joins the group, cancelling the run in progress.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
   push:
     branches: [staging, main]
 
@@ -33,7 +35,9 @@ env:
 jobs:
   runner-target:
     name: Require runner target
-    if: ${{ github.event.action != 'closed' }}
+    # Every check job needs this one, so skipping it on a draft skips them all.
+    # A push has no pull request, so the draft test is null and it runs.
+    if: ${{ !github.event.pull_request.draft && github.event.action != 'closed' }}
     # GitHub-hosted on purpose: this job resolves the runner target, so it runs
     # before any target is known.
     runs-on: ubuntu-24.04
@@ -197,9 +201,14 @@ jobs:
     needs: [runner-target, lint, typecheck, shape, audit, test-infrastructure, app]
     runs-on: *runner
     permissions: {}
+    # The first job is skipped only on a draft, which leaves every check job
+    # skipped too: that is a gate that did not start, not a failed one.
     steps:
+      - name: Report that the gate does not start on a draft pull request
+        if: needs.runner-target.result == 'skipped'
+        run: echo "::notice::The gate does not start on a draft pull request. Mark it ready for review to run it."
       - name: Fail if any check did not pass
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        if: needs.runner-target.result != 'skipped' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))
         run: |
           echo "::error::A CI check did not pass"
           exit 1
