@@ -78,13 +78,18 @@ Remaining repository-requirement failures:
 - Agreed: C2 (50% of lines, 50% of files). Observed: C2.
 - Evidence: Vitest with the v8 provider covers the app; a listing of `*.test.*`
   and `*.spec.*` files, excluding dependencies, is 64 files.
-  Measured on 2026-09-09: 83.72% of lines, 82.47% of statements, 73.68% of
-  functions, 83.33% of branches and 87.5% of files.
+  Measured on 2026-12-05 over the product code (`app/`, `components/` and
+  `lib/`): 98.6% of lines, 98.18% of statements, 99.31% of functions and
+  93.93% of branches.
   `config/coverage-thresholds.json` pins the enforced thresholds just under
   each figure, with the measurement and its date beside them.
-- Two gates enforce it in CI: Vitest's own thresholds for lines, statements,
-  functions and branches, and `tools/coverage-files-gate` for the files half,
-  which Vitest cannot express.
+- The coverage tools' own settings enforce it in CI. Vitest holds the product
+  code to those thresholds, and its per-file minimum fails the run naming every
+  measured file with no covered line, across the product code, the site
+  scripts, `tools/` and the root scripts. Jest does the same for every
+  `infra/` source on the whole infrastructure run. The files half of C2 is met
+  more strictly: every measured file has a covered line unless its tool's
+  exclusion list names it, marked `exempt:` or `owed:` with its reason.
 - The tests cover behaviour rather than markup: the booking dialog's escape
   handling, scroll lock and restore, the provider's context and its refusal to
   be used without one, and the software tabs. Each page section carries one
