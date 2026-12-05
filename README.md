@@ -486,13 +486,10 @@ Canonical behaviour specs live in `specs/features/`.
 ## Development standards
 
 This project is assessed against
-[Aircury's development standards](https://curipedia.aircury.net/development-standards).
-It is a production product: a public marketing site for Elemwave.
+[Aircury's development standards](https://curipedia.aircury.net/development-standards)
+as a static public site: a public marketing site for Elemwave.
 
-Commitment: `R3 D2 C2 E2 L2 S2 Y2 O1 P2 U1 T1 A2`
-
-Observed: `R3 D2 C2 E2 L2 S2 Y2 O1 P2 U1 T1 A2`.
-Every scored dimension meets its agreed level.
+Commitment: `R3 D2 C2 E2 L2 Y2 S2 O1 P2 U1 T1 A2`
 
 Not applicable:
 
@@ -504,25 +501,11 @@ Not applicable:
   already checked, the staging bucket is republished each time, and
   scheduling data is held by Calendly.
 
-Agreed below the published minimum for a production product (`C3 S3 O2 U2 T2`):
-`C`, `S`, `O`, `U` and `T`.
-These are deliberate deviations rather than gaps:
-
-- `C` — C2. The site is presentational: content and layout with no backend
-  behaviour, so most of what a C3 bar would cover is markup.
-- `S` — S2. No authentication, no data of our own and no backend; S2 is the
-  floor the standards set for any repository where security applies.
-- `O` — O1. There is no server process to instrument: the site is a static
-  export, so distribution access logs are the whole of what production
-  activity there is to record.
-- `U` — U1. No availability target has been agreed with Elemwave.
-- `T` — T1. No support response times have been agreed.
-
-Assessed on 2026-09-16 — see
+Assessed on 2026-12-05 — see
 [docs/development-standards-assessment.md](./docs/development-standards-assessment.md).
-
-Requirements of the standards the site does not follow are recorded,
-with their reasons, in
+Deviations:
 [docs/development-standards-deviations.md](./docs/development-standards-deviations.md).
+Overboards convergence plan:
+[docs/overboards-convergence-plan.md](./docs/overboards-convergence-plan.md).
 
 <!-- development-standards:end -->
