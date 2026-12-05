@@ -262,9 +262,12 @@ Remaining repository-requirement failures:
   covered page at the desktop width and at 375 by 812 with `target-size`
   (WCAG 2.2's 2.5.8) enabled by name on top of axe's default rule set, and fails
   a page that scrolls sideways at 375 px; the home page's carousel dots are
-  accepted one element at a time until EWM-225 changes them. Still to do: a Tab
-  walk checking a visible focus indicator at every stop, and a test holding the
-  covered pages to the site's routes.
+  accepted one element at a time until EWM-225 changes them. It also walks every
+  Tab stop of every covered page at the desktop width and fails a stop that looks
+  the same focused and unfocused, naming the page and the element. The covered
+  pages are a named list in that file, held to the routes by a note beside
+  `NAV_ITEMS` and `LEGAL_PAGES` in `projects/marketing/lib/site-content.ts`
+  rather than by a test, as the standards accept where the routes are few.
 
 ## Repository requirements
 
