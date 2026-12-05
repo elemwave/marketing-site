@@ -12,6 +12,10 @@ name: Deploy
 # owner and repository ids included, which is what the
 # deploy role trusts; a `workflow_run` trigger would run from the default
 # branch instead.
+#
+# No publication removes an earlier release's fingerprinted files. A page left
+# open across a release still asks for its own release's scripts and styles,
+# and each name is fixed by its content, so keeping them costs only storage.
 
 on:
   workflow_dispatch:
@@ -317,12 +321,12 @@ jobs:
           echo "SITE_URL=$(jq -r ".\"$SITE_STACK\".SiteUrl" cdk-outputs.json)" >> "$GITHUB_ENV"
 
       # Fingerprinted assets first, so a page document is never published before
-      # the assets it references exist.
+      # the assets it references exist. Nothing is deleted under this prefix:
+      # pages still open from an earlier release need that release's files.
       - name: Upload fingerprinted assets
         if: *publish_only
         run: |
           aws s3 sync projects/marketing/out/_next/static "s3://$SITE_BUCKET/_next/static" \
-            --delete \
             --cache-control "public, max-age=31536000, immutable"
 
       - name: Upload public images

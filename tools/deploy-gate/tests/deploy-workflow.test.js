@@ -111,6 +111,67 @@ describe('the Deploy workflow gate', () => {
     expect(steps[0]).toMatch(/name: Select the environment for this branch/);
   });
 
+  // A page left open across a publication still asks for its own release's
+  // fingerprinted files, so no command of any step may remove one. Each command
+  // of a step's script is read from the parsed workflow, its continued lines
+  // joined and its comment lines dropped, and a command that deletes is judged
+  // by the bucket paths it names. A deleting command whose target cannot be
+  // read as a path of `$SITE_BUCKET` (another variable, an `s3api` call) is
+  // judged a removal, because it cannot be shown to leave the prefix alone.
+  const FINGERPRINTED_PREFIX = '_next/static';
+
+  function s3Commands(script) {
+    return script
+      .replace(/\\\n\s*/g, ' ')
+      .split('\n')
+      .map((line) => line.trim().replace(/ {2,}/g, ' '))
+      .filter((line) => /^aws s3(api)? /.test(line));
+  }
+
+  function removesFingerprintedFiles(command) {
+    const deletes = /^aws s3 rm\b/.test(command) || /^aws s3api delete-objects?\b/.test(command) || /\s--delete\b/.test(command);
+    if (!deletes) return false;
+    const targets = command.replaceAll('${SITE_BUCKET}', '$SITE_BUCKET').replaceAll('"', '').match(/s3:\/\/\S+/g) ?? [];
+    if (/^aws s3api /.test(command) || targets.length === 0) return true;
+    const spared = command.includes(`--exclude "${FINGERPRINTED_PREFIX}/*"`);
+    return targets.some((target) => {
+      const match = /^s3:\/\/\$SITE_BUCKET(?:\/(.*))?$/.exec(target);
+      if (!match) return true;
+      const key = match[1] ?? '';
+      if (key.startsWith(`${FINGERPRINTED_PREFIX}/`) || key === FINGERPRINTED_PREFIX) return true;
+      return !spared && (key === '' || FINGERPRINTED_PREFIX.startsWith(key.replace(/\/$/, '')));
+    });
+  }
+
+  it('no step removes a fingerprinted file that is already published', () => {
+    const commands = Object.values(workflow.jobs ?? {}).flatMap((job) => (job.steps ?? []).flatMap((step) => s3Commands(step.run ?? '')));
+    expect(commands.length).toBeGreaterThanOrEqual(3);
+    expect(commands.filter(removesFingerprintedFiles)).toEqual([]);
+  });
+
+  it('the keeping rule judges each way of removing a fingerprinted file, whatever the spelling of the bucket', () => {
+    const removals = [
+      'aws s3 sync out/_next/static "s3://$SITE_BUCKET/_next/static" --delete',
+      'aws s3 sync out "s3://${SITE_BUCKET}" --delete --exclude "images/*"',
+      'aws s3 sync out s3://$SITE_BUCKET/ --delete',
+      'aws s3 sync out "s3://$SITE_BUCKET/_next" --delete',
+      'aws s3 rm "s3://$SITE_BUCKET" --recursive',
+      'aws s3 rm "s3://${SITE_BUCKET}/_next/static/chunks" --recursive',
+      'aws s3api delete-object --bucket "$SITE_BUCKET" --key _next/static/a.js',
+      'aws s3 sync out "s3://$OTHER_BUCKET" --delete',
+    ];
+    const keeps = [
+      'aws s3 sync out/_next/static "s3://$SITE_BUCKET/_next/static" --cache-control "x"',
+      'aws s3 sync out "s3://$SITE_BUCKET" --delete --exclude "_next/static/*" --exclude "images/*"',
+      'aws s3 sync out "s3://${SITE_BUCKET}" --delete --exclude "_next/static/*"',
+      'aws s3 sync out/images "s3://$SITE_BUCKET/images" --delete',
+      'aws s3 rm "s3://$SITE_BUCKET/images/old.png"',
+    ];
+    expect(removals.filter((command) => !removesFingerprintedFiles(command))).toEqual([]);
+    expect(keeps.filter(removesFingerprintedFiles)).toEqual([]);
+    expect(s3Commands('# aws s3 rm s3://x\n  aws s3 sync a \\\n    "s3://$SITE_BUCKET" --delete')).toEqual(['aws s3 sync a "s3://$SITE_BUCKET" --delete']);
+  });
+
   // The live check imports Playwright, but the job publishes the checked export
   // without the site's dependencies. So Playwright alone is installed beside the
   // script, at the version the site's lockfile pins, and the browser is the one
