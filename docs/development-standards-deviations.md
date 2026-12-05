@@ -4,10 +4,10 @@
 
 - **Every screen has a light and a dark mode** (required from `A2`).
   Not brought to marketing-site: it is the Elemwave brand's public website and follows that brand's look, which is light only (Jose Diaz, 4 Dec 2026).
-  Reopen when: not recorded.
+  Reopen when: the Elemwave brand adopts a dark look.
 - **The linter rejects a non-null assertion (`!`)** (TypeScript rule).
   Brought to product code only: the app's lint rejects one in `app/`, `components/` and `lib/`, and its unit tests and browser specs may still assert a value non-null (Jose Diaz, 30 Nov 2026).
-  Reopen when: not recorded.
+  Reopen when: a unit test or browser spec is found to pass or fail wrongly because a non-null assertion hid an absent value, or the standard stops confining the rule to product code.
 - **CI runners follow the selected target and are prepared for persistent runners** (repository requirement, "Continuous integration › Runners").
   Not brought to marketing-site while the repository is public:
   - Deploy reading `ACTIONS_RUNNER_TARGET` through `.github/actions/select-runner`, and offering the GitHub-hosted checkbox on `workflow_dispatch`.

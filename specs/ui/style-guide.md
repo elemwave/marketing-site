@@ -518,7 +518,7 @@ narrowest viewports rather than being clipped by the band.
 - **Page shell**: `body` is a full-viewport flex column (`display: flex;
   flex-direction: column; min-height: 100dvh;`). The element that actually
   precedes `<footer>` — `main`, on every route including not-found, since the
-  root layout now supplies it uniformly — carries `flex: 1 1 auto` via the
+  root layout supplies it uniformly — carries `flex: 1 1 auto` via the
   shared landmark's id selector `#main-content`, so on a page shorter than the
   viewport the content area's own background grows to meet the footer instead
   of leaving plain `body` background between them. That element's own last
@@ -644,24 +644,30 @@ fluidly, and a second breakpoint needs its own justification, not this one.
 ## Known gaps and inconsistencies
 
 - Section title sizes differ slightly (56px software vs 58px science); treated as
-  intentional.
+  intentional. Lifted when both section titles take one size.
 - Colours are hex literals inherited from a WordPress theme, not a formal token
-  system; this guide is the first canonical token layer.
+  system; this guide is the first canonical token layer. Lifted when every
+  colour a component uses resolves to a token in `@theme`.
 - The contact heading's underline bar is 64px and left-aligned, against
   `SectionHeading`'s 80px centred one. A variant, not a second primitive: the
   contact heading is an `h1` with a different ramp and no description slot, so
   serving both from one component would mean four props for one caller.
-- `ItemTabs` (formerly inside `SoftwareSection`) writes `rounded-[28px]` literally rather than using the
+  Lifted when a second caller needs the contact heading's form, which makes one
+  component for both worth its props.
+- `ItemTabs` writes `rounded-[28px]` literally rather than using the
   `--radius-card` token that holds the same value, and this guide lists the book
   panel radius as a flat `40px` where the code clamps it. Pre-existing drift;
-  new work should not copy either habit.
+  new work should not copy either habit. Lifted when `ItemTabs` uses
+  `--radius-card` and this guide records the book panel radius as the clamp the
+  code applies.
 - Logo assets are inconsistently trimmed: aspect ratios span 0.71–3.10, and some
   carry baked-in padding. Two — `logo-european-union.webp`
   and `logo-cost.webp` — have no alpha channel and render as opaque blocks on
-  `surface`; neither is on the partner marquee any longer. None of this is
+  `surface`; neither is on the partner marquee. None of this is
   fixable in CSS. The partner marquee sidesteps it by putting every logo on a
   white card, which is why it does so, so a mark without transparency added
-  later stays legible.
+  later stays legible. Lifted when every logo asset is trimmed to its mark and
+  carries an alpha channel.
 
 ## Strict reuse rules
 

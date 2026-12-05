@@ -474,6 +474,9 @@ Two this project holds are not covered:
 the board token ([The token](#the-token)), whose format GitHub has not been
 checked to recognise, and the staging basic-auth username and password
 ([`infra/README.md`](./infra/README.md)), which follow no known pattern.
+The token is covered once GitHub is confirmed to recognise its format, or the
+project adds its own scanning pattern for it, and the staging credentials once
+they follow a pattern GitHub recognises, or the project adds one for them.
 
 ## Contributing
 

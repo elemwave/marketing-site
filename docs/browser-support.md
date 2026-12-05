@@ -28,7 +28,9 @@ WebKit covers Safari.
 The declared list is therefore wider than the tested set in one respect: it names
 version floors, and the suite runs whichever version ships with the pinned
 Playwright image rather than each floor. Testing every floor would need a browser
-matrix service, which is more than a four-page site warrants. The difference is
+matrix service, which is more than a four-page site warrants. Testing each floor
+is warranted once a defect is reported on a supported version older than the one
+the pinned Playwright image ships. The difference is
 recorded here because a list that reads as fully covered when it is not is worse
 than a narrower one.
 

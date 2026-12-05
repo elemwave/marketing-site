@@ -34,7 +34,9 @@ They sit just above the measurement so ordinary build variation does not fail
 the gate: the same figure measured locally and on a runner differed by 13 kB.
 
 The limits encode the weight on the day they were set, problems included.
-They stop it growing; they do not make it good.
+They stop it growing; they do not make it good. A limit starts to make it good
+once it is set below the weight measured on the day it was set, after a real
+improvement.
 
 ## Changing a limit
 
