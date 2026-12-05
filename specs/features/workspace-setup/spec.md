@@ -137,7 +137,7 @@ offered, every installation SHALL behave as it did before.
 
 Each repository-level check that reads a workspace install, namely the
 infrastructure type-check, the app tests with coverage, the infrastructure
-tests and the dependency audit, SHALL refuse to run when the workspace it reads
+tests, the dependency audit and the duplication check, SHALL refuse to run when the workspace it reads
 is not known to match its declared dependencies. It SHALL fail before
 producing a result, name the out-of-date workspace and the command that
 refreshes it, and change nothing in the working tree. Checks that run inside
@@ -162,10 +162,109 @@ the application container are unaffected.
 - **WHEN** one workspace is current and the other is not
 - **THEN** only the out-of-date workspace is named
 
+#### Scenario: The duplication check meets a stale app install
+- **WHEN** the duplication check runs in any of its modes and the app
+  workspace's install is not known to match its declared dependencies
+- **THEN** it exits as unusable tooling before measuring anything
+- **AND** the message names `projects/marketing` and `make deps-workspace`
+
 #### Scenario: The full verification gate runs
 - **WHEN** the full gate runs
 - **THEN** it refreshes both installs first, so the refusal adds no step and no
   failure
+
+### Requirement: The duplication check measures with a detector installed from a lock file
+
+The duplication check SHALL run the detector the app workspace's lock file
+installs, at the exact version that workspace declares, in the same container
+image and with the repository mounted read-only. It SHALL fetch nothing from a
+package registry and SHALL run with no network access, so its result depends
+on the tree alone. The detector's version moves only together with
+re-recording the duplication budgets in the same change.
+
+#### Scenario: The check runs with the workspace installed
+- **WHEN** the workspace dependencies are installed and current and the
+  duplication check runs in its check, report or update mode
+- **THEN** it measures with the installed detector, with no network access
+- **AND** it fetches nothing from a package registry
+
+#### Scenario: The detector's version is read
+- **WHEN** the app workspace's declared development dependencies are read
+- **THEN** the detector appears at one exact version with no range
+- **AND** the app workspace's lock file records it and its whole dependency
+  tree
+
+#### Scenario: The same tree is measured before and after the detector moved into the lock file
+- **WHEN** the check runs on an unchanged tree
+- **THEN** every area's reported figure is the one it reported when the
+  detector was fetched on demand
+
+#### Scenario: Two checks run at once
+- **WHEN** two duplication checks run at once against the same tree
+- **THEN** both read the installed detector read-only and report the same
+  figures
+
+#### Scenario: The detector fails to run
+- **WHEN** the installed detector starts but fails or writes no report
+- **THEN** the check exits as unusable tooling and shows the detector's output
+
+### Requirement: Dependency installs run no package's install script
+
+Every install of the app and the infrastructure workspaces' dependencies, and
+the release job's install of the browser automation library for its
+live-publication check, SHALL run no package's install script. A locked package
+that proves to need its script SHALL be built by name where its install runs,
+and every other package's script SHALL stay withheld.
+
+#### Scenario: An app workspace install runs
+- **WHEN** the app workspace's dependencies are installed, by the application
+  container's preparation, the workspace preparation, the isolated test runs or
+  a direct clean install in that directory
+- **THEN** no package's install script runs
+
+#### Scenario: An infrastructure workspace install runs
+- **WHEN** the infrastructure workspace's dependencies are installed, including
+  the clean install in the release job
+- **THEN** no package's install script runs
+
+#### Scenario: The release installs the live-publication browser
+- **WHEN** the release job installs the browser automation library after it has
+  taken the cloud role
+- **THEN** that install runs no package's install script
+- **AND** the browser itself is installed by the step's explicit browser
+  install
+
+#### Scenario: A package that declares an install script is added later
+- **WHEN** a dependency update adds or updates a package that declares an
+  install script
+- **THEN** installing it runs no script
+
+#### Scenario: A locked package needs its install script
+- **WHEN** a locked package proves to need its install script to work
+- **THEN** that one package is built by name where its install runs
+- **AND** every other package's script stays withheld
+
+### Requirement: Every external workflow action is named by a commit
+
+Every continuous integration and release workflow SHALL name each action that
+lives outside the repository by its full forty-character commit, with the full
+release version (`vX.Y.Z`) that commit belongs to as a trailing comment on the
+same line. An action held inside the repository SHALL be referred to by its
+path.
+
+#### Scenario: A workflow refers to an external action
+- **WHEN** a workflow step uses an action that lives outside the repository
+- **THEN** the reference names a full commit, not a tag or a branch
+- **AND** the same line names the release that commit belongs to
+
+#### Scenario: A workflow refers to the repository's own action
+- **WHEN** a workflow step uses an action held inside the repository
+- **THEN** the reference is its path
+
+#### Scenario: An external action is updated
+- **WHEN** a dependency update moves an external action to a newer release
+- **THEN** the commit and its trailing release comment move together in the
+  same change
 
 ### Requirement: The dependency audit judges every installed dependency
 
