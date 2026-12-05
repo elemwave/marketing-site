@@ -84,6 +84,10 @@ and is matched by CI.
   so its own image stays, pinned to the `@playwright/test` version,
   because the browsers need its system libraries.
   `tools/ci-gate/tests/image-provenance.test.js` enforces both.
+- **The duplication detector is held at its exact version.**
+  `jscpd` is a development dependency of `projects/marketing`, declared at
+  one exact version and locked in that workspace's lock file, and it moves
+  only together with `make shape-duplication-update` in the same change.
 - **A refused pull is retried, not read as a verdict.**
   `public.ecr.aws` rate-limits anonymous pulls by source IP,
   and each job starts its pull within the same second of the others,
@@ -145,3 +149,4 @@ and is matched by CI.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
 - CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure.
 - Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins.
+- A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.
