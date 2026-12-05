@@ -416,6 +416,10 @@ infra/       AWS CDK definitions for the staging and production environments
 docker/      nginx configuration
 specs/       Living specifications and style guide
 docs/        Framework capability docs and the project's supporting notes
+tools/       The CI, audit, coverage-files and deploy gates, the inline-script hashing helper and their lint configuration
+scripts/     Gate runners, the file-size and duplication checks, and their shared library
+config/      Recorded coverage thresholds, audit allowlist and security headers
+.overboards/ The delivery pipeline's settings for this project (red-run launchers)
 ```
 
 ## Support and availability
