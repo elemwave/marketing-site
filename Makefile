@@ -112,8 +112,11 @@ lint: ## Lint the app (add FILES="a.tsx b.tsx" to narrow) and tools/ (no narrowe
 # build on first use. A FILES given on make's own command line reaches them as
 # CHECK_FILES, taken as typed and split by xargs, so a name holding a space is
 # written in quotes, a `$` needs no escaping, and nothing in the list is expanded
-# or run; a FILES or CHECK_FILES left in the environment narrows nothing.
-lint-shell lint-workflows: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
+# or run; a FILES or CHECK_FILES left in the environment narrows nothing. Only a
+# make started by hand narrows: the gate runs these targets from a make it
+# started itself (MAKELEVEL above 0), where a FILES given to the outer make
+# arrives through MAKEFLAGS as a command-line variable too and must not narrow.
+lint-shell lint-workflows: export CHECK_FILES := $(if $(filter 0,$(MAKELEVEL)),$(if $(filter command line,$(origin FILES)),$(value FILES)))
 
 .PHONY: lint-shell
 lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.sh b.sh" to narrow)

@@ -473,6 +473,14 @@ cache requirement does not govern.
   workflow breaks that rule
 - **THEN** the workflow lint still reports it and exits 1
 
+#### Scenario: A narrowed full gate
+- **WHEN** the full gate, the cheap tier or one gate stage is run with a
+  `FILES` on the command line, and reaches the shell analysis or the workflow
+  lint
+- **THEN** that stage reads every tracked script or workflow, as when no
+  `FILES` is given, because only a `make lint-shell` or `make lint-workflows`
+  started directly takes `FILES` to narrow
+
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 `make lint` SHALL NOT read `projects/marketing/playwright-report/` or
 `projects/marketing/test-results/`, the output `make e2e` leaves in the
