@@ -7,11 +7,10 @@
  * The comparison lives in `shape-baseline.mjs` and is unit-tested; this file
  * runs the lint and prints.
  *
- * Why a baseline at all: the sonarjs recommended set finds 255 findings across
- * 102 files on this tree, none of them introduced by this change. Failing on all
- * of them would either stop every contributor or demand 255 inline suppressions
- * in product code. Recording them instead means only *new* findings fail, which
- * is the same bargain the file-size and duplication gates strike.
+ * Why a baseline at all: a finding the sonarjs recommended set reports can be
+ * recorded in `shape-lint-baseline.json` rather than suppressed inline in product
+ * code, and only *new* findings fail, which is the same bargain the file-size
+ * and duplication gates strike.
  *
  * Usage:
  *   node scripts/check-shape-lint.mjs            # check (default)

@@ -2,13 +2,11 @@
  * Code-shape rules for the frontend, run as a second ESLint pass.
  *
  * Deliberately NOT merged into `eslint.config.mjs`. That config's job is to
- * fail on zero findings — it is the gate a contributor expects to be green — and
- * these rules currently have 255 findings across 102 files, all of them
- * pre-existing. Folding them in would either turn the main lint stage red for
- * everybody or require 255 inline suppressions in product code, and this change
- * promises no application-code edits. Instead the findings are held against
- * `shape-lint-baseline.json`, counted per file per rule, and only *new* ones
- * fail. See specs/decisions/code-shape-verification.md.
+ * fail on zero findings — it is the gate a contributor expects to be green.
+ * These rules are held instead against `shape-lint-baseline.json`, counted per
+ * file per rule: the findings it records pass, and only *new* ones fail, so a
+ * finding can be recorded rather than suppressed inline in product code.
+ * See specs/decisions/code-shape-verification.md.
  *
  * `eslint-plugin-sonarjs` is LGPL-3.0-only, unlike everything else in this
  * project's dependency tree. It is a development-time analyser: it is not
@@ -25,16 +23,7 @@ import tsParser from "@typescript-eslint/parser";
 import sonarjs from "eslint-plugin-sonarjs";
 import next from "@next/eslint-plugin-next";
 
-/**
- * The immediacy rule's call-site half (`specs/features/immediate-actions`):
- * a write sent outside a `runBoardCommand` / `runCardEdit` request is
- * reported unless its site is on the reviewed exemption list. The writes
- * each `lib/api` export reaches are derived from the modules by
- * `scripts/api-write-operations.mjs`; the barrel re-exports every module,
- * so the map is collapsed to export names (and a collision refused) there.
- * The missing-directive report is a rule of its own so that its count is
- * ratcheted apart from the first rule's.
- */
+/** Bundled rules `eslint.config.mjs` already enforces, switched off here. */
 const ALREADY_OWNED_ELSEWHERE = [
   "@next/next/no-img-element",
   "react-hooks/exhaustive-deps",
@@ -59,12 +48,10 @@ const shapeRules = Object.fromEntries(
 
 const eslintConfig = [
   {
-    // `scripts/` as well as `src/`: the gate's own tooling is held to the
-    // standard it measures. The backend counterpart of this is `tools/` being
-    // added to the cs-fixer finder and PHPStan's paths when
-    // `shape-baseline.php` was written — a file that no analyser analyses is
-    // the gap these gates exist to close, and the gates are not exempt from
-    // it.
+    // Every source file of the app, `scripts/` included: the gate's own
+    // tooling is held to the standard it measures. A file that no analyser
+    // analyses is the gap these gates exist to close, and the gates are not
+    // exempt from it.
     files: ["**/*.{ts,tsx,mjs}"],
     languageOptions: {
       parser: tsParser,
