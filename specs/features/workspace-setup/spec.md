@@ -696,3 +696,45 @@ below the C2 floor of 50%.
   product code
 - **THEN** the aggregate thresholds are unaffected, as they measure the
   product code alone
+
+### Requirement: The unit test run refuses a focused test
+The unit test run (the site's code, the site's scripts and the repository's
+own tooling, `make test-app` and any narrowed Vitest run) SHALL fail when a
+collected test or group is focused, whether or not the CI marker is set.
+
+#### Scenario: A focused test without the CI marker
+- **WHEN** the unit test run collects a focused test (such as `it.only`) and
+  its environment carries no `CI` variable, as `make test` starts it
+- **THEN** the run fails
+- **AND** the output names the focused test and its file
+
+#### Scenario: A focused test with the CI marker
+- **WHEN** the unit test run collects a focused test and `CI` is set
+- **THEN** the run fails
+
+### Requirement: Test runs refuse a test that makes no assertion
+The unit test run and the infrastructure test run (`make test-infrastructure`,
+narrowed or whole) SHALL fail a test that completes without making an
+assertion, counting every assertion made while the test runs, wherever it is
+made.
+
+#### Scenario: An assertion-free test in the unit test run
+- **WHEN** a test collected by the unit test run completes without an
+  assertion, with or without the CI marker
+- **THEN** that test fails and so does the run
+- **AND** the output names the test and its file
+
+#### Scenario: An assertion-free test in the infrastructure test run
+- **WHEN** a test in the infrastructure test run completes without an
+  assertion
+- **THEN** that test fails and so does the run
+- **AND** the output names the test and its file
+
+#### Scenario: The assertions are made in a helper
+- **WHEN** a test makes its assertions inside a helper it calls
+- **THEN** it is not counted assertion-free and passes or fails on its own
+  result
+
+#### Scenario: A skipped test
+- **WHEN** a test is skipped, unconditionally or by its condition
+- **THEN** neither run fails it for making no assertion
