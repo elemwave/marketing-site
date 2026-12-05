@@ -41,6 +41,7 @@ Infrastructure tests|verify|infrastructure|test-infrastructure|
 Browser tests|verify|browser|e2e|Static export
 Performance budget|verify|budget|performance-budget|Static export'
 
+# shellcheck disable=SC2034 # read by scripts/lib/ci-gate.sh, in the scripts that source both files
 CI_TIERS='prepare cheap verify'
 
 ci_stages_list() {

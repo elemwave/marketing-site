@@ -549,7 +549,7 @@ do_report() {
         delta="${DELTA[$path]:-0}"
         if (( delta != 0 )); then
             changed+=1
-            net+=delta
+            net=$(( net + delta ))
         fi
 
         classify "$path" "$number"
