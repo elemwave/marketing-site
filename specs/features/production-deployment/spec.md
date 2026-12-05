@@ -63,6 +63,11 @@ revision that is not on that branch, and MUST refuse a named revision
 whose required checks did not pass, were cancelled, or have not
 completed, in both cases before anything is built or published,
 leaving the public site serving the previous publication.
+The automatic publication MUST be requested only while the verified revision
+is still the default branch's newest revision, so that it never moves
+production back to an older revision,
+and an on-demand publication of an earlier revision of the default branch
+MUST still be accepted.
 
 #### Scenario: Work lands on the default branch and passes CI
 - **WHEN** a commit is pushed to the default branch
@@ -83,6 +88,14 @@ leaving the public site serving the previous publication.
 - **AND** the publication starts while the CI run that requested it is still finishing
 - **THEN** the files that passed those checks are published to production without a re-run
 - **AND** a revision whose checks did not pass is still not published
+
+#### Scenario: A re-run of an older run on the default branch publishes nothing
+- **WHEN** a CI run for a commit of the default branch is re-run
+- **AND** every CI check for that commit passes
+- **AND** that commit is no longer the default branch's newest commit
+- **THEN** no publication to production is requested and the CI run still ends successfully
+- **AND** the CI run shows a notice naming both that commit and the default branch's newest commit, saying that a person publishes an older revision by requesting the publication on demand
+- **AND** production keeps serving the previous publication
 
 #### Scenario: Work lands on the default branch and fails CI
 - **WHEN** a commit is pushed to the default branch
