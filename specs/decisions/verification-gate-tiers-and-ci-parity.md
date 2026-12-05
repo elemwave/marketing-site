@@ -28,13 +28,15 @@ and is matched by CI.
 
 - **One declaration.**
   `scripts/lib/ci-stages.sh` lists every gate stage once:
-  its name, tier, lane, make target and any dependency.
+  its name, tier, lane, make target, any dependency
+  and, for a stage that fixes the tree, its check form.
   `make ci` runs it, `make ci-stages` lists it,
   `make ci-stage STAGE="…"` runs one entry of it,
   `make cheap-tier` runs its prepare and cheap tiers,
   and `tools/ci-gate/tests/ci-parity.test.js` holds CI to it.
 - **Three tiers, lanes in parallel.**
-  `prepare` makes the images and dependencies available,
+  `prepare` makes the images and dependencies available
+  and then, last, formats the tree, so every later stage reads it formatted,
   `cheap` runs every check needing no service, build or test suite
   (lint, the shell analysis and the workflow lint among them),
   and `verify` runs the suites, the static export and what reads the export.
@@ -86,10 +88,19 @@ and is matched by CI.
   Both tools are held to recorded versions
   in the `tools` stage of the root `Dockerfile`.
 - **CI calls the same make targets**,
-  on pull requests and on pushes to `staging` and `main`.
+  on pull requests and on pushes to `staging` and `main`,
+  except that a stage which fixes the tree locally declares the check
+  CI runs in its place:
+  the gate's `Format` stage runs `make format`, which rewrites files and
+  names each one, and CI's `Format` job runs its check form,
+  `make format-check`, which writes nothing and fails naming each
+  unformatted file.
+  The parity test holds that pairing.
   Each job prepares as the prepare tier does,
   the cheap jobs run in parallel,
-  and the verify jobs need every cheap job.
+  and the verify jobs need every cheap job and the format check.
+  The formatter itself, its version, options and the one ignore file are recorded in
+  [Format the code with one pinned Prettier and one ignore file](/specs/decisions/code-formatting-with-prettier.md).
   `deploy.yml` keeps its own Node set-up, but only for infrastructure
   synthesis: it does not rebuild the site, publishing instead the export
   the CI `app` job already checked, as
@@ -121,7 +132,7 @@ and is matched by CI.
   a refusal there makes the check report that it could not run,
   never a verdict, and a rerun resumes from the build cache.
 - **CI pulls as an identified client.**
-  CI's six check jobs authenticate to Amazon ECR Public with the
+  CI's seven check jobs authenticate to Amazon ECR Public with the
   `github-ci-ecr-public-pull` OIDC role before pulling, so they acquire
   images under identified-client quota rather than the anonymous one
   that refuses a client once it is exceeded;
@@ -167,6 +178,7 @@ and is matched by CI.
 - A declared stage must have its dependency earlier in the same tier; the declaration tests enforce it.
 - Adding or changing a gate stage means editing `scripts/lib/ci-stages.sh`, and `tools/ci-gate/tests/ci-parity.test.js` keeps CI in line with it.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
-- CI's six check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
+- `make cheap-tier`, and `make ci-stage` for a stage after the `prepare` tier or for `Format` itself, run the whole `prepare` tier, so they format the tree and name the files they changed as `make ci` does; they stay diagnostics, never verdicts. `make ci-stage` for an earlier prepare-tier stage stops at that stage, as before, and does not format.
+- CI's seven check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
 - Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins. A pin is reopened when its major version reaches the end of its support.
 - A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.
