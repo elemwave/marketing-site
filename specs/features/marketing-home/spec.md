@@ -637,6 +637,21 @@ background by at least the ratio required of a non-text control (WCAG
   page
 - **AND** the current dot keeps its existing appearance
 
+### Requirement: Science carousel dots meet the minimum target size
+
+Each science carousel dot SHALL be a target of at least 24 by 24 CSS pixels
+(WCAG 2.2 success criterion 2.5.8), at the desktop width and at the 375 by
+812 phone width, while its visible mark stays a 10 pixel circle centred in
+that target. The dots SHALL sit side by side with no gap between their
+targets, so neighbouring circles are 24 pixels apart centre to centre.
+
+#### Scenario: Visitor chooses a publication with a dot
+- **WHEN** the science carousel dots are shown, at either width
+- **THEN** each dot can be chosen anywhere within a 24 by 24 CSS pixel target
+- **AND** no dot's target overlaps a neighbouring dot's target
+- **AND** each dot still shows a 10 pixel circle, the current one in navy and
+  the others in the idle dot colour
+
 ### Requirement: Science partner-mark row occupies its final height before pictures arrive
 
 The science section's partner-mark row SHALL occupy its final displayed

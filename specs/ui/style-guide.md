@@ -465,7 +465,8 @@ card columns), `clamp(24px,4vw,48px)` (science logo row), `clamp(24px,3vw,36px)`
 `clamp(32px,5vw,72px)` (partnerships narrative columns),
 `clamp(48px,6vw,90px)` (partner marquee cards), 20px (contact intro stack),
 16px (header), 16px (partnerships narrative prose stack), 30px (book panel
-stack), 18px (tab circle → label, software text stack), 10px (carousel dots),
+stack), 18px (tab circle → label, software text stack), 0 (carousel dots: 24px
+targets side by side, so the 10px circles sit 24px apart centre to centre),
 6px (contact detail label → value).
 
 **The header is three flex children — logo, nav, call to action.** The nav takes
