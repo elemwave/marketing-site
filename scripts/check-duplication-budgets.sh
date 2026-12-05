@@ -190,17 +190,32 @@ if [[ "$MODE" == "update" ]]; then
     repo_mount="$ROOT_DIR:/repo"
 fi
 
+# Where jscpd is kept. Run through make on an Overboards worker, the Makefile
+# hands over the shared package cache directory it decided
+# (PACKAGE_CACHE_NPM_DIR), and jscpd and its dependencies are kept there, so a
+# second run downloads nothing. The container then runs as the user make
+# exports (HOST_UID), who on a worker's rootless engine is the workspace owner
+# who made the cache directory; `id -u` would map to a user that cannot write
+# it. Without a decided cache, jscpd keeps a throwaway cache and the invoking
+# user, as before.
+jscpd_cache=(-e npm_config_cache=/tmp/.npm)
+jscpd_user="$(id -u):$(id -g)"
+if [[ -n "${PACKAGE_CACHE_NPM_DIR:-}" ]]; then
+    jscpd_cache=(-v "$PACKAGE_CACHE_NPM_DIR:/package-cache" -e npm_config_cache=/package-cache)
+    jscpd_user="${HOST_UID:-$(id -u)}:${HOST_GID:-$(id -g)}"
+fi
+
 # Every clone jscpd can find in the scanned trees, reported as JSON with
 # absolute paths.
 if ! docker run --rm \
-    -u "$(id -u):$(id -g)" \
+    -u "$jscpd_user" \
     -v "$ROOT_DIR:/repo:ro" \
     -v "$REPORT_DIR:/out" \
-    -e npm_config_cache=/tmp/.npm \
+    "${jscpd_cache[@]}" \
     -e HOME=/tmp \
     -w /repo \
     "$NODE_IMAGE" \
-    npx --yes "jscpd@$JSCPD_VERSION" \
+    npx --yes --prefer-offline "jscpd@$JSCPD_VERSION" \
     --min-lines "$MIN_LINES" \
     --min-tokens "$MIN_TOKENS" \
     --absolute \
