@@ -13,6 +13,13 @@ const WIDTHS = [
 
 type Width = (typeof WIDTHS)[number];
 
+/** Desktop and mobile Chromium lay the hero out alike, so the two projects share one table. */
+const CHROMIUM_HEIGHT_BEFORE: Record<Width, number> = {
+  360: 420, 384: 432.06, 387: 433.77, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
+  635: 503.89, 642: 476.28, 768: 547.67, 820: 558.28, 881: 607.67, 886: 608.97, 890: 609.91, 1024: 642.88,
+  1040: 646.86, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
+};
+
 /**
  * The hero's height in pixels before the opening changed, measured on the
  * base export per browser project and window width (900 px high), with the
@@ -34,11 +41,7 @@ type Width = (typeof WIDTHS)[number];
  * and gap filled it: only those widths show the reserved space at work.
  */
 const HEIGHT_BEFORE: Record<string, Record<Width, number>> = {
-  chromium: {
-    360: 420, 384: 432.06, 387: 433.77, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
-    635: 503.89, 642: 476.28, 768: 547.67, 820: 558.28, 881: 607.67, 886: 608.97, 890: 609.91, 1024: 642.88,
-    1040: 646.86, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
-  },
+  chromium: CHROMIUM_HEIGHT_BEFORE,
   firefox: {
     360: 420, 384: 432.13, 387: 433.8, 390: 420, 393: 420, 507: 469.33, 511: 471.4, 514: 441.73, 628: 500.33,
     635: 503.9, 642: 476.33, 768: 547.63, 820: 558.28, 881: 570.7, 886: 571.7, 890: 609.95, 1024: 642.87, 1040: 646.87,
@@ -49,11 +52,7 @@ const HEIGHT_BEFORE: Record<string, Record<Width, number>> = {
     635: 503.88, 642: 476.28, 768: 547.67, 820: 558.25, 881: 570.69, 886: 571.69, 890: 609.86, 1024: 642.83,
     1040: 646.77, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
   },
-  "mobile-chromium": {
-    360: 420, 384: 432.06, 387: 433.77, 390: 420, 393: 420, 507: 469.31, 511: 471.34, 514: 441.72, 628: 500.28,
-    635: 503.89, 642: 476.28, 768: 547.67, 820: 558.28, 881: 607.67, 886: 608.97, 890: 609.91, 1024: 642.88,
-    1040: 646.86, 1050: 577.5, 1280: 700, 1440: 700, 1920: 700,
-  },
+  "mobile-chromium": CHROMIUM_HEIGHT_BEFORE,
 };
 
 const HEADING = "Know what your platform emits, withstands and reflects.";
