@@ -204,7 +204,7 @@ Prefix every `cdk` command with the environment, for example
    names it directly (`CI_IMAGES_ROLE_ARN` in
    [`ci.yml`](../.github/workflows/ci.yml)). Unlike the deploy role, this one
    grants nothing to deploy or read staging secrets: it exists only so that
-   CI's six check jobs pull their images from Amazon ECR Public under
+   CI's seven check jobs pull their images from Amazon ECR Public under
    identified-client quota instead of the anonymous one that pull requests
    would otherwise be refused under.
 
@@ -262,7 +262,7 @@ Prefix every `cdk` command with the environment, for example
    jobs.
 
    Like the deploy role, this is created by hand in the account, and is a
-   prerequisite the six check jobs need before they pass: until it exists they
+   prerequisite the seven check jobs need before they pass: until it exists they
    fail at the login step, not silently.
 
 4. **Deploy the certificate.** The `elemwave.com` zone is not in Route 53, so
