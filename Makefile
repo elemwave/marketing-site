@@ -21,6 +21,10 @@ PLAYWRIGHT_IMAGE = mcr.microsoft.com/playwright:v1.65.2-noble
 repo-run = docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp \
 	-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc
 
+# How many workers `make e2e` gives the browser suite. Only hosted CI names
+# another count; the gate at a desk or on an Overboards worker keeps one.
+E2E_WORKERS ?= 1
+
 # The shared package cache root an Overboards worker names
 # (OVERBOARDS_PACKAGE_CACHE_DIR), where npm keeps the installs' downloads, in
 # the project's own directory, so a warm master carries them to the next run.
@@ -127,7 +131,7 @@ test-infrastructure: ## Infrastructure tests (add PATHS=... to narrow)
 
 .PHONY: e2e
 e2e: ## Browser tests across the supported browsers (build first)
-	docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp -e CI=1 \
+	docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp -e CI=1 -e E2E_WORKERS=$(E2E_WORKERS) \
 		-v "$(CURDIR):/repo" -w /repo/projects/marketing \
 		$(PLAYWRIGHT_IMAGE) npx playwright test
 
