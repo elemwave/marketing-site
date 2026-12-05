@@ -640,6 +640,13 @@ fluidly, and a second breakpoint needs its own justification, not this one.
   first render and when the already-selected item is chosen again). The
   software tabs keep the region rendered from first paint, so the first
   choice is announced as well as later changes.
+- Every Tab stop shows a visible focus indicator: the site's keyboard-only
+  `focus-visible` outline where the control draws one (`VideoPicture`,
+  `PartnerMarquee`'s button, the science paper link, the skip link), and
+  otherwise the browser's own focus ring, which a control must not remove
+  without drawing its own. The walk in `projects/marketing/e2e/accessibility.spec.ts`
+  checks every Tab stop of every covered page at the desktop width and fails one
+  that looks the same focused and unfocused.
 
 ## Known gaps and inconsistencies
 
