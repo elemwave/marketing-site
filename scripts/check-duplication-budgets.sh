@@ -35,6 +35,8 @@
 # The exclusions are part of the measurement too, not housekeeping. Without them
 # the figure is dominated by vendored and generated code — `node_modules`,
 # `vendor`, `.next`, `cdk.out` — and means nothing at all.
+# `app/fonts` holds third-party typeface files and their licence texts, kept
+# verbatim like `vendor`: the two families' licences are one licence text.
 #
 # The report is usually written to a temporary directory outside the working
 # tree, so it adds no generated directory to the bind mount, and the container
@@ -67,7 +69,7 @@ readonly SCANNED_PATHS=(
     infra
 )
 
-readonly IGNORE_PATTERN='**/node_modules/**,**/vendor/**,**/.next/**,**/.open-next/**,**/cdk.out/**,**/coverage/**,**/test-results/**,**/playwright-report/**,**/*.lock,**/package-lock.json,**/.git/**'
+readonly IGNORE_PATTERN='**/node_modules/**,**/vendor/**,**/app/fonts/**,**/.next/**,**/.open-next/**,**/cdk.out/**,**/coverage/**,**/test-results/**,**/playwright-report/**,**/*.lock,**/package-lock.json,**/.git/**'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
