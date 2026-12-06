@@ -17,8 +17,11 @@ not drift.
 
 | What                                     | Revision                                                              |
 | :--------------------------------------- | :-------------------------------------------------------------------- |
-| Example, last checked                    | `37fd0cc069c3f463ff665c9030ca1b690081ea46` (staging, 5 December 2026) |
-| The site, as it stood at that comparison | `796104196626` (staging; main was at `94713cef64c6`)                  |
+| Example, last checked                    | `eb617199ced941b18d789121f0b9ba7fe30ffb85` (staging, 6 December 2026) |
+| The site, as it stood at that comparison | `e04ee1f750d5` (staging; main was at `94713cef64c6`)                  |
+
+The comparison of 6 December 2026 read only what Example changed after
+`37fd0cc0`.
 
 The comparison of 5 December 2026 read only what Example changed after
 `742199eb`.
@@ -210,3 +213,4 @@ the site at staging `89eedb7009c5` (25 November 2026).
 | Earlier, single practices with Example as the model | Not recorded             | EWM-108, EWM-178                                                                              | Not recorded                                                                                                                                                                                                                                                                                                                                                      |
 | 30 November 2026                                    | `742199ebfc93` (staging) | EWM-199 to EWM-213; comments on EWM-20, EWM-21, EWM-31, EWM-177, EWM-181, EWM-186 and EWM-193 | § Left out                                                                                                                                                                                                                                                                                                                                                        |
 | 5 December 2026                                     | `37fd0cc069c3` (staging) | Nothing                                                                                       | All 14 cards: EXA-750, 751 and 765 (no sign-in, proxy or API), EXA-754, 755, 756, 759 and 769 (no image scanning, and none of those packages), EXA-758 and 761 (already as the cards allow), EXA-762 and 763 (the site neither makes the claim nor has the test), EXA-764 (a client site without dark mode) and EXA-766 (one browser worker, on GitHub's runners) |
+| 6 December 2026                                     | `eb617199ced9` (staging) | EWM-258                                                                                       | 15 cards: EXA-804 (already required), EXA-790 (EWM-232 took half; the rest is a recorded deviation), and EXA-734, 767, 768, 771, 776, 793, 795, 798, 799, 801, 802, 803 and 806 (a static site with no backend, sign-in, production roles or dark mode)                                                                                                           |
