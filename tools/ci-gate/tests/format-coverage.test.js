@@ -118,6 +118,39 @@ describe("what the formatter covers", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () 
     expectIgnored([".aircury/framework.config.json", "infra/cdk.out/manifest.json"]);
   });
 
+  // `infra/functions` is deployed as CloudFront Functions code, so its call
+  // arguments keep the ES5 layout: no trailing comma after the last one.
+  it("leaves trailing commas out of call arguments under infra/functions only", () => {
+    const call =
+      "deliver(firstArgumentWithALongName, secondArgumentWithALongName, thirdArgumentWithALongName, fourth);\n";
+    const layout = (trailing) =>
+      "deliver(\n" +
+      "  firstArgumentWithALongName,\n" +
+      "  secondArgumentWithALongName,\n" +
+      "  thirdArgumentWithALongName,\n" +
+      `  fourth${trailing}\n` +
+      ");\n";
+    const formatAt = (file) => {
+      const { stdout, stderr, status } = sh(
+        `printf '%s' '${call}' | ${PRETTIER} --stdin-filepath '${file}'`,
+      );
+      return { file, stderr, status, stdout };
+    };
+    // The control first: elsewhere in infra/, the call keeps Prettier's default trailing comma.
+    expect(formatAt("infra/fixture.js")).toEqual({
+      file: "infra/fixture.js",
+      stderr: "",
+      status: 0,
+      stdout: layout(","),
+    });
+    expect(formatAt("infra/functions/fixture.js")).toEqual({
+      file: "infra/functions/fixture.js",
+      stderr: "",
+      status: 0,
+      stdout: layout(""),
+    });
+  });
+
   it("finds the root configuration from every workspace", () => {
     for (const file of [
       "projects/marketing/app/layout.tsx",
