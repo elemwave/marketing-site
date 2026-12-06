@@ -91,6 +91,19 @@ ci_gate_run_lane() {
     return "$ci_gate_lane_failed"
 }
 
+# Name a stage that failed, with its exit status and its log, on stderr.
+ci_gate_report_failure() {
+    printf '\nFAILED: %s (exit %s, full log %s)\n' "$1" "$2" "$(ci_gate_log_file "$1")" >&2
+    # A stage that fixes the tree (one declared with a check form) names the
+    # files it changed in its log, and that list is its result however long:
+    # it is shown whole, as on a pass.
+    if [ -n "$(ci_stage_check "$1")" ]; then
+        sed 's/^/    /' "$(ci_gate_log_file "$1")" >&2
+    else
+        tail -n 40 "$(ci_gate_log_file "$1")" | sed 's/^/    /' >&2
+    fi
+}
+
 # Name every stage of the tier that did not pass, with the tail of its log.
 # A stage that recorded no result at all fails the tier: silence is never a pass.
 ci_gate_report_tier() {
@@ -109,11 +122,7 @@ ci_gate_report_tier() {
             'not run: '*)
                 printf 'NOT RUN: %s (%s)\n' "$ci_gate_stage" "${ci_gate_recorded#not run: }" >&2
                 ;;
-            *)
-                printf '\nFAILED: %s (exit %s, full log %s)\n' \
-                    "$ci_gate_stage" "$ci_gate_recorded" "$(ci_gate_log_file "$ci_gate_stage")" >&2
-                tail -n 40 "$(ci_gate_log_file "$ci_gate_stage")" | sed 's/^/    /' >&2
-                ;;
+            *) ci_gate_report_failure "$ci_gate_stage" "$ci_gate_recorded" ;;
         esac
     done < "$LOG_DIR/tier-$1.stages"
     return "$ci_gate_unrecorded"
@@ -183,7 +192,10 @@ ci_gate_run_single() {
     if [ "$ci_gate_single_tier" = prepare ]; then
         ci_stages_in_tier prepare > "$LOG_DIR/single.stages"
         while IFS= read -r ci_gate_stage; do
-            ci_gate_run_stage "$ci_gate_stage" || return 1
+            ci_gate_run_stage "$ci_gate_stage" || {
+                ci_gate_report_failure "$ci_gate_stage" "$ci_gate_status"
+                return 1
+            }
             if [ "$ci_gate_stage" = "$1" ]; then
                 break
             fi

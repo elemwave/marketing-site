@@ -16,6 +16,8 @@ import { executableLines, readRepoFile, sh } from "./sh.js";
  *   check-x     succeeds only when marker-x already exists
  *   changed-x   prints "changed a.ts", as a formatter names a file it changed,
  *               and succeeds
+ *   manyfail-x  prints "changed f1.ts" to "changed f60.ts", then "broke manyfail-x",
+ *               and fails
  */
 function harness(table, body) {
   const logDir = mkdtempSync(path.join(tmpdir(), "ci-gate-"));
@@ -28,6 +30,7 @@ function harness(table, body) {
         pass-*) echo "ran $1" ;;
         changed-*) echo "changed a.ts" ;;
         fail-*) echo "broke $1"; return 1 ;;
+        manyfail-*) i=1; while [ "$i" -le 60 ]; do echo "changed f$i.ts"; i=$((i + 1)); done; echo "broke $1"; return 1 ;;
         sleep-*) sleep 1; echo "slept $1" ;;
         mark-*) : > "$LOG_DIR/marker-\${1#mark-}" ;;
         slowmark-*) sleep 1; : > "$LOG_DIR/marker-\${1#slowmark-}" ;;
@@ -186,6 +189,26 @@ describe("a stage that fixes the tree", () => {
     expect(run.stdout).toMatch(CHANGED);
   });
 
+  // The files it changed are its result, so a failure after a long list of
+  // them still names every one, not only the last forty lines of the log.
+  it("names every file a failing fix stage changed, however long the list", () => {
+    const run = harness([FIX.replace("changed-fix", "manyfail-fix")], "ci_gate_run_all");
+
+    expect(run.status).not.toBe(0);
+    expect(run.output).toMatch(/FAILED: Fix/);
+    expect(run.output).toMatch(/^ {4}changed f1\.ts$/m);
+    expect(run.output).toMatch(/^ {4}changed f60\.ts$/m);
+    expect(run.output).toMatch(/^ {4}broke manyfail-fix$/m);
+  });
+
+  it("shows only the tail of a failing plain stage log", () => {
+    const run = harness(["Plain|prepare|deps|manyfail-plain|"], "ci_gate_run_all");
+
+    expect(run.status).not.toBe(0);
+    expect(run.output).not.toMatch(/changed f1\.ts$/m);
+    expect(run.output).toMatch(/^ {4}changed f60\.ts$/m);
+  });
+
   it("prints nothing of a passing plain stage log", () => {
     const run = harness(["Plain|prepare|deps|changed-plain|"], "ci_gate_run_tier prepare");
 
@@ -206,6 +229,29 @@ describe("a stage that fixes the tree", () => {
 
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(CHANGED);
+  });
+
+  it("prints the files it changed when make ci-stage names it", () => {
+    const run = harness([FIX, "Cheap|cheap|c|pass-cheap|"], "ci_gate_run_single 'Fix'");
+
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(CHANGED);
+  });
+
+  // The log is its only record of the files it already rewrote and of why it
+  // failed (Prettier missing, a file it cannot parse, a layout that never
+  // settles), so make ci-stage shows it whole, as make ci does.
+  it("names every file it changed and why it failed when make ci-stage names it and it fails", () => {
+    const run = harness(
+      [FIX.replace("changed-fix", "manyfail-fix"), "Cheap|cheap|c|pass-cheap|"],
+      "ci_gate_run_single 'Fix'",
+    );
+
+    expect(run.status).not.toBe(0);
+    expect(run.output).toMatch(/^--- Fix failed \(exit 1\)$/m);
+    expect(run.stderr).toMatch(/^ {4}changed f1\.ts$/m);
+    expect(run.stderr).toMatch(/^ {4}changed f60\.ts$/m);
+    expect(run.stderr).toMatch(/^ {4}broke manyfail-fix$/m);
   });
 
   it("does not run when make ci-stage names a prepare stage declared before it", () => {

@@ -228,7 +228,8 @@ after the prepare tier and the stage's own dependency, in the gate's environment
 That is a diagnostic only, never a verification verdict:
 only `make ci` answers whether a tree passes.
 Because it runs the prepare tier, `make ci-stage` for a stage after that tier,
-or for `Format` itself, formats the tree and names the files it changed;
+or for `Format` itself, formats the tree and names the files it changed,
+and when formatting fails it shows the stage's whole log, as `make ci` does;
 for an earlier prepare stage it stops at that stage and formats nothing.
 
 **`make cheap-tier` is this project's cheap whole-project tier.**

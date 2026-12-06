@@ -820,6 +820,9 @@ image.
   passes and names the files still changing
 - **AND** the output names every file the passes rewrote under
   `Formatted <n> file(s):` first
+- **AND** the failure report of the gate, the cheap tier or the single stage
+  running it shows that whole list, however many files it names, and not only
+  the end of the stage's log
 
 #### Scenario: The format script is run by hand without a valid mode
 
