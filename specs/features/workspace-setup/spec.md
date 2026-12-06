@@ -457,6 +457,56 @@ that month's last day where it has no such day.
 - **AND** the output names no recorded exception and gives no advice about
   removing or extending one
 
+### Requirement: The security analysis fails on a known insecure pattern in the project's own code
+
+The `Security analysis` stage SHALL run a maintained static security analyser,
+pinned to an exact version, with the registry's maintained TypeScript and
+JavaScript rule sets as the registry publishes them on the day it runs, over
+every tracked `.ts`, `.tsx`, `.js`, `.mjs` and `.cjs` file under
+`projects/marketing`, `infra`, `tools` and `scripts`, tests included. The
+project's own ignore list replaces the analyser's default one and leaves out
+only dependencies and generated output the repository does not track, and the
+repository keeps no copy of the rules. The stage's make target SHALL run the
+analyser directly, with error-on-finding, strict mode and verbose output on,
+and with no script of the project's own in between: the stage's verdict is the
+analyser's own exit status and its message is the analyser's own output. It
+reads the tree without running it and leaves nothing behind, so a second run
+gives the same verdict.
+
+#### Scenario: A finding in application code
+- **WHEN** a tracked application file holds a pattern one of the rule sets
+  reports, and no suppression of that rule covers it
+- **THEN** the stage fails
+- **AND** the analyser's output names the rule and the file, with the line
+
+#### Scenario: A finding in a test file
+- **WHEN** the same pattern is in a tracked test file, a browser test under
+  `e2e`, or a test fixture
+- **THEN** the stage fails as it does for application code
+
+#### Scenario: A suppressed finding
+- **WHEN** a finding's line carries the analyser's inline suppression of
+  exactly that one rule, with its reason beside it
+- **THEN** that finding does not fail the stage
+- **AND** a finding of any other rule on the same line still does
+
+#### Scenario: The registry cannot be reached
+- **WHEN** the registry cannot be reached or does not return the rule sets
+- **THEN** the stage fails on the analyser's own non-zero status, showing its
+  own message saying why, and never reports a pass
+
+#### Scenario: A tracked file cannot be parsed
+- **WHEN** the analyser cannot parse a tracked file it reads
+- **THEN** strict mode fails the stage, and the analyser's verbose output names
+  the file, even where its closing summary reads as a completed scan
+- **AND** a file holding none of the text any rule needs is not parsed at all,
+  because no rule could match it, so it passes whether it parses or not
+
+#### Scenario: Nothing is found
+- **WHEN** the analyser reports no finding
+- **THEN** the stage passes, and its log holds the analyser's own summary
+  reporting none
+
 ### Requirement: The lint pass also covers the repository's own tooling
 
 `make lint` SHALL check every JavaScript source and test file under
