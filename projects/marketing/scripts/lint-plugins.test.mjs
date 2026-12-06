@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
+import tseslint from "typescript-eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
 /**
@@ -27,7 +28,15 @@ const projectRoot = path.resolve(
  */
 const COLD_LOAD_TIMEOUT_MS = 90_000;
 
-const eslint = new ESLint({ cwd: projectRoot });
+/**
+ * The made-up path `components/probe.tsx` is not on disk, so the project
+ * service that gives the app's TypeScript its type information cannot know it.
+ * These cases need no type information: they run with the type-aware rules off.
+ */
+const eslint = new ESLint({
+  cwd: projectRoot,
+  overrideConfig: tseslint.configs.disableTypeChecked,
+});
 
 async function ruleIdsFor(filePath, source) {
   const [result] = await eslint.lintText(source, {
