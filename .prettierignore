@@ -4,6 +4,28 @@
 # directories (node_modules, .next, out, coverage, specs/changes, ...) are left
 # alone without being repeated here.
 
+# Only the five languages the formatter covers (TypeScript, JavaScript, JSON,
+# CSS and Markdown) are laid out. Everything else is ignored first and these
+# extensions are taken back, so a file type Prettier also reads, under an
+# extension or a file name no list here could foresee (.htm, .mjml, CITATION.cff
+# and the like), stays alone until someone adds it here on purpose. YAML is read
+# by its own checker, and the workflows' layout by the CI parity test. Directories
+# are taken back so the extensions below are reached inside them; the exclusions
+# after this block win over it, being later.
+*
+!*/
+!*.ts
+!*.tsx
+!*.mts
+!*.cts
+!*.js
+!*.jsx
+!*.mjs
+!*.cjs
+!*.json
+!*.css
+!*.md
+
 # Written by the Aircury framework installer, which owns their layout.
 /FRAMEWORK.md
 /AGENTS.md
@@ -28,21 +50,6 @@ package-lock.json
 /duplication-budgets.json
 /projects/marketing/shape-lint-baseline.json
 /projects/marketing/shape-plugin-version.json
-
-# Languages outside the five the formatter covers (TypeScript, JavaScript,
-# JSON, CSS and Markdown). YAML is read by its own checker, and the workflows'
-# layout is read by the CI parity test.
-*.yml
-*.yaml
-*.html
-*.vue
-*.scss
-*.less
-*.graphql
-*.gql
-*.hbs
-*.handlebars
-*.mdx
 
 # CDK output. infra/.gitignore keeps it out of git, but Prettier reads only the
 # root .gitignore.

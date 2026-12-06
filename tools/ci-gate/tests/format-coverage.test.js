@@ -74,6 +74,29 @@ describe("what the formatter covers", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () 
     }
   });
 
+  // The ignore file keeps other languages out by taking back only the five's
+  // extensions, so a type Prettier also reads under a name no list foresaw
+  // (HTML as .htm, MJML, YAML by file name) is left alone without being named.
+  it("leaves alone a file of another language Prettier reads under an extension or a name no list names", () => {
+    // The control first: a path of one of the five beside them is formatted.
+    expect(fileInfo(["docs/a.md"])["docs/a.md"].ignored).toBe(false);
+    for (const [p, info] of Object.entries(
+      fileInfo([
+        "docs/a.htm",
+        "docs/a.xhtml",
+        "docs/a.inc",
+        "docs/a.mjml",
+        "CITATION.cff",
+        ".clang-format",
+      ]),
+    )) {
+      expect({ path: p, formatted: !info.ignored && info.inferredParser !== null }).toEqual({
+        path: p,
+        formatted: false,
+      });
+    }
+  });
+
   it("formats a file in every area it covers", () => {
     const paths = [
       "projects/marketing/app/layout.tsx",
