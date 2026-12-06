@@ -589,6 +589,9 @@ In every area `make lint` reads (the app, `tools/`, `infra/` and the root
 `scripts/`), an inline suppression comment of any form SHALL give its reason in
 the comment itself, after ` -- `, and a suppression that suppresses nothing
 SHALL fail the lint. A reason written in a separate comment does not count.
+A comment that closes a suppression (`eslint-enable`) or declares a global or
+an environment (`global`, `globals`, `exported`, `eslint-env`) suppresses
+nothing and owes no reason.
 First findings of the lint's rules are fixed, or kept in ESLint's own recorded
 list of accepted findings, never silenced inline.
 
@@ -598,6 +601,8 @@ list of accepted findings, never silenced inline.
 - **THEN** the lint pass fails, naming the file
 - **AND** a suppression that names its rule and gives its reason after ` -- `
   raises nothing and still silences the rule
+- **AND** a comment that closes a suppression or declares a global, with no
+  reason, raises nothing
 
 ### Requirement: The complexity plugin's version is tied to its reading
 The complexity rules' plugin is loaded only by the code-shape complexity pass,

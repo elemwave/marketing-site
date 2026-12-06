@@ -126,7 +126,8 @@ Remaining repository-requirement failures:
   (`@typescript-eslint/no-floating-promises`,
   `@typescript-eslint/no-misused-promises`). Every linted area requires an
   inline suppression to give its reason in the comment
-  (`@eslint-community/eslint-comments/require-description`) and fails on a
+  (`@eslint-community/eslint-comments/require-description`, which leaves a
+  comment that closes a suppression or declares a global alone) and fails on a
   suppression that suppresses nothing (`reportUnusedDisableDirectives: "error"`).
   Three shape gates hold the tree against recorded baselines: file size against
   an 800-line ceiling (`file-size-budgets.txt`, empty), duplication as a
