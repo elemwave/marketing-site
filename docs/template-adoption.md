@@ -187,9 +187,11 @@ Not brought, because the site decided the matter itself or it does not fit:
   forms**: a static site has no server, and the exception for styles is recorded
   (`docs/development-standards-assessment.md`). Brought in when the site gains
   a server.
-- **Semgrep, and lint rules against raw HTML and dynamic code**: above the
-  agreed S2, and no visitor input reaches a page. Brought in when the site
-  agrees a level above S2, or visitor input reaches a page.
+- **Lint rules against raw HTML and dynamic code**: above the agreed S2, and no
+  visitor input reaches a page. Brought in when the site agrees a level above
+  S2, or visitor input reaches a page. Semgrep is no longer set aside: it runs
+  as the gate's `Security analysis` stage, which the standards ask for at every
+  level.
 - **No release for a documentation-only change, a fail-on-demand route and time
   budgets for suites**: each set aside for projects compared before this one,
   and nothing differs here. Brought in when a later comparison finds the site

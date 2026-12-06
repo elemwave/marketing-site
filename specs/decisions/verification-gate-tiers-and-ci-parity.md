@@ -34,6 +34,8 @@ and is matched by CI.
   `make ci-stage STAGE="…"` runs one entry of it,
   `make cheap-tier` runs its prepare and cheap tiers,
   and `tools/ci-gate/tests/ci-parity.test.js` holds CI to it.
+  The cheap tier's newest stage, `Security analysis`, joined through this one
+  line and its matching CI job, like every stage before it.
 - **Three tiers, lanes in parallel.**
   `prepare` makes the images and dependencies available
   and then, last, formats the tree, so every later stage reads it formatted,
@@ -87,6 +89,8 @@ and is matched by CI.
   so jobs that never run them do not pay for it.
   Both tools are held to recorded versions
   in the `tools` stage of the root `Dockerfile`.
+  Nor is Semgrep's image pulled in the prepare tier:
+  `make security-analysis` pulls it on first use.
 - **CI calls the same make targets**,
   on pull requests and on pushes to `staging` and `main`,
   except that a stage which fixes the tree locally declares the check
@@ -110,7 +114,11 @@ and is matched by CI.
   Playwright publishes no official image,
   so its own image stays, pinned to the `@playwright/test` version,
   because the browsers need its system libraries.
-  `tools/ci-gate/tests/image-provenance.test.js` enforces both.
+  The approved registry does not publish Semgrep,
+  so the security analysis uses Semgrep's own image,
+  pinned to an exact version in the `Makefile`'s `SEMGREP_IMAGE`,
+  as the second exception.
+  `tools/ci-gate/tests/image-provenance.test.js` enforces all three.
 - **The duplication detector is held at its exact version.**
   `jscpd` is a development dependency of `projects/marketing`, declared at
   one exact version and locked in that workspace's lock file, and it moves
@@ -132,7 +140,7 @@ and is matched by CI.
   a refusal there makes the check report that it could not run,
   never a verdict, and a rerun resumes from the build cache.
 - **CI pulls as an identified client.**
-  CI's seven check jobs authenticate to Amazon ECR Public with the
+  CI's eight check jobs authenticate to Amazon ECR Public with the
   `github-ci-ecr-public-pull` OIDC role before pulling, so they acquire
   images under identified-client quota rather than the anonymous one
   that refuses a client once it is exceeded;
@@ -179,6 +187,6 @@ and is matched by CI.
 - Adding or changing a gate stage means editing `scripts/lib/ci-stages.sh`, and `tools/ci-gate/tests/ci-parity.test.js` keeps CI in line with it.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
 - `make cheap-tier`, and `make ci-stage` for a stage after the `prepare` tier or for `Format` itself, run the whole `prepare` tier, so they format the tree and name the files they changed as `make ci` does; they stay diagnostics, never verdicts. `make ci-stage` for an earlier prepare-tier stage stops at that stage, as before, and does not format.
-- CI's seven check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
+- CI's eight check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
 - Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins. A pin is reopened when its major version reaches the end of its support.
 - A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.
