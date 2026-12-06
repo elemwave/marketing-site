@@ -192,6 +192,12 @@ It applies to anyone trying a QA script item or a review suspicion that no commi
 A page served by hand can differ from the export the suite tests, so what it shows may not reproduce,
 and a scratch spec left behind joins every later run as a test nobody specified.
 
+## A narrowed `make lint` names paths from `projects/marketing`
+
+**Give `make lint FILES="..."` paths relative to `projects/marketing`** (`scripts/check-live-publication.mjs`, not `projects/marketing/scripts/check-live-publication.mjs`).
+The recipe runs ESLint in the app container at `/app`, which is that folder, so a repository-rooted path, the form `git diff --name-only` prints, fails on a file pattern instead of linting the file.
+It catches anyone narrowing the lint to the files a card changed; the `lint:tools` half takes no file argument and always lints `tools/` whole.
+
 ## A lockfile change needs both installs refreshed
 
 **After changing a `package-lock.json`, run `make deps` and then
