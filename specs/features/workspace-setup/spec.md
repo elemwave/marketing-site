@@ -806,11 +806,20 @@ image.
 - **THEN** formatting fails with the formatter's message naming that file
 - **AND** the file is neither skipped nor reported as formatted
 
+#### Scenario: A file cannot be parsed beside a file that was rewritten
+
+- **WHEN** formatting rewrites a misformatted file and then fails on a file it
+  cannot parse
+- **THEN** the output names the rewritten file under `Formatted <n> file(s):`
+  before the failure message, so no file the gate changed goes unnamed
+
 #### Scenario: The formatter does not settle
 
 - **WHEN** a third formatting pass still changes files
 - **THEN** formatting fails, says that the formatter did not settle after three
   passes and names the files still changing
+- **AND** the output names every file the passes rewrote under
+  `Formatted <n> file(s):` first
 
 #### Scenario: The format script is run by hand without a valid mode
 
@@ -881,12 +890,22 @@ root `.gitignore`, so untracked output is left alone without being repeated.
 No gate script, Make target or CI step SHALL name a formatted area or an
 exclusion of its own. Shell scripts, the `Makefile`, YAML and every language
 other than TypeScript, JavaScript, JSON, CSS and Markdown SHALL be neither
-changed nor checked. Markdown prose SHALL keep its author's line breaks.
+changed nor checked, whatever extension or file name Prettier would read them
+under: `.prettierignore` ignores everything and takes back only the extensions
+of the five languages, so a file type nobody listed stays alone until its
+extension is added there on purpose. Markdown prose SHALL keep its author's line breaks.
 
 #### Scenario: A vendored or generated file is formatted differently
 
 - **WHEN** a file the ignore file names is laid out other than the formatter
   would lay it out
+- **THEN** neither `make format` nor CI's check changes or reports it
+
+#### Scenario: A file of another language Prettier reads is added
+
+- **WHEN** a file Prettier reads under an extension or a name outside the five
+  languages' extensions is added, such as a `.htm` page, a `.mjml` template or
+  `CITATION.cff`
 - **THEN** neither `make format` nor CI's check changes or reports it
 
 #### Scenario: A code-shape baseline is re-recorded
