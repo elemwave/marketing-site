@@ -2,22 +2,47 @@ import { describe, expect, it } from 'vitest';
 import { executableLines, readRepoFile } from './sh.js';
 
 /**
- * The two static checks (make lint-shell, make lint-workflows) must judge the
- * same tree wherever they run from. The Node image has no `make`, so these read
- * the Makefile and the wrapper as text, as container-identity.test.js does.
+ * The gate's stages, the two static checks (make lint-shell, make
+ * lint-workflows) among them, must judge the same tree wherever they run from.
+ * The Node image has no `make`, so these read the Makefile and the wrapper as
+ * text, as container-identity.test.js does.
  */
+describe('every gate stage reads the whole tree, whatever the outer make was given', () => {
+  // `make ci`, `make cheap-tier` and `make ci-stage` start each stage in a make
+  // of their own (MAKELEVEL above 0), which a FILES or PATHS given to the outer
+  // make reaches from its command line or its environment alike. CHECK_FILES is
+  // what the two static checks read, and a make started by hand sets it from
+  // FILES, so an outer make's own CHECK_FILES must not narrow them either.
+  it('empties FILES, PATHS and CHECK_FILES in a make another make started, before any line reads them', () => {
+    const lines = executableLines(readRepoFile('Makefile'));
+    const guard = lines.indexOf('ifneq ($(MAKELEVEL),0)');
+    const firstReader = lines.findIndex((line) =>
+      /\$\((?:(?:origin|value) )?(?:FILES|PATHS|CHECK_FILES)\)/.test(line),
+    );
+
+    expect(guard).toBeGreaterThanOrEqual(0);
+    expect(lines.slice(guard + 1, guard + 5)).toEqual([
+      'override FILES :=',
+      'override PATHS :=',
+      'override CHECK_FILES :=',
+      'endif',
+    ]);
+    expect(firstReader).toBeGreaterThan(guard);
+  });
+});
+
 describe('the static checks read the whole tree unless a person narrows them', () => {
-  // A FILES given to the outer make of `make ci`, `make cheap-tier` or
-  // `make ci-stage` reaches the make the gate starts (MAKELEVEL above 0) as a
-  // command-line variable too, so only a make started by hand may narrow.
-  it('narrows only a make started by hand, never the nested make of the gate', () => {
+  // The guard above empties FILES in the gate's own make, so this line only
+  // tells a FILES typed on make's command line from one left in the
+  // environment, which narrows neither check.
+  it('narrows only on a FILES given on the command line of a make started by hand', () => {
     const lines = executableLines(readRepoFile('Makefile')).filter((line) =>
       line.startsWith('lint-shell lint-workflows: export CHECK_FILES'),
     );
 
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('$(filter 0,$(MAKELEVEL))');
-    expect(lines[0]).toContain('$(filter command line,$(origin FILES))');
+    expect(lines).toEqual([
+      'lint-shell lint-workflows: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))',
+    ]);
   });
 
   // actionlint reads .github/actionlint.yaml, and finds .github/actionlint.yml

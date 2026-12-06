@@ -481,6 +481,13 @@ cache requirement does not govern.
   `FILES` is given, because only a `make lint-shell` or `make lint-workflows`
   started directly takes `FILES` to narrow
 
+#### Scenario: A CHECK_FILES given to the gate
+- **WHEN** the full gate, the cheap tier or one gate stage is run with a
+  `CHECK_FILES` on its command line or in the environment, and reaches the
+  shell analysis or the workflow lint
+- **THEN** that stage reads every tracked script or workflow, as when no
+  `CHECK_FILES` is given
+
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 `make lint` SHALL NOT read the report and results `make e2e` leaves in
 `projects/marketing`, and SHALL read every source file of
@@ -649,6 +656,30 @@ stages of both tiers.
 #### Scenario: A stage joins the cheap tier
 - **WHEN** a stage is added to the cheap tier in the stage declaration
 - **THEN** both `make ci` and `make cheap-tier` run it
+
+### Requirement: Every gate stage reads the whole tree, whatever the gate was given
+`make ci`, `make cheap-tier` and `make ci-stage` SHALL run every stage over the
+whole tree whatever `FILES` or `PATHS` is given to them, on their command line
+or in the environment, so no stage reports "passed" for a run narrowed to the
+named files. A focused check run directly, such as `make lint FILES="a.tsx"` or
+`make test-infrastructure PATHS=test/x.test.ts`, SHALL still narrow as it does
+today.
+
+#### Scenario: A FILES given to the gate
+- **WHEN** the full gate, the cheap tier or one gate stage is run with a
+  `FILES` on its command line or in the environment, and reaches the Lint stage
+- **THEN** the app lint reads the whole app, as when no `FILES` is given
+
+#### Scenario: A PATHS given to the gate
+- **WHEN** the full gate or one gate stage is run with a `PATHS` on its
+  command line or in the environment, and reaches the Infrastructure tests stage
+- **THEN** the whole infrastructure suite runs with its per-file coverage rule,
+  as when no `PATHS` is given
+
+#### Scenario: A focused check run directly
+- **WHEN** `make lint FILES="a.tsx"` or `make test-infrastructure PATHS=test/x.test.ts`
+  is run directly, the variable on the command line or in the environment
+- **THEN** it checks only the named files, as before
 
 ### Requirement: The infrastructure tests refuse an unacknowledged infrastructure warning
 `make test-infrastructure` SHALL fail when any stack the infrastructure tests

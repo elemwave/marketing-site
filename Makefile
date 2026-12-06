@@ -1,5 +1,19 @@
 s = app
 
+# The gate's stages read the whole tree. `make ci`, `make cheap-tier` and
+# `make ci-stage` run each stage in a make of their own (MAKELEVEL above 0),
+# which a FILES or PATHS given to the outer make reaches, from its command line
+# or its environment, and would narrow a stage that still reports "passed". So
+# a make another make started empties every variable that narrows a stage; a
+# make started by hand keeps them. CHECK_FILES is what the two static checks
+# read, so an outer make's own CHECK_FILES is emptied too. A stage that takes a
+# new narrowing variable adds it here.
+ifneq ($(MAKELEVEL),0)
+override FILES :=
+override PATHS :=
+override CHECK_FILES :=
+endif
+
 # Containers that mount the working tree run as the invoking user, so the gate
 # leaves no root-owned files behind. A caller that already exports these
 # (a rootless Docker host mapping 0:0 to the shared workspace owner) is
@@ -121,11 +135,9 @@ lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx"
 # build on first use. A FILES given on make's own command line reaches them as
 # CHECK_FILES, taken as typed and split by xargs, so a name holding a space is
 # written in quotes, a `$` needs no escaping, and nothing in the list is expanded
-# or run; a FILES or CHECK_FILES left in the environment narrows nothing. Only a
-# make started by hand narrows: the gate runs these targets from a make it
-# started itself (MAKELEVEL above 0), where a FILES given to the outer make
-# arrives through MAKEFLAGS as a command-line variable too and must not narrow.
-lint-shell lint-workflows: export CHECK_FILES := $(if $(filter 0,$(MAKELEVEL)),$(if $(filter command line,$(origin FILES)),$(value FILES)))
+# or run; a FILES or CHECK_FILES left in the environment narrows nothing. In a
+# make the gate started, the guard at the top has emptied FILES already.
+lint-shell lint-workflows: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
 
 .PHONY: lint-shell
 lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.sh b.sh" to narrow)
