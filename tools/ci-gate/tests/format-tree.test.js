@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { ROOT, sh } from "./sh.js";
 
@@ -73,10 +74,15 @@ function read(dir, file) {
   return readFileSync(path.join(dir, file), "utf8");
 }
 
-/** Runs the script from somewhere other than the tree, as make does from the repository root. */
+/**
+ * Runs the script from somewhere other than the tree, as make does from the
+ * repository root. `output` is both streams with colour codes removed, so
+ * Prettier's `[warn]` reads the same whether or not the caller's environment
+ * forces colour.
+ */
 function format(dir, mode = "") {
   const result = sh(`sh '${path.join(dir, "scripts/format-tree.sh")}' ${mode}`, { cwd: tmpdir() });
-  return { ...result, output: `${result.stdout}${result.stderr}` };
+  return { ...result, output: stripVTControlCharacters(`${result.stdout}${result.stderr}`) };
 }
 
 afterEach(() => {
