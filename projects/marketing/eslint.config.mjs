@@ -127,8 +127,8 @@ const eslintConfig = defineConfig([
   },
   {
     // Written limits, the same in every lint area: 800 lines a file, counting every line, and a
-    // cognitive complexity of 15 a function, tests included.
-    files: ["**/*.{ts,tsx,mts,js,mjs,cjs}"],
+    // cognitive complexity of 15 a function, tests included. No `files` key: the block holds every
+    // file kind the app's lint reads (.jsx and .cts included), as the other three areas' do.
     plugins: { sonarjs },
     rules: {
       "max-lines": ["error", { max: 800 }],

@@ -71,6 +71,19 @@ describe("the app's length and complexity limits", () => {
   );
 
   it(
+    "holds every file kind the app's lint reads to both limits, .jsx and .cts included",
+    async () => {
+      for (const kind of ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"]) {
+        const filePath = `lib/probe-kind.${kind}`;
+        const { rules } = await linter.calculateConfigForFile(path.join(appRoot, filePath));
+        expect(rules?.[LENGTH], filePath).toEqual([2, { max: 800 }]);
+        expect(rules?.[COMPLEXITY], filePath).toEqual([2, 15]);
+      }
+    },
+    COLD_LOAD_TIMEOUT_MS,
+  );
+
+  it(
     "fails a product file of 801 lines, naming the length rule and the limit, and accepts one of 800",
     async () => {
       const over = (await findingsAt(PRODUCT_FILE, constantsOfLength(801))).filter(
