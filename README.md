@@ -553,7 +553,7 @@ Not applicable:
   earlier releases' fingerprinted files), and scheduling data is held by
   Calendly.
 
-Assessed on 2026-12-05 — see
+Assessed on 2026-12-06 — see
 [docs/development-standards-assessment.md](./docs/development-standards-assessment.md).
 Deviations:
 [docs/development-standards-deviations.md](./docs/development-standards-deviations.md).

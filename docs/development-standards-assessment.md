@@ -1,11 +1,12 @@
 # Development standards assessment
 
-Assessed on 2026-12-05 against the standards published at
+Assessed on 2026-12-06 against the standards published at
 https://curipedia.aircury.net/development-standards
 
 - **Standards revision:** no revision could be read: `aircury/curipedia-docs` is not readable without credentials. The standards were fetched on 2026-12-05 at 16:09:30 UTC.
   They had grown from 3,250 to 3,321 lines when they were fetched again at 19:43 UTC. Only the E2E testing section and the Security section's secret and static-analysis rules were read against that copy; every other judgement below is of the 16:09 text and was not compared with the later copy (see Unresolved).
-- **Project revision:** `a579d0dc4e6192898aaaa8a6b68a0462ca6ce94f` on `staging`.
+  The standards were not fetched again when the records were brought to the project revision below on 2026-12-06.
+- **Project revision:** `3cf9b3d81367f43c7959ac460b36d161b63cdc0b` on `staging`.
   The four records this run writes are assessed as it leaves them: this document, the `README.md` section, [the deviations record](development-standards-deviations.md) and [the convergence plan](overboards-convergence-plan.md).
 
 Work that reached `staging` after that revision is not reflected: it is assessed by the next report. Where a card named below carried a gap at the revision and has since landed, the row still names it.
@@ -18,7 +19,7 @@ Overboards: the project has converged. Its delivery board is worked by Overboard
 
 | Dimension | Code | Agreed | Observed | Outcome |
 | :--- | :--- | :--- | :--- | :--- |
-| Code review | R | R3 | R3, not enforced for administrators | Short |
+| Code review | R | R3 | R3 | Meets |
 | Documentation and specifications | D | D2 | D1 | Short |
 | API contracts and interoperability | I | — | — | Not applicable |
 | Test coverage | C | C2 | C2 threshold; untested files not named | Short |
@@ -38,18 +39,18 @@ Each is a deviation, recorded with its reason and what reopens it in [the deviat
 Every other agreed level is at or above that type's minimum.
 
 `E` meets `E2`: CI runs the browser tests (`make e2e` in `.github/workflows/ci.yml`), and a failed test keeps its trace (`trace: "retain-on-failure"` in `projects/marketing/playwright.config.ts`).
-No clause up to `E2` asks that a page script error fail a browser test, so EWM-206, which adds that check, carries no gap.
+`projects/marketing/e2e/page-routes.spec.ts` also fails a page's route test on a script error in any engine (EWM-206), which no clause up to `E2` asks for: the nearest rule, "failures are visible", sits at `A3`.
+
+`R` meets `R3`.
+[Bind every account to `main`'s protection, with no review bypass](/specs/decisions/main-protection-binds-every-account.md), landed by EWM-234 on 5 Dec 2026, decides that `main`'s protection binds every account, the repository administrators and the account the pipeline merges with included, and that no user, team or app may skip the required review.
+The protection itself was read on 30 Nov 2026 (recorded on card EWM-201): `main` requires the `CI` check and one code-owner approval, dismisses stale approvals, and blocks force pushes and deletions.
+The host's settings are applied by a repository administrator, as merge actions of the release pull request; this report did not read them again.
+The release path checks no approval, a decided deviation in [the deviations record](development-standards-deviations.md): it relies on `main`'s protection refusing an unapproved merge.
+`staging`, where cards merge, requires no review and no `CI` check: a repository ruleset lets only administrators create, update, force-push to or delete it, and the pipeline lands work there as an administrator ([Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md), landed by EWM-20).
+So `staging` is unprotected by review: nothing the host enforces reviews or checks work before it lands there. The ruleset is a repository setting that the record states; this report did not read it from the host. That is a proposed deviation in [the deviations record](development-standards-deviations.md).
+`.github/CODEOWNERS` holds a single catch-all rule.
 
 ## Gaps
-
-### R — code review
-
-- Agreed: R3. Observed: R3 for contributors; administrators can bypass it.
-- Evidence: `main` requires the `CI` check and one code-owner approval, dismisses stale approvals, and blocks force pushes and deletions. It does not enforce this for administrators (read on 30 Nov 2026, recorded on card EWM-201).
-  `staging`, where cards merge, requires no review and no `CI` check: a repository ruleset lets only administrators create, update, force-push to or delete it, and the pipeline lands work there as an administrator ([Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md), landed by EWM-20).
-  So `staging` is unprotected by review: nothing the host enforces reviews or checks work before it lands there (EWM-20). The ruleset is a repository setting that the record states; this report did not read it from the host.
-  `.github/CODEOWNERS` holds a single catch-all rule. `.github/workflows/deploy.yml` with `scripts/verify-publishable-revision.sh` releases only a revision whose `CI` check passed; it reads check runs, not review approvals.
-- To close: protection on `main` that holds for administrators, and a release path that checks the approval where it can read it (EWM-234). What `staging` lacks is a proposed deviation in [the deviations record](development-standards-deviations.md).
 
 ### D — documentation and specifications
 
@@ -62,7 +63,8 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
   - no size budget on the agent guidance checked in CI;
   - no glossary of the product's terms at the repository root.
   These three are proposed deviations, awaiting Jose Diaz's confirmation (see Unresolved).
-- Also short: the guidance's rules do not each state the failure they prevent, and the area notes under `docs/aircury/capabilities/` do not open by saying when to read them (EWM-238).
+- Also short, in guidance the project cannot edit: the framework-managed rules (`FRAMEWORK.md` and the framework-managed section of `AGENTS.md`) do not each state the failure they prevent, and the notes under `docs/aircury/capabilities/` do not open by saying when to read them.
+  The project's own guidance, `AGENTS.md` outside that section and `FRAMEWORK.local.md`, states each rule's failure since EWM-238. The rest is a change in the framework's own release, which no card on this board carries (see Unresolved).
 - The at-every-level rules this dimension holds are under Repository-level requirements.
 
 ### C — test coverage
@@ -77,9 +79,10 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
 
 - Agreed: L2. Observed: the no-errors gate is held; several `L2` rules are not.
 - Evidence: ESLint (`projects/marketing/eslint.config.mjs`, `tools/eslint.config.mjs`) and `tsc` with `strict` fail the CI `Lint` and `Type-check` jobs on any error.
+  The app's lint also fails on any warning (`eslint --max-warnings 0`), so a suppression that suppresses nothing fails it, and the app's compiler runs `strict` with six further flags (`projects/marketing/tsconfig.json`, EWM-211).
   Three shape gates run in `make ci` (file size, duplication and complexity), against `file-size-budgets.txt`, `duplication-budgets.json` and `projects/marketing/shape-lint-baseline.json`.
 - Short on:
-  - suppressions need no reason (EWM-228; EWM-211 makes an unused one fail);
+  - suppressions need no reason (EWM-228);
   - no check for unused declared packages (EWM-230);
   - no type-aware rules against floating and misused promises (EWM-228);
   - `infra/` and root `scripts/` are not linted (EWM-228);
@@ -114,14 +117,12 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
 
 ### A — accessibility and browser support
 
-- Agreed: A2. Observed: the declared list and the scan are in place; several `A2` checks are not.
+- Agreed: A2. Observed: the declared list, the scan and the Tab walk are in place; the light-only look is a recorded deviation without a reopening condition.
 - Evidence: `browserslist` in `projects/marketing/package.json` and [`docs/browser-support.md`](browser-support.md) declare the supported browsers and record where the list is wider than the tested set.
   `projects/marketing/playwright.config.ts` runs `chromium`, `firefox`, `webkit` and `mobile-chromium`.
   `projects/marketing/e2e/accessibility.spec.ts` scans a named page list with axe's default rules at the desktop width and at a 375 by 812 phone width, with WCAG 2.2's minimum target size enabled by name, and fails a page that scrolls sideways at phone width (`specs/decisions/automated-accessibility-inspection.md`).
-- Short on:
-  - the home page's carousel dots, under the minimum target size and accepted one element at a time in the scan (EWM-225);
-  - a check of the visible focus indicator, and a note beside the routes pointing at the checked-page list (EWM-243);
-  - light and dark modes: the light-only look is recorded as a deviation, with no reopening condition (EWM-237).
+  It also walks every Tab stop of each covered page at the desktop width and fails a stop that looks the same focused and unfocused (EWM-243). The covered pages are a named list in that file, held to the routes by a note beside `NAV_ITEMS` and `LEGAL_PAGES` in `projects/marketing/lib/site-content.ts` rather than by a test. The home page's carousel dots hold the 24 px target, with no scan exception left (EWM-225).
+- Short on: light and dark modes. The light-only look is recorded as a decided deviation with no reopening condition (EWM-237).
 
 ## Not applicable
 
@@ -141,6 +142,8 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
   The repository declares no access logging on the distribution (`infra/index.ts`). Only the cloud account can show whether logging is enabled outside the CDK app, its retention, and what metrics CloudFront records.
   Owed by Jose Diaz, from the cloud account. It blocks the `O` outcome.
   The log groups the CDK custom resources create are not declared with a retention (EWM-247).
+- The framework-managed guidance: its rules do not state the failure they prevent and its capability notes do not say when to read them. That is a change in the Aircury AI Framework's own release, which the project takes through a framework update. The list of what it owes is attached to EWM-238.
+  Owed by the framework's maintainers, and a decision for Jose Diaz whether to file a card here for taking that release. It keeps `D` Short, and no card on this board carries it.
 - Proposed, awaiting Jose Diaz's confirmation, all in [the deviations record](development-standards-deviations.md):
   - the three `D2` deviations;
   - seven more deviations, each with the reason its decision record or card gives: staging publications cancelling a superseded run, one deployment role for both environments, no check or review required on `staging`, images pinned to a major, no lockfile linter, an outage failing the audit rather than being retried and recorded as incomplete, and `CLAUDE.md` pointing to `AGENTS.md` rather than importing it;
@@ -160,8 +163,8 @@ No clause up to `E2` asks that a page script error fail a browser test, so EWM-2
 
 ## Repository-level requirements
 
-81 of the 190 repository-checkable requirements are met, and 37 do not apply to a static public site.
-The table lists the other 72: those not met, those that could not be assessed, and those recorded as deviations, proposed or decided.
+87 of the 190 repository-checkable requirements are met, and 37 do not apply to a static public site.
+The table lists the other 66: those not met, those that could not be assessed, and those recorded as deviations, proposed or decided.
 
 | Section | Requirement | Outcome | Evidence | Card |
 | :--- | :--- | :--- | :--- | :--- |
@@ -172,14 +175,11 @@ The table lists the other 72: those not met, those that could not be assessed, a
 | How these standards are met | A recorded limitation names the condition that shows it lifted | Not met | `docs/browser-support.md` § What the tests cover (version floors not tested, no lift condition). `specs/decisions/calendly-popup-modal-booking-dialog.md` § Consequences (focus trapping lost) | EWM-237 |
 | How these standards are met | A document states what is true now, never its editing history | Not met | Records narrate their own editing history, among them `specs/decisions/production-on-s3-and-cloudfront.md`, `specs/decisions/publish-the-checked-export.md` and `specs/ui/style-guide.md`. | EWM-237 |
 | Commitment levels per project | Decision not to meet a specific requirement recorded in the deviations doc | Not met | The three `D2` clauses and the seven choices that decision records or cards make not to meet a requirement are recorded as proposed deviations. The light-only look sits in the same record with no reopening condition ("Reopen when: not recorded"). | EWM-237 |
-| README | Names the cheap whole-project tier command | Not met | No standalone cheap-tier target in `Makefile`. `README.md` § The full gate describes the tier but names no command for it | EWM-241 |
-| Containers | Identifiers computed per invocation, taken from the invoker under `sudo` | Not met | `export HOST_UID ?= $(shell id -u)` yields 0 under `sudo`. No `SUDO_UID`/`SUDO_GID` handling | EWM-240 |
 | `.editorconfig` | `.editorconfig` at root | Not met | Absent | EWM-212 |
 | `.editorconfig` | Pinned checker in CI, with baseline, documented disabled rules and generated trees excluded | Not met | No checker | EWM-212 |
 | Git and code review | Conventional commits, card reference at the front, English | Not met | Recent commits lack a card reference, e.g. 8f17f36 (`git log --no-merges --format=%s` filtered for subjects not starting with `[KEY-n] ` lists them). `FRAMEWORK.local.md` § Card commit subjects permits plain subjects | EWM-236 |
 | Git and code review | Release PR (staging → main) carries CI, approvals, release notes and release actions | Not assessed | The release PR body is written on GitHub by the merge stage; not in the repository | — |
-| Git and code review | No direct push to `main`; protection refuses push and merge, requiring CI and the approval | Not met | `main` requires the `CI` check and one code-owner approval but is not enforced for administrators (read on 30 Nov 2026, recorded on card EWM-201). | EWM-234 |
-| Git and code review | Approvals recorded through review; release path checks them where it can read them | Not met | Approvals are required on `main` (as above). `deploy.yml` permissions and `verify-publishable-revision.sh` read check runs, not reviews | EWM-234 |
+| Git and code review | Approvals recorded through review; release path checks them where it can read them | Deviation (decided) | Approvals are required on `main`. `deploy.yml` and `verify-publishable-revision.sh` read check runs, not reviews, and EWM-234 decided to leave them so: [the decision record](/specs/decisions/main-protection-binds-every-account.md) relies on `main`'s protection refusing an unapproved merge. The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Git and code review | Every `CODEOWNERS` handle verified to resolve | Not assessed | Needs GitHub | — |
 | Documentation and specifications | Feature spec uses RFC 2119 with WHEN/THEN scenarios and no implementation detail | Not met | RFC 2119 and scenarios are present. `specs/features/workspace-setup/spec.md` names `eslint.config.mjs` and `eslint-plugin-sonarjs` | EWM-237 |
 | Documentation and specifications | ADR holds title, Context, Decision, Consequences only; no status or date | Not met | `specs/decisions/shared-site-chrome-and-navigation.md` § Alternatives considered | EWM-237 |
@@ -196,14 +196,13 @@ The table lists the other 72: those not met, those that could not be assessed, a
 | Code shape | Introducing a shape gate requires no application-code change | Not assessed | Historical; no gate introduction to examine | — |
 | Code shape | File-length and complexity rules run over a change's files | Not met | `make shape-size` and `make shape-complexity` have no narrowed form (`README.md` § Focused checks) | EWM-227 |
 | TypeScript projects | Linter plus `tsc` with `strict` | Not met | `strict` is set in both `tsconfig.json` files; `infra/` has no linter | EWM-228 |
-| TypeScript projects | Linter rejects explicit `any`, non-null `!`, and type imports without `type` | Not met | `eslint-config-next/typescript` (typescript-eslint recommended) rejects `any` only | EWM-211 |
+| TypeScript projects | Linter rejects explicit `any`, non-null `!`, and type imports without `type` | Deviation (decided) | The app's lint rejects an explicit `any` and a type import without `type` everywhere it reads, and a non-null `!` in `app/`, `components/` and `lib/`, test files excepted, as Jose Diaz decided on 30 Nov 2026 (`projects/marketing/eslint.config.mjs`). The entry is in [the deviations record](development-standards-deviations.md). `infra/` has no linter (see the row above). | Deviation entry |
 | TypeScript projects | Format check | Not met | No Prettier, Biome or equivalent in either manifest or the gate | EWM-229 |
 | Baselines and recorded figures | Baseline accepted only with a documented plan to zero and a target date | Not met | `projects/marketing/shape-lint-baseline.json`: no plan or date anywhere | EWM-227 |
 | Testing | Run fails on assertion-free, to-do or focused tests, undeclared skips, or no tests collected | Not met | `projects/marketing/vitest.config.mjs` sets no `expect.requireAssertions`, and `allowOnly` stays at its default under `make test-app`, which passes no `CI` variable. `infra/jest.config.js` has no equivalent. Playwright's `forbidOnly` applies under `make e2e`. | EWM-232 |
 | Testing | Run fails on the runner's deprecations and warnings | Not met | No setting in `vitest.config.mjs`, `infra/jest.config.js` or `playwright.config.ts` | EWM-232 |
 | Testing | Whole suite in the PR gate needs a job time limit | Not met | No `timeout-minutes` in `ci.yml` | EWM-209 |
-| Continuous integration › Production build | Build fails on any unaccepted warning; accepted warnings recorded in the build tool's config with text, reason and lift condition | Not met | `projects/marketing/package.json` `scripts.build` is `next build && node scripts/coalesce-flight-scripts.mjs`, with no warning gate. `next.config.ts` has no accepted-warning configuration. The CDK synthesis does not fail on warnings | EWM-233 |
-| Continuous integration › The gate | Cheap tier runnable alone by one command (`make cheap-tier`) with a stated time bound, named in README as the cheap whole-project tier | Not met | `Makefile` has no such target. `README.md` § The full gate describes the tier only inside `make ci` | EWM-241 |
+| Continuous integration › Production build | Build fails on any unaccepted warning; accepted warnings recorded in the build tool's config with text, reason and lift condition | Deviation (decided) | Next.js has no setting that fails `next build` on a warning, and the standards rule out a reader of the build's output built by the project. The CDK synthesis fails on any warning annotation nobody acknowledged (`make test-infrastructure`, EWM-233). The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Continuous integration › The gate | Local gate applies deterministic formatters, names files changed; CI checks format strictly | Not met | No formatter is configured: nothing in `Makefile`, `scripts/lib/ci-stages.sh` or `projects/marketing/package.json` | EWM-229 |
 | Continuous integration › The gate | Every formatter runs on every invocation, infra included via a one-shot container | Not met | As above: no formatter set exists, and `infra/` joins none | EWM-229 |
 | Continuous integration › Workflows | Every job sets `timeout-minutes` | Not met | No `timeout-minutes` in `ci.yml` or `deploy.yml` | EWM-209 |
@@ -212,14 +211,12 @@ The table lists the other 72: those not met, those that could not be assessed, a
 | Continuous integration › Workflows | A deployment runs in its environment's own concurrency group that cancels nothing in progress | Deviation (proposed) | `.github/workflows/deploy.yml` `concurrency.cancel-in-progress` is true off `main`, as `specs/decisions/production-on-s3-and-cloudfront.md` decides. The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Continuous integration › Workflows | Dependencies and images cached across jobs, keyed on each lock file and its manifest | Not met | `ci.yml` has no cache step, and every check job runs `make ci-images deps deps-workspace` again. The manifest+lock fingerprint in `scripts/ensure-app-dependencies.sh` only helps a persistent runner's volume. `deploy.yml` `setup-node` `cache-dependency-path` names `infra/package-lock.json` only | EWM-235 |
 | Continuous integration › Workflows | No automatic run on draft PRs; `ready_for_review` and `converted_to_draft` types; condition on the first job | Not met | `ci.yml` `types` lacks both. `runner-target` `if` tests only `closed` | EWM-235 |
-| Continuous integration › Runners | A `workflow_dispatch` workflow offers an unticked "GitHub-hosted for this run" checkbox | Not met | `deploy.yml` `on.workflow_dispatch.inputs` has none (and Deploy does not read the variable at all) | EWM-239 |
-| Continuous integration › Runners | Every job follows the selected target, deployments included; only `runner-target` and outside-network jobs pin hosted runners, each with a comment saying why | Not met | `deploy.yml` job `deploy` and `ci.yml` jobs `dispatch-deploy`, `record-unpublished` and `runner-target` use `runs-on: ubuntu-24.04` with no such comment. `.github/actions/select-runner/action.yml` notes that `deploy.yml` "runs on a fixed hosted runner". The repository is public, so the variable `ACTIONS_RUNNER_TARGET` must stay `github-hosted` while it is, and no self-hosted runner may be reachable from it (`README.md` § Verification › Where CI runs) | EWM-239 |
-| Continuous integration › Runners | Persistent runners: workspace cleaned before checkout; per-job Compose project names; volumes removed afterwards | Not met | No clean step before `actions/checkout` in `ci.yml`. `docker compose run` uses the default project name, and the `app_node_modules` volume (`docker-compose.yml`) persists by design | EWM-239 |
-| Continuous integration › Runners | Steps use only what every runner target guarantees; tooling in containers | Not met | The `ci.yml` check jobs run `aws ecr-public get-login-password` on the runner. The AWS CLI ships with the hosted image and is not among what internal runners guarantee (Docker, Compose) | EWM-239 |
-| Continuous integration › Runners | Capped-registry login through an OIDC login-only role, in a Docker configuration of the job's own; anonymous pull with a warning when no login is possible | Not met | `ci.yml` anchors `aws-credentials`/`ecr-public-login` log in to the shared Docker configuration (no `DOCKER_CONFIG`). No fallback exists: on a fork pull request the credentials step fails the job. The role's permissions are hand-maintained (`infra/README.md` "Check the CI images role"), so they are not in the repository | EWM-239 |
+| Continuous integration › Runners | A `workflow_dispatch` workflow offers an unticked "GitHub-hosted for this run" checkbox | Deviation (decided) | The repository is public, so every job runs on GitHub-hosted runners and each job pinned to them says why beside its `runs-on`; Jose Diaz decided at promotion on 5 Dec 2026 not to bring the runner-target and persistent-runner rules while it is. The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Continuous integration › Runners | Every job follows the selected target, deployments included; only `runner-target` and outside-network jobs pin hosted runners, each with a comment saying why | Deviation (decided) | The repository is public, so every job runs on GitHub-hosted runners and each job pinned to them says why beside its `runs-on`; Jose Diaz decided at promotion on 5 Dec 2026 not to bring the runner-target and persistent-runner rules while it is. The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Continuous integration › Runners | Persistent runners: workspace cleaned before checkout; per-job Compose project names; volumes removed afterwards | Deviation (decided) | The repository is public, so every job runs on GitHub-hosted runners and each job pinned to them says why beside its `runs-on`; Jose Diaz decided at promotion on 5 Dec 2026 not to bring the runner-target and persistent-runner rules while it is. The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Continuous integration › Runners | Steps use only what every runner target guarantees; tooling in containers | Deviation (decided) | The repository is public, so every job runs on GitHub-hosted runners and each job pinned to them says why beside its `runs-on`; Jose Diaz decided at promotion on 5 Dec 2026 not to bring the runner-target and persistent-runner rules while it is. The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
+| Continuous integration › Runners | Capped-registry login through an OIDC login-only role, in a Docker configuration of the job's own; anonymous pull with a warning when no login is possible | Deviation (decided) | The repository is public, so every job runs on GitHub-hosted runners and each job pinned to them says why beside its `runs-on`; Jose Diaz decided at promotion on 5 Dec 2026 not to bring the runner-target and persistent-runner rules while it is. The entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Continuous integration › Runners | CI runs the workflow linter over every workflow and GitHub's full-SHA pin policy | Not met | No actionlint in `Makefile`/`ci-stages.sh`. Every external action is named by its full commit with the release beside it (EWM-205); GitHub's pin policy is a hosting setting this report did not read | EWM-204 |
-| Supply chain › CI | Every job declares least-privilege `permissions`, starting from `{}` | Not met | `ci.yml`: top-level `permissions: {}` and every job declares. `deploy.yml`: a workflow-level grant (`id-token: write`, `contents: read`, `actions: read`, `checks: read`), and job `deploy` declares none | EWM-244 |
-| Supply chain › CI | Checkouts set `persist-credentials: false` unless a listed exception gives the reason | Not met | No `actions/checkout` step in `ci.yml` or `deploy.yml` sets it, and no exception is listed | EWM-244 |
 | Supply chain › CI | A job that can obtain cloud credentials runs only after the action-pin checks have passed | Not assessed | The repository/organisation Actions pin policy is a hosting setting, not in the repository nor among the facts read on 30 Nov 2026 | — |
 | Supply chain › CI | Each environment's deployment assumes its own role; the production role trusts only the production branch; checks get read-only roles | Deviation (proposed) | One role (`github-action`) publishes both environments, as `specs/decisions/production-on-s3-and-cloudfront.md` decides. The check jobs use their own login-only role (`CI_IMAGES_ROLE_ARN`). The proposed entry is in [the deviations record](development-standards-deviations.md). | Deviation entry |
 | Supply chain › CI | External actions pinned by full commit SHA with release comment; GitHub's pin policy on | Not assessed | Every external action in `ci.yml` and `deploy.yml` is named by its full commit with the release in a trailing comment (EWM-205); only `./.github/actions/select-runner` is referred to by path. Whether GitHub's pin policy is on is a hosting setting this report did not read | — |
