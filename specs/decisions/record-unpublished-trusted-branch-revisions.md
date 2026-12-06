@@ -26,9 +26,12 @@ environment selection is skipped, via a shared `&publish_only` anchor
 (`${{ inputs.mode == 'publish' }}`) applied to each of them. That covers
 every step that touches AWS, CDK, S3 or CloudFront, and also the
 publication gate and the checked-export download
-([Publish the export CI already checked, not a second build](/specs/decisions/publish-the-checked-export.md)): both refuse a revision
-whose checks did not pass, which is exactly the revision a record run
-reports, and a record run publishes nothing for the gate to protect.
+([Publish the export CI already checked, not a second build](/specs/decisions/publish-the-checked-export.md)): the gate refuses a
+malformed revision or one that is not on the dispatched branch, and the
+step resolving the CI run whose export is downloaded refuses a revision
+whose push's checks did not pass, which is
+exactly the revision a record run reports, and a record run publishes
+nothing for the gate to protect.
 
 `dispatch-deploy` and `record-unpublished` are mutually exclusive by
 construction, not by an explicit check against each other. GitHub
