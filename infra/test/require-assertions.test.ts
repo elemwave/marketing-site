@@ -33,7 +33,8 @@ afterAll(() => {
 function runFixture(): { exitStatus: number | null; outcome: (title: string) => { status?: string; message: string } } {
     const outputFile = path.join(reportDir, 'report.json');
     // This run's worker marker is dropped so the child is an ordinary run.
-    const { JEST_WORKER_ID: _worker, ...env } = process.env;
+    const env = { ...process.env };
+    delete env.JEST_WORKER_ID;
     const child = spawnSync(
         process.execPath,
         [require.resolve('jest/bin/jest'), '--roots', path.dirname(fixture), '--testMatch', '**/*.fixture.ts', '--json', '--outputFile', outputFile],
