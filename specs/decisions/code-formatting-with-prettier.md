@@ -12,7 +12,8 @@ The gate itself, its tiers and how CI is held to it, are recorded in [Run the ve
 ## Decision
 
 - **Prettier is the one formatter**, for every TypeScript, JavaScript, JSON, CSS and Markdown file the repository's own people and agents write.
-  It is held at one exact version, `3.10.2`, as a development dependency of `projects/marketing`, locked in that workspace's lock file and installed by `make deps-workspace`.
+  It is held at one exact version, with no range, as a development dependency of `projects/marketing`, locked at that version in that workspace's lock file and installed by `make deps-workspace`.
+  The version moves only together with a `make format` run in the same change, and no other workspace declares it.
 - **One run over the whole tree.**
   `scripts/format-tree.sh` runs Prettier once from the repository root, over `.`, in a one-shot container of the pinned Node image, so `infra/`, `tools/`, `scripts/`, `docs/`, `specs/`, the root documents and the app are covered by the same invocation.
   `make format` applies it and `make format-check` checks it; the gate's `Format` stage runs the first and CI's `Format` job the second.
