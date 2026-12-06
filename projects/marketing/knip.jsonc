@@ -19,6 +19,9 @@
     // scripts/check-duplication-budgets.sh, at the repository root, runs the
     // jscpd binary this workspace installs.
     "jscpd",
+    // scripts/format-tree.sh, at the repository root, runs the prettier binary
+    // this workspace installs.
+    "prettier",
     // tools/ tests load it with createRequire anchored on this package.json.
     "yaml",
     // scripts/check-live-publication.mjs imports it; it is installed as the
