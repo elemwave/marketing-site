@@ -151,6 +151,10 @@ network, Deploy's publication gate, fetches from a public repository.
 | `make e2e-update-visuals`                        | Approve an intended visual change by rewriting the visual baselines | Run `make app-build` first; commit the changed images with the change |
 | `make performance-budget`                        | The static export against the performance budget   | Run `make app-build` first                        |
 
+A `FILES` or `PATHS` narrows only a check run directly: `make ci`, `make cheap-tier` and
+`make ci-stage` run every stage over the whole tree, whatever either is set to on their
+command line or in the environment.
+
 `make test-app` is the coverage-gated whole suite and cannot name files.
 A named app test file is run through the Compose `app` service, which
 bind-mounts `projects/marketing/` and, read-only, the shared `config/`
