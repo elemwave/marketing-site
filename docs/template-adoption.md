@@ -134,11 +134,9 @@ Not brought, because the cost is out of proportion:
   tests; the second is a rewrite of a release path that works. Brought in when
   a stage other than the browser tests costs a gate run more than once in a
   month, or a release fails for a reason a tested script would have caught.
-- **Type-aware lint for unawaited promises, and a lint for undefined Tailwind
-  classes**: the first reports nothing here and Boards set it aside; a hand
-  check for the second found every token defined
-  (`projects/marketing/app/globals.css`). Brought in when a defect is traced to
-  an unawaited promise or to an undefined Tailwind class.
+- **A lint for undefined Tailwind classes**: a hand check found every token
+  defined (`projects/marketing/app/globals.css`). Brought in when a defect is
+  traced to an undefined Tailwind class.
 - **A report of resources changed by hand, and telling the pipeline which files
   nearly every card changes**: no case of either is recorded. Brought in when
   the first case of either is recorded.
