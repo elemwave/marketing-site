@@ -17,12 +17,12 @@ An entry marked as decided records a decision a person has already taken.
 
 - **Documentation links are not checked in CI** (required from `D2`: CI checks that every relative link in the README, `docs/` and `specs/` resolves, with decision records, specifications and skills cited as links and root paths written from `/`).
   Proposed, awaiting Jose Diaz's confirmation.
-  The repository tracks 51 Markdown files, and the README, `docs/` and `specs/` hold 38 relative inline links, both measured at `a579d0dc4e6192898aaaa8a6b68a0462ca6ce94f`.
+  The repository tracks 53 Markdown files, and the README, `docs/` and `specs/` hold 39 relative inline links, both measured at `3cf9b3d81367f43c7959ac460b36d161b63cdc0b`.
   A scan on 30 Nov 2026, recorded on card EWM-217, found only the references that card corrected, and that card has landed.
   Reopen when: a dangling reference is found again after EWM-217 has landed.
 - **The agent guidance has no size budget checked in CI** (required from `D2` in a project worked by agents).
   Proposed, awaiting Jose Diaz's confirmation.
-  `FRAMEWORK.local.md` is 169 lines, measured at `a579d0dc4e6192898aaaa8a6b68a0462ca6ce94f`.
+  `FRAMEWORK.local.md` is 225 lines, measured at `3cf9b3d81367f43c7959ac460b36d161b63cdc0b`.
   Reopen when: `FRAMEWORK.local.md` passes 300 lines.
 - **No glossary of the product's own terms** (required from `D2` in a project worked by agents: a glossary at the repository root that the agent guidance points to).
   Proposed, awaiting Jose Diaz's confirmation.
