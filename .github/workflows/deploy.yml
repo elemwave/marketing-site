@@ -424,6 +424,11 @@ jobs:
       - name: Observe the live environment
         if: *publish_only
         working-directory: projects/marketing
+        env:
+          # The checked export just published, which the live pages are
+          # compared with. Not PUBLISHED_EXPORT_DIRECTORY, which holds the
+          # previous publication's pages.
+          CHECKED_EXPORT_DIRECTORY: out
         run: node scripts/check-live-publication.mjs
 
       - name: Report the published site
