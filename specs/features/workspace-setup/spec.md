@@ -518,7 +518,9 @@ gives the same verdict.
 `make lint` SHALL check every JavaScript source and test file under
 `tools/` against rules suited to plain Node.js tooling, as well as
 `projects/marketing` under that project's own, web-framework-specific
-rules.
+rules. It SHALL hold `tools/` to the same written length and complexity
+limits as the app, its tests apart from the length limit, against the list of
+accepted findings `tools/eslint-suppressions.json`.
 
 #### Scenario: A file under tools/ violates a rule
 
@@ -695,7 +697,9 @@ JavaScript and the root scripts SHALL be read under rules for the runtime each
 runs in. Both areas SHALL be read whole on every run: `FILES` narrows the app
 only, stays relative to the app, and an entry that leaves the app or names
 `infra/…` is not handed to the app's lint. The lint SHALL read no synthesis
-output, coverage report, dependency or browser-test output.
+output, coverage report, dependency or browser-test output. Both areas SHALL be
+held to the same written length and complexity limits as the app, their tests
+apart from the length limit, against each area's own list of accepted findings.
 
 #### Scenario: A file under infra/ or the root scripts breaks a rule
 
@@ -756,27 +760,99 @@ list of accepted findings, never silenced inline.
 - **AND** a comment that closes a suppression or declares a global, with no
   reason, raises nothing
 
-### Requirement: The complexity plugin's version is tied to its reading
+### Requirement: The lint pass holds every file to a written length limit, tests apart
 
-The complexity rules' plugin is loaded only by the code-shape complexity pass,
-so the lint pass and the complexity pass must not be satisfiable out of step.
+`make lint` SHALL fail on a JavaScript or TypeScript file longer than 800 lines,
+counting every line, in each area it reads: the app, `tools/`, `infra/` and the
+root `scripts/`. The limit SHALL be a number written in each area's lint
+configuration. Unit tests, browser specs and their helpers and fixtures SHALL
+NOT be held to it. Because it is an ordinary lint rule, a narrowed
+`make lint FILES="…"` SHALL judge it over the app files it names.
 
-#### Scenario: The locked plugin version differs from the measured one
+#### Scenario: A source file grows past the limit
 
-- **WHEN** the lint pass or the complexity pass runs and the lock file resolves
-  the complexity rules' plugin at a version other than its recorded version
-- **THEN** the pass fails
-- **AND** the output names both versions and the complexity commands to run
+- **WHEN** the lint pass reads a source file of 801 lines in any of the four
+  areas, and the area's list of accepted findings does not hold it
+- **THEN** the lint pass fails, naming the file, the length rule and the limit
+  of 800
+- **AND** a file of 800 lines raises no length finding
 
-#### Scenario: The plugin version matches its record
+#### Scenario: A test file is longer than the limit
 
-- **WHEN** the locked and recorded versions are equal
-- **THEN** neither pass is affected
+- **WHEN** a unit test, browser spec, test helper or test fixture is longer than
+  800 lines
+- **THEN** the lint pass raises no length finding for it
 
-#### Scenario: The complexity baseline is re-recorded
+### Requirement: The lint pass holds every function to a written complexity limit, tests included
 
-- **WHEN** the complexity baseline is updated or its drift applied
-- **THEN** the locked plugin version is recorded with it
+`make lint` SHALL fail on a function whose cognitive complexity is above 15, in
+source and test files alike, in each area it reads: the app, `tools/`, `infra/`
+and the root `scripts/`, with the same measure and the same limit in each,
+written in each area's lint configuration. In the app it SHALL also apply every
+other rule the complexity rule set recommends, its rules against a test with no
+assertion and a skipped test included, except to the planted runner-refusal
+fixtures, which the ordinary rules still read. A narrowed
+`make lint FILES="…"` SHALL judge them over the app files it names.
+
+#### Scenario: A function grows past the limit
+
+- **WHEN** the lint pass reads a function scoring 16 in a source file or a test
+  in any of the four areas, and the area's list of accepted findings does not
+  hold it
+- **THEN** the lint pass fails, naming the file, the function's line, the
+  complexity rule and the limit of 15
+- **AND** a function scoring 15 raises no complexity finding
+
+#### Scenario: A narrowed lint names an app file over a limit
+
+- **WHEN** `make lint FILES="…"` names an app file over the length or the
+  complexity limit
+- **THEN** the lint pass fails for it, as for any other lint finding
+- **AND** `infra/`, `tools/` and the root `scripts/` are still read whole
+
+### Requirement: Findings already in the code are held in the linter's own list of accepted findings, under a dated plan to clear it
+
+Each lint area SHALL keep its findings of the length rule, the complexity rule
+and, in the app, the rest of the complexity rule set, already in the code, in
+ESLint's own list of accepted findings, `eslint-suppressions.json` beside its
+configuration, which every lint invocation names. A finding the list does not
+hold, or a count above the held one, SHALL fail the lint. A held finding that
+no longer occurs SHALL fail a lint that reads its file, with ESLint's own
+message, and `make lint` SHALL then name `make lint-suppressions`. A missing or
+malformed list SHALL fail the lint. `make lint` reads every area before it
+fails. Only `make lint-suppressions` SHALL write the lists: it re-records every
+area whole, never from `FILES`, gives the same lists when run twice over an
+unchanged tree, writes an area with nothing to hold as an empty list, and exits
+non-zero naming the area when one cannot be recorded. The gate and CI SHALL
+never write a list. The code-shape decision record SHALL state what the lists
+hold, the plan to reduce them to zero and its target date.
+
+#### Scenario: A change adds a finding the list does not hold
+
+- **WHEN** a change adds a length or complexity finding, or another finding of
+  the complexity rule set in the app, or raises a file's count above the held
+  one
+- **THEN** the lint pass fails, naming the file and the rule
+
+#### Scenario: A held finding is fixed
+
+- **WHEN** the lint pass reads a file whose held finding no longer occurs
+- **THEN** the lint pass fails, saying the list holds suppressions that do not
+  occur anymore, and `make lint` names `make lint-suppressions`
+- **AND** an entry for a file the lint no longer reads stays until the next
+  re-recording removes it
+
+#### Scenario: The list is missing or malformed
+
+- **WHEN** an area's list is missing or cannot be read
+- **THEN** that area's lint fails rather than passing with nothing held
+
+#### Scenario: The lists are re-recorded
+
+- **WHEN** a person runs `make lint-suppressions`
+- **THEN** every area's list holds the present findings of the rules it may
+  hold, and no finding of any other rule
+- **AND** running it again over an unchanged tree changes no list
 
 ### Requirement: The cheap tier runs on its own
 
@@ -943,8 +1019,9 @@ The formatter's own ignore file, `.prettierignore`, SHALL be the only list this
 repository writes of what the formatter leaves alone, each exclusion beside a
 comment giving its reason. It SHALL exclude by name `FRAMEWORK.md`, `AGENTS.md`,
 `CLAUDE.md`, `GEMINI.md`, `docs/aircury/`, `.agents/`, `.claude/`, every lock
-file, `projects/marketing/public/`, `skills-lock.json` and the three code-shape
-baselines the shape tooling rewrites itself. The formatter SHALL also read the
+file, `projects/marketing/public/`, `skills-lock.json`, the duplication budgets
+and the lists of accepted findings ESLint writes (`eslint-suppressions.json`),
+which their tooling rewrites itself. The formatter SHALL also read the
 root `.gitignore`, so untracked output is left alone without being repeated.
 No gate script, Make target or CI step SHALL name a formatted area or an
 exclusion of its own. Shell scripts, the `Makefile`, YAML and every language
@@ -967,10 +1044,11 @@ extension is added there on purpose. Markdown prose SHALL keep its author's line
   `CITATION.cff`
 - **THEN** neither `make format` nor CI's check changes or reports it
 
-#### Scenario: A code-shape baseline is re-recorded
+#### Scenario: A list of accepted findings or the duplication budgets are re-recorded
 
-- **WHEN** a code-shape baseline is re-recorded and nothing else changes
-- **THEN** CI's format check still passes
+- **WHEN** `make lint-suppressions` re-records the lists of accepted findings,
+  or the duplication budgets are re-recorded, and nothing else changes
+- **THEN** neither `make format` nor CI's check changes or reports them
 
 #### Scenario: A person asks what the formatter leaves alone
 
