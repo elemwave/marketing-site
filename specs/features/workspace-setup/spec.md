@@ -474,28 +474,33 @@ reads the tree without running it and leaves nothing behind, so a second run
 gives the same verdict.
 
 #### Scenario: A finding in application code
+
 - **WHEN** a tracked application file holds a pattern one of the rule sets
   reports, and no suppression of that rule covers it
 - **THEN** the stage fails
 - **AND** the analyser's output names the rule and the file, with the line
 
 #### Scenario: A finding in a test file
+
 - **WHEN** the same pattern is in a tracked test file, a browser test under
   `e2e`, or a test fixture
 - **THEN** the stage fails as it does for application code
 
 #### Scenario: A suppressed finding
+
 - **WHEN** a finding's line carries the analyser's inline suppression of
   exactly that one rule, with its reason beside it
 - **THEN** that finding does not fail the stage
 - **AND** a finding of any other rule on the same line still does
 
 #### Scenario: The registry cannot be reached
+
 - **WHEN** the registry cannot be reached or does not return the rule sets
 - **THEN** the stage fails on the analyser's own non-zero status, showing its
   own message saying why, and never reports a pass
 
 #### Scenario: A tracked file cannot be parsed
+
 - **WHEN** the analyser cannot parse a tracked file it reads
 - **THEN** strict mode fails the stage, and the analyser's verbose output names
   the file, even where its closing summary reads as a completed scan
@@ -503,6 +508,7 @@ gives the same verdict.
   because no rule could match it, so it passes whether it parses or not
 
 #### Scenario: Nothing is found
+
 - **WHEN** the analyser reports no finding
 - **THEN** the stage passes, and its log holds the analyser's own summary
   reporting none
