@@ -105,7 +105,7 @@ An entry marked as decided records a decision a person has already taken.
   - Failing a concurrent infrastructure test (`it.concurrent`) that makes no assertion: Jest runs no `beforeEach` hook for it, and no infrastructure test is concurrent.
   - Failing the unit, infrastructure and browser test runs on the runner's own deprecations, notices and warnings.
 
-  No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity lint's test rules in `make shape-complexity`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
+  No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity rule set's test rules in `make lint`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
   Reopen when: a focused, to-do or skipped test, or an unread runner deprecation, is found to have let a defect through.
 
 - **Time-boxed audit exceptions record a start date** (required "at every level" by "Security": a time-boxed exception is versioned data with a start date and an expiry no more than a month later).
@@ -120,3 +120,10 @@ An entry marked as decided records a decision a person has already taken.
   Proposed, awaiting Jose Diaz's confirmation.
   EWM-208 replaced the copies of `AGENTS.md` with a pointer, as the example project does, in the project-owned section only: that section sends the reader to `AGENTS.md` and `FRAMEWORK.local.md`. The framework-managed section, which framework updates manage, is still repeated word for word from `AGENTS.md`. `GEMINI.md` was deleted, unused. The card gives no reason for a pointer over an import.
   Reopen when: a run started through `CLAUDE.md` breaks a rule that only `AGENTS.md` states.
+- **The code-shape gates do not reach every file** (development standards, "Static analysis › Code shape": the gates reach all the code in the repository, not only the application, infrastructure code and the CI gate's own scripts included).
+  File length and complexity are held by the lint in the app, `tools/`, `infra/` and the root `scripts/`, in every JavaScript and TypeScript file the lint reads there (EWM-227). Not brought:
+  - Duplication is measured in the app and `infra/` only (`SCANNED_PATHS` in `scripts/check-duplication-budgets.sh`), not in `tools/` or the root `scripts/`. Widening it means new areas in `duplication-budgets.json` and their figures, a change to the duplication gate the card left alone, and no clone there is recorded.
+  - Shell scripts are measured for neither length nor complexity: no stock rule of the linters the repository runs reads a shell script's length, and ShellCheck judges correctness, not shape.
+
+  Merit assessment adopted under `Skip clarifications`, EWM-227, 6 Dec 2026.
+  Reopen when: a clone is found in `tools/` or the root `scripts/`, the duplication check moves to its tool's own threshold setting, or a stock rule that reads a shell script's length is available to the gate.
