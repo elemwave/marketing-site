@@ -738,3 +738,11 @@ made.
 #### Scenario: A skipped test
 - **WHEN** a test is skipped, unconditionally or by its condition
 - **THEN** neither run fails it for making no assertion
+
+#### Scenario: A concurrent test in the infrastructure test run
+- **WHEN** a test in the infrastructure test run is declared concurrent
+  (`it.concurrent` or `test.concurrent`) and completes without an assertion
+- **THEN** the run does not fail it for that, because Jest runs no
+  `beforeEach` hook for a concurrent test and the guard is such a hook
+- **AND** the unit test run still fails a concurrent test that makes no
+  assertion

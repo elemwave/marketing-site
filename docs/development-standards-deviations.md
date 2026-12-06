@@ -48,6 +48,7 @@
   - Failing a run on a to-do test.
   - Failing a run on a skip that gives no reason, beyond what the complexity lint's test rules already report.
   - Refusing a focused test in the infrastructure test run.
+  - Failing a concurrent infrastructure test (`it.concurrent`) that makes no assertion: Jest runs no `beforeEach` hook for it, and no infrastructure test is concurrent.
   - Failing the unit, infrastructure and browser test runs on the runner's own deprecations, notices and warnings.
 
   No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity lint's test rules in `make shape-complexity`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
