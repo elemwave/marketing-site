@@ -67,7 +67,7 @@ describe("CI parity with the local gate", () => {
   const checkStages = stages.filter((stage) => stage.check !== "");
 
   it("reads the declaration and the workflow it is meant to compare", () => {
-    expect(stages).toHaveLength(18);
+    expect(stages).toHaveLength(16);
     expect(jobs.length).toBeGreaterThanOrEqual(4);
     expect(checkJobs.length).toBeGreaterThanOrEqual(4);
   });

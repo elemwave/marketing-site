@@ -60,10 +60,6 @@ export default defineConfig({
         // owed: untested on 2026-12-05; lifted by a test that covers it.
         "../../scripts/red-run/vitest-junit.mjs",
         // owed: untested on 2026-12-05; lifted by a test that covers it.
-        "scripts/check-shape-lint.mjs",
-        // owed: untested on 2026-12-05; lifted by a test that covers it.
-        "scripts/check-shape-plugin-pin.mjs",
-        // owed: untested on 2026-12-05; lifted by a test that covers it.
         "scripts/write-serve-headers.mjs",
       ],
       thresholds: {
