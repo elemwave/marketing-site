@@ -163,8 +163,8 @@ layer cache keeps it.
 ### Requirement: Repository-level checks refuse a stale workspace install
 
 Each repository-level check that reads a workspace install, namely the
-infrastructure type-check, the app tests with coverage, the infrastructure
-tests, the dependency audit and the duplication check, SHALL refuse to run when the workspace it reads
+infrastructure type-check, the infrastructure lint, the app tests with coverage,
+the infrastructure tests, the dependency audit and the duplication check, SHALL refuse to run when the workspace it reads
 is not known to match its declared dependencies. It SHALL fail before
 producing a result, name the out-of-date workspace and the command that
 refreshes it, and change nothing in the working tree. Checks that run inside
@@ -520,7 +520,7 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
 
 #### Scenario: A suppression suppresses nothing
 - **WHEN** a lint-suppression comment suppresses no finding
-- **THEN** the lint pass fails on the warning the linter reports for it
+- **THEN** the lint pass fails on the error the linter reports for it
 
 #### Scenario: A narrowed lint names a file the lint does not read
 - **WHEN** `FILES` names a file the lint ignores or has no configuration for,
@@ -538,6 +538,66 @@ test files excepted. `make typecheck` SHALL check the app under `strict`,
   own route validator for its own use
 - **THEN** that generated file is not checked, and the type check reads the
   route validator the build generates instead
+
+### Requirement: The lint pass covers the infrastructure code and the gate's own scripts
+`make lint` SHALL read every TypeScript and JavaScript source and test file
+under `infra/` and every JavaScript file under the root `scripts/`, and SHALL
+fail on any finding there, warnings included. Under `infra/` it SHALL hold the
+app's code rules: no explicit `any`, no type-only import without its `type`
+marker, and no non-null assertion outside `infra/test/`. The infrastructure's
+JavaScript and the root scripts SHALL be read under rules for the runtime each
+runs in. Both areas SHALL be read whole on every run: `FILES` narrows the app
+only, stays relative to the app, and an entry that leaves the app or names
+`infra/…` is not handed to the app's lint. The lint SHALL read no synthesis
+output, coverage report, dependency or browser-test output.
+
+#### Scenario: A file under infra/ or the root scripts breaks a rule
+- **WHEN** the lint pass runs and a file under `infra/` holds an explicit
+  `any`, a type-only import without its marker, a non-null assertion outside
+  `infra/test/`, or cannot be parsed, or a root script breaks a plain Node.js
+  tooling rule or cannot be parsed
+- **THEN** the lint pass fails, naming the file and the rule or the parse error
+- **AND** with no such finding, it reports no problem for either area, the same
+  on a second run and after a synthesis or a test run
+
+#### Scenario: A narrowed lint names an infrastructure file or a root script
+- **WHEN** `make lint` runs with `FILES` naming an app file beside
+  `../../infra/index.ts` or a root script spelt `../../scripts/…`
+- **THEN** the app's lint reads only the app file, and the infrastructure and
+  the root scripts are still read in full
+- **AND** when no entry is left for the app's lint, it reads the whole app
+
+### Requirement: The lint pass rejects a promise nobody awaits or handles
+In the app and under `infra/`, `make lint` SHALL fail on a promise that is
+neither awaited, returned, given a rejection handler nor marked with `void` as
+deliberately discarded, and on an async function passed where a callback
+returning nothing is expected, in product code and tests alike. These rules
+read the project's type information; a file the type configuration does not
+cover, and the plain JavaScript of `tools/` and the root `scripts/`, are read
+by every other rule and never fail for want of type information.
+
+#### Scenario: A promise is left unawaited
+- **WHEN** a file of the app, a unit test, a browser spec or a TypeScript file
+  under `infra/` starts a promise nobody awaits or handles, or passes an async
+  function as a callback returning nothing
+- **THEN** the lint pass fails, naming the file and the rule
+- **AND** a promise that is awaited, returned, caught or discarded with `void`
+  raises nothing
+
+### Requirement: Every inline suppression gives its reason
+In every area `make lint` reads (the app, `tools/`, `infra/` and the root
+`scripts/`), an inline suppression comment of any form SHALL give its reason in
+the comment itself, after ` -- `, and a suppression that suppresses nothing
+SHALL fail the lint. A reason written in a separate comment does not count.
+First findings of the lint's rules are fixed, or kept in ESLint's own recorded
+list of accepted findings, never silenced inline.
+
+#### Scenario: A suppression gives no reason or silences nothing
+- **WHEN** a file in any linted area holds an `eslint-disable` comment naming a
+  rule and no reason in the same comment, or one that silences no finding
+- **THEN** the lint pass fails, naming the file
+- **AND** a suppression that names its rule and gives its reason after ` -- `
+  raises nothing and still silences the rule
 
 ### Requirement: The complexity plugin's version is tied to its reading
 The complexity rules' plugin is loaded only by the code-shape complexity pass,
