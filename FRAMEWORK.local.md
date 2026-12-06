@@ -89,40 +89,29 @@ That extra state changes product behaviour and must come from the card,
 a clarification,
 or a separate product decision.
 
-## Shape complexity is not the lint command
+## The complexity rule set is part of the lint
 
-`make lint` loads `projects/marketing/eslint.config.mjs`.
-It does not load `eslint-plugin-sonarjs`.
+`make lint` holds file length and complexity in each of its four areas: the
+app, `tools/`, `infra/` and the root `scripts/`. Each area's ESLint
+configuration writes `max-lines` at 800 and `sonarjs/cognitive-complexity`
+at 15, and the app's also runs every rule `eslint-plugin-sonarjs`
+recommends. There is no second, shape-only ESLint pass.
 
-`make shape-complexity` loads `projects/marketing/eslint.shape.config.mjs`,
-which imports `sonarjs.configs.recommended` and ratchets new findings
-against `shape-lint-baseline.json`.
-That is the pass the merge gate's `shape` job runs.
+Findings already in the code are held in each area's
+`eslint-suppressions.json`, which every lint invocation names with
+`--suppressions-location`.
 
 A bump of `eslint-plugin-sonarjs`, or of a rule that plugin newly
-recommends, is a change to what the shape pass measures.
-Run `make shape-complexity` to read the new measurement.
-A green `make lint` after that bump does not speak to the shape job.
+recommends, is a change to what `make lint` measures: it shows there as new
+findings, or as held findings that no longer occur (ESLint exits 2 and
+`make lint` names `make lint-suppressions`).
+Run `make lint` to read the new measurement, then `make lint-suppressions`,
+which re-records every area's list from the whole tree, and review its diff
+before committing it with the bump.
+Only `make lint-suppressions` writes the lists; the gate and CI never do.
 
-The two configs are deliberately separate: the ordinary lint pass fails
-on any finding, and the shape pass only fails on findings the baseline
-does not already record.
-Do not treat an `eslint-plugin-*` version bump as a lint-command trigger
-until the config that actually imports the plugin has been identified.
-The same split applies to any later analyser that is added only to the
-shape config.
-
-The safeguard is mechanical: `projects/marketing/shape-plugin-version.json`
-records the `eslint-plugin-sonarjs` version the baseline was last measured
-with.
-`make lint` and `make shape-complexity` both fail when `package-lock.json`
-resolves a different version, naming the commands to run.
-Run `make shape-complexity`, then `make shape-complexity-update`, which
-re-records the version together with the baseline; the record moves in no
-other way.
-
-A dependency-maintenance run that ships the plugin bump without the
-shape reading leaves the merge gate to discover the new recommended
+A dependency-maintenance run that ships the plugin bump without reading
+`make lint` leaves the merge gate to discover the new recommended
 rule, and the small in-family code fix the card already allows then
 arrives as a review finding instead of in the same batch.
 
