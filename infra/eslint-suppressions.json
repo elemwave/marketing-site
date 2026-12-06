@@ -1,0 +1,7 @@
+{
+  "declared-security-headers.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  }
+}

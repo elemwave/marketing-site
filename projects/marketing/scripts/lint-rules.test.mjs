@@ -43,6 +43,16 @@ const REQUIRE_DESCRIPTION = "@eslint-community/eslint-comments/require-descripti
 
 const eslint = new ESLint({ cwd: projectRoot });
 
+/**
+ * The lint as `npm run lint` runs it, with the findings already in the code held
+ * in the app's list of accepted findings (EWM-227), which this case's files appear in.
+ */
+const eslintHoldingAcceptedFindings = new ESLint({
+  cwd: projectRoot,
+  applySuppressions: true,
+  suppressionsLocation: "eslint-suppressions.json",
+});
+
 async function lint(filePath, source) {
   const [result] = await eslint.lintText(source, {
     filePath: path.join(projectRoot, filePath),
@@ -261,7 +271,7 @@ export const probeExported = 1;
           );
         }
       }
-      const results = await eslint.lintFiles(
+      const results = await eslintHoldingAcceptedFindings.lintFiles(
         PRESENT_SUPPRESSIONS.map((filePath) => path.join(projectRoot, filePath)),
       );
       expect(results.flatMap((result) => result.messages)).toEqual([]);
