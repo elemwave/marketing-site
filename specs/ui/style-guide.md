@@ -535,8 +535,8 @@ narrowest viewports rather than being clipped by the band.
   component sets its own `justify-center` for it. The shared `Footer` still
   carries `margin-top: auto` (`mt-auto`) as a fallback anchor. On a page
   already taller than the viewport, there is no leftover space for any of
-  these rules to consume, so its flow and the point the footer appears stay
-  exactly as before.
+  these rules to consume, so its flow and the point the footer appears are
+  the ones its own content sets.
   The last-resort failure screen is the one document the root layout does not
   frame: it supplies its own `<main id="main-content">`, so the same id rules
   centre its band in the viewport with no header or footer around it.

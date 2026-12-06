@@ -95,8 +95,9 @@ appearance and the page's scrolling behaviour MUST be unchanged.
 - **WHEN** a visitor opens a page that carries the site footer, and that
   page's own content is at least as tall as the visitor's browser window
 - **THEN** the footer appears only once the visitor scrolls to the end of the
-  content, exactly as before
-- **AND THEN** the page's visible content and scrolling length are unchanged
+  content
+- **AND THEN** the shell adds nothing to the page's visible content or
+  scrolling length
 
 ### Requirement: In-page destinations honour the visitor's reduced-motion preference
 

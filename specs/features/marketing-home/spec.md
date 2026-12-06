@@ -166,7 +166,7 @@ unchanged, whether that section shows an item or none.
   than three centred
 - **AND** each label is centred under its circle and wraps rather than
   widening its tab, and no tab overlaps another or leaves the screen
-- **AND** at 640 px and wider each tab is as wide as its label, as before
+- **AND** at 640 px and wider each tab is as wide as its label
 
 #### Scenario: Assistive technology reads the item tabs
 - **WHEN** either section's items are shown, at any point
@@ -713,7 +713,8 @@ only the pictures that are visible in the first view.
 
 #### Scenario: Visitor opens contact or a legal page
 - **WHEN** a visitor first opens contact or a legal page
-- **THEN** first-load picture fetching on that page is unchanged
+- **THEN** this requirement places no limit on that page's first-load picture
+  fetching
 
 ### Requirement: Science section is titled by what it shows
 

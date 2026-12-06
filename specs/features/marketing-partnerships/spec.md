@@ -124,7 +124,8 @@ priority only the pictures that are visible in the first view.
 
 #### Scenario: Visitor opens contact or a legal page
 - **WHEN** a visitor first opens contact or a legal page
-- **THEN** first-load picture fetching on that page is unchanged
+- **THEN** this requirement places no limit on that page's first-load picture
+  fetching
 
 ### Requirement: Organisation marks are published at the size they are shown
 
