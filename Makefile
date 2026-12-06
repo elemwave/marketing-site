@@ -135,14 +135,48 @@ format-check: ## Check the tree's layout with the pinned Prettier, changing noth
 	@$(repo-run) 'sh scripts/format-tree.sh --check'
 
 .PHONY: lint
-lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx" narrows the app only), and check both manifests' packages
-	docker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))
-	docker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools
+lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx" narrows the app only), reading every area before it fails, then check both manifests' packages
 	$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'
-	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra
-	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts
+	@status=0; unused=0; \
+	docker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES)) || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	[ "$$unused" = 0 ] || echo 'An area exited 2. If the output above names suppressions that do not occur anymore, make lint-suppressions removes them; it also records every current finding of the held rules, so review its diff.'; \
+	exit $$status
 	$(repo-run) 'cd projects/marketing && node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'
 	$(repo-run) 'cd infra && ../projects/marketing/node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'
+
+# Each area's list of accepted findings (eslint-suppressions.json) holds the findings of the
+# length and complexity rules, and in the app of the whole complexity rule set, already in the
+# code. ESLint writes the lists itself: `--suppress-rule` records each held rule's present count
+# (creating a missing list), then `--prune-suppressions` drops the rules and files whose findings
+# have gone; the two cannot be combined, and in the other order a missing list is refused. The
+# app's held rules are read from its configuration's `shapeRules` export. Every area is recorded
+# whole, from the directory its lint runs in, so each entry's path is the one the lint reads; the
+# repository is mounted read-write for the three areas `make lint` mounts read-only. The gate and
+# CI never run this.
+.PHONY: lint-suppressions
+lint-suppressions: ## Re-record every area's list of accepted findings (eslint-suppressions.json) over the whole tree; review the diff before committing it
+	@status=0; \
+	rules=$$(docker compose run --rm -T ${s} node --input-type=module -e 'const { shapeRules } = await import("./eslint.config.mjs"); console.log(["max-lines", ...Object.keys(shapeRules)].join(","));') || status=1; \
+	echo 'lint-suppressions: app, recording'; \
+	docker compose run --rm ${s} npx eslint --suppressions-location eslint-suppressions.json --suppress-rule "$$rules" || status=1; \
+	echo 'lint-suppressions: app, pruning'; \
+	docker compose run --rm ${s} npx eslint --suppressions-location eslint-suppressions.json --prune-suppressions || status=1; \
+	echo 'lint-suppressions: tools/, recording'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo ${s} /node_modules/.bin/eslint --config tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json --suppress-rule max-lines,sonarjs/cognitive-complexity tools || status=1; \
+	echo 'lint-suppressions: tools/, pruning'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo ${s} /node_modules/.bin/eslint --config tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json --prune-suppressions tools || status=1; \
+	echo 'lint-suppressions: infra/, recording'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/infra ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --suppress-rule max-lines,sonarjs/cognitive-complexity . || status=1; \
+	echo 'lint-suppressions: infra/, pruning'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/infra ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --prune-suppressions . || status=1; \
+	echo 'lint-suppressions: scripts/, recording'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/scripts ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --suppress-rule max-lines,sonarjs/cognitive-complexity . || status=1; \
+	echo 'lint-suppressions: scripts/, pruning'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/scripts ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --prune-suppressions . || status=1; \
+	exit $$status
 
 # Both checks run in the tools image (the Compose `tools` service), which they
 # build on first use. A FILES given on make's own command line reaches them as

@@ -139,6 +139,23 @@ function expectSuppressionSettings(config) {
   ]);
 }
 
+/**
+ * The written limits every lint area holds (EWM-227): 800 lines a file and a cognitive complexity
+ * of 15 a function, with the length limit off for the area's tests and the complexity limit not.
+ */
+async function expectWrittenLimits(area, sourceFile, testFile) {
+  plant(area, {
+    [sourceFile]: "export const probe = 1;\n",
+    [testFile]: "export const probe = 1;\n",
+  });
+  const sourceRules = (await printConfig(area, sourceFile)).rules;
+  expect(sourceRules["max-lines"]).toEqual([2, { max: 800 }]);
+  expect(sourceRules["sonarjs/cognitive-complexity"]).toEqual([2, 15]);
+  const testRules = (await printConfig(area, testFile)).rules;
+  expect(severity(testRules["max-lines"])).toBe(0);
+  expect(severity(testRules["sonarjs/cognitive-complexity"])).toBe(2);
+}
+
 const UNAWAITED =
   "async function load(): Promise<void> {}\n\nexport function start(): void {\n  load();\n}\n";
 const NON_NULL =
@@ -233,6 +250,15 @@ describe("infrastructure lint", () => {
     },
     LINT_TIMEOUT_MS,
   );
+
+  it(
+    "writes the length limit of 800 and the complexity limit of 15 in the area's configuration, the length limit off for its test path",
+    async () => {
+      expectConfigured(probeArea);
+      await expectWrittenLimits(probeArea, "probe-length.js", "test/probe-length.js");
+    },
+    LINT_TIMEOUT_MS,
+  );
 });
 
 describe("root scripts lint", () => {
@@ -286,6 +312,15 @@ describe("root scripts lint", () => {
     async () => {
       expectConfigured(probeArea);
       expectSuppressionSettings(await printConfig(probeArea, "probe-unused.mjs"));
+    },
+    LINT_TIMEOUT_MS,
+  );
+
+  it(
+    "writes the length limit of 800 and the complexity limit of 15 in the area's configuration, the length limit off for its test path",
+    async () => {
+      expectConfigured(probeArea);
+      await expectWrittenLimits(probeArea, "probe-length.js", "probe-length.test.js");
     },
     LINT_TIMEOUT_MS,
   );

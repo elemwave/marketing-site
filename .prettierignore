@@ -50,6 +50,8 @@ package-lock.json
 /duplication-budgets.json
 /projects/marketing/shape-lint-baseline.json
 /projects/marketing/shape-plugin-version.json
+# ESLint's lists of accepted findings, written with no final newline.
+eslint-suppressions.json
 
 # CDK output. infra/.gitignore keeps it out of git, but Prettier reads only the
 # root .gitignore.

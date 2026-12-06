@@ -41,10 +41,13 @@ function isAlive(pid) {
 
 /** Run the tools/ lint from `cwd` as `make lint` does, bounded by the allowance; `args` replaces its target. */
 function lintTools(cwd, args = "tools") {
-  return shAsync(`npx eslint --config tools/eslint.config.mjs ${args}`, {
-    cwd,
-    timeout: LINT_TIMEOUT_MS,
-  });
+  return shAsync(
+    `npx eslint --config tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json ${args}`,
+    {
+      cwd,
+      timeout: LINT_TIMEOUT_MS,
+    },
+  );
 }
 
 /** The recipe lines of one Makefile target: the tab-indented lines after its rule line. */
@@ -83,6 +86,10 @@ function nestedSandbox({ configOnly = false } = {}) {
   const tools = path.join(app, "tools");
   mkdirSync(tools);
   copyFileSync(path.join(ROOT, "tools/eslint.config.mjs"), path.join(tools, "eslint.config.mjs"));
+  copyFileSync(
+    path.join(ROOT, "tools/eslint-suppressions.json"),
+    path.join(tools, "eslint-suppressions.json"),
+  );
   const entries = configOnly
     ? []
     : ["audit-gate", "ci-gate", "deploy-gate", "inline-script-hashes"];
@@ -131,7 +138,10 @@ describe("tools/ lint coverage", () => {
     "exits clean when tools/ holds only its own config",
     async () => {
       const app = nestedSandbox({ configOnly: true });
-      expect(readdirSync(path.join(app, "tools"))).toEqual(["eslint.config.mjs"]);
+      expect(readdirSync(path.join(app, "tools"))).toEqual([
+        "eslint-suppressions.json",
+        "eslint.config.mjs",
+      ]);
 
       const { stdout, status } = await lintTools(app);
 
@@ -170,34 +180,108 @@ describe("tools/ lint coverage", () => {
     LINT_TIMEOUT_MS,
   );
 
+  it(
+    "writes the length limit of 800 and the complexity limit of 15 in the area's configuration, the length limit off for its test path",
+    async () => {
+      const app = nestedSandbox({ configOnly: true });
+      mkdirSync(path.join(app, "tools", "tests"));
+      writeFileSync(path.join(app, "tools", "probe.js"), "export const probe = 1;\n");
+      writeFileSync(path.join(app, "tools", "tests", "probe.js"), "export const probe = 1;\n");
+      const level = (entry) => (Array.isArray(entry) ? entry[0] : entry);
+
+      const source = await lintTools(app, "--print-config tools/probe.js");
+      const test = await lintTools(app, "--print-config tools/tests/probe.js");
+
+      expect(source.status, source.stdout).toBe(0);
+      expect(test.status, test.stdout).toBe(0);
+      const sourceRules = JSON.parse(source.stdout).rules;
+      expect(sourceRules["max-lines"]).toEqual([2, { max: 800 }]);
+      expect(sourceRules["sonarjs/cognitive-complexity"]).toEqual([2, 15]);
+      const testRules = JSON.parse(test.stdout).rules;
+      expect(level(testRules["max-lines"])).toBe(0);
+      expect(level(testRules["sonarjs/cognitive-complexity"])).toBe(2);
+    },
+    LINT_TIMEOUT_MS,
+  );
+
   it("wires the tools/ lint invocation into the Makefile's lint target, alongside the app lint", () => {
-    const body = recipe("lint");
-    expect(body).toEqual([
-      "\tdocker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))",
-      "\tdocker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools",
+    const onFailure = ' || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \\';
+    expect(recipe("lint")).toEqual([
       "\t$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'",
-      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra',
-      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts',
+      "\t@status=0; unused=0; \\",
+      "\tdocker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))" +
+        onFailure,
+      "\tdocker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools" +
+        onFailure,
+      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra' +
+        onFailure,
+      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts' +
+        onFailure,
+      "\t[ \"$$unused\" = 0 ] || echo 'An area exited 2. If the output above names suppressions that do not occur anymore, make lint-suppressions removes them; it also records every current finding of the held rules, so review its diff.'; \\",
+      "\texit $$status",
       "\t$(repo-run) 'cd projects/marketing && node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'",
       "\t$(repo-run) 'cd infra && ../projects/marketing/node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'",
     ]);
+    const { scripts } = JSON.parse(readRepoFile("projects/marketing/package.json"));
+    expect(scripts.lint).toContain("--suppressions-location eslint-suppressions.json");
+    expect(scripts.lint).not.toContain("check-shape-plugin-pin");
+    expect(scripts["lint:tools"]).toContain(
+      "--suppressions-location tools/eslint-suppressions.json",
+    );
+    expect(scripts["lint:infra"]).toContain("--suppressions-location eslint-suppressions.json");
+    expect(scripts["lint:scripts"]).toContain("--suppressions-location eslint-suppressions.json");
+    for (const line of [...recipe("lint"), ...Object.values(scripts)]) {
+      expect(line).not.toMatch(/--suppress-all|--suppress-rule|--prune-suppressions/);
+    }
+  });
+
+  it("re-records every area, suppressing before pruning", () => {
+    const body = recipe("lint-suppressions").join("\n");
+    const areas = [
+      ["app", "eslint-suppressions.json"],
+      ["tools/", "tools/eslint-suppressions.json"],
+      ["infra/", "eslint-suppressions.json"],
+      ["scripts/", "eslint-suppressions.json"],
+    ];
+    let from = 0;
+    for (const [area, list] of areas) {
+      for (const step of [
+        `echo 'lint-suppressions: ${area}, recording'`,
+        `--suppressions-location ${list} --suppress-rule `,
+        `echo 'lint-suppressions: ${area}, pruning'`,
+        `--suppressions-location ${list} --prune-suppressions`,
+      ]) {
+        const at = body.indexOf(step, from);
+        expect(at, `${area}: ${step}`).toBeGreaterThanOrEqual(from);
+        from = at + step.length;
+      }
+    }
+    expect(body).toContain("shapeRules");
+    expect(body.split("--suppress-rule max-lines,sonarjs/cognitive-complexity ")).toHaveLength(4);
+    expect(body.match(/\|\| status=1;/g)).toHaveLength(9);
+    expect(body.trimEnd()).toMatch(/\texit \$\$status$/);
+    expect(body).not.toMatch(/--suppress-all|FILES/);
   });
 
   it("mounts nothing for the tools/ pass inside projects/marketing's bind mount, so Docker creates no host mountpoint", () => {
-    const [, toolsLine, , infrastructureLine, scriptsLine] = recipe("lint");
+    const [, , , toolsLine, infrastructureLine, scriptsLine] = recipe("lint");
     for (const line of [toolsLine, infrastructureLine, scriptsLine]) {
       expect(line, "a lint recipe line is missing").toEqual(expect.any(String));
       expect(line).not.toMatch(/:\/app\//);
     }
     expect(readRepoFile("projects/marketing/package.json")).toMatch(
-      /"lint:tools": "cd \/ && eslint --config tools\/eslint\.config\.mjs tools"/,
+      /"lint:tools": "cd \/ && eslint --config tools\/eslint\.config\.mjs --suppressions-location tools\/eslint-suppressions\.json tools"/,
     );
   });
 
   it("fails on any warning in the infrastructure and root scripts passes", () => {
     const manifest = readRepoFile("projects/marketing/package.json");
-    expect(manifest).toContain('"lint:infra": "cd /infra && eslint --max-warnings 0 ."');
-    expect(manifest).toContain('"lint:scripts": "cd /scripts && eslint --max-warnings 0 ."');
+    expect(manifest).toContain(
+      '"lint:infra": "cd /infra && eslint --max-warnings 0 --suppressions-location eslint-suppressions.json ."',
+    );
+    expect(manifest).toContain(
+      '"lint:scripts": "cd /scripts && eslint --max-warnings 0 --suppressions-location eslint-suppressions.json ."',
+    );
   });
 
   it("applies rules suited to plain Node tooling, not the web-framework rules projects/marketing applies", () => {
@@ -294,6 +378,7 @@ describe("tools/ lint coverage", () => {
       "reports the same result when run again with nothing changed",
       "reports only its own result when two runs happen at the same time",
       "holds tools/ to the same two suppression settings as the app and applies no promise rule there",
+      "writes the length limit of 800 and the complexity limit of 15 in the area's configuration, the length limit off for its test path",
     ];
     const source = readRepoFile("tools/ci-gate/tests/lint-tools.test.js")
       .split("\n")

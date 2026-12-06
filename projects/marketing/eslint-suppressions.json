@@ -1,0 +1,112 @@
+{
+  "app/globals.test.ts": {
+    "sonarjs/prefer-regexp-exec": {
+      "count": 1
+    }
+  },
+  "components/booking/BookingModal.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/booking/BookingModalProvider.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/booking/BookingTrigger.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/contact/ContactDetail.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/home/BookMeeting.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/home/CertificationsSection.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/home/ItemTabs.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/home/ScienceSection.test.tsx": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "components/home/SectionHeading.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/home/SoftwareSection.test.tsx": {
+    "sonarjs/prefer-regexp-exec": {
+      "count": 1
+    }
+  },
+  "components/home/VideoPicture.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/partnerships/MarqueeLogo.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/partnerships/PartnerMarquee.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/site/FailureScreen.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/site/MessageBand.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/site/NavToggle.tsx": {
+    "sonarjs/different-types-comparison": {
+      "count": 1
+    }
+  },
+  "components/site/PillButton.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "components/team/TeamSection.tsx": {
+    "sonarjs/prefer-read-only-props": {
+      "count": 1
+    }
+  },
+  "e2e/accessibility.spec.ts": {
+    "sonarjs/no-empty-collection": {
+      "count": 1
+    }
+  },
+  "e2e/certifications-buttons.spec.ts": {
+    "sonarjs/no-skipped-tests": {
+      "count": 2
+    }
+  },
+  "test/item-tabs.ts": {
+    "sonarjs/prefer-regexp-exec": {
+      "count": 1
+    }
+  }
+}

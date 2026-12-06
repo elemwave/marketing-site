@@ -13,9 +13,6 @@
     "@eslint/js",
     // tools/eslint.config.mjs imports it, as for @eslint/js.
     "globals",
-    // eslint.shape.config.mjs imports it; knip's ESLint plugin reads only
-    // eslint.config.mjs, and make shape-complexity loads the shape config.
-    "eslint-plugin-sonarjs",
     // scripts/check-duplication-budgets.sh, at the repository root, runs the
     // jscpd binary this workspace installs.
     "jscpd",
