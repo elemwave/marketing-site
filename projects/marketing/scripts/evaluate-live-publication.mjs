@@ -112,7 +112,12 @@ function evaluateInsecureRedirect(origin, observed = {}) {
 
 // A fetched page passes on its expected status and a body equal to the
 // document just published under `file`; no heading is read from either side.
-function evaluatePublishedDocument(name, subject, expectedStatus, { observed = {}, published = {}, file }) {
+function evaluatePublishedDocument(
+  name,
+  subject,
+  expectedStatus,
+  { observed = {}, published = {}, file },
+) {
   const document = published.document;
   if (document === undefined) {
     return fail(name, `published files hold no ${file}`);
@@ -126,7 +131,10 @@ function evaluatePublishedDocument(name, subject, expectedStatus, { observed = {
   if (observed.body === document) {
     return pass(name);
   }
-  return fail(name, `${subject} returned ${expectedStatus} with a body that differs from published ${file}`);
+  return fail(
+    name,
+    `${subject} returned ${expectedStatus} with a body that differs from published ${file}`,
+  );
 }
 
 function evaluateUnauthorised(observed = {}) {

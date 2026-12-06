@@ -86,7 +86,8 @@ exit 0
   const result = sh(
     [SCRIPT, revision, branch, ...extraArguments]
       .filter((argument) => argument !== null)
-      .map((argument) => JSON.stringify(argument)).join(" "),
+      .map((argument) => JSON.stringify(argument))
+      .join(" "),
     {
       env: {
         PATH: `${bin}:${process.env.PATH}`,

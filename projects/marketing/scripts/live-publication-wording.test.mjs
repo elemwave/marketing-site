@@ -35,7 +35,9 @@ test("the live check's own source holds none of the site's page headings", () =>
 
   const held = LIVE_CHECK_SOURCES.flatMap((file) => {
     const text = readFileSync(path.join(SCRIPTS_DIRECTORY, file), "utf8");
-    return headings.filter((heading) => text.includes(heading)).map((heading) => `${file}: ${heading}`);
+    return headings
+      .filter((heading) => text.includes(heading))
+      .map((heading) => `${file}: ${heading}`);
   });
   expect(held).toEqual([]);
 });

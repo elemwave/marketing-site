@@ -448,7 +448,10 @@ test.each(
       {
         label: `${name}: published file missing fails naming the file`,
         name,
-        collected: withPublished(key, { document: undefined, ...(key === "home" && { heading: "" }) }),
+        collected: withPublished(key, {
+          document: undefined,
+          ...(key === "home" && { heading: "" }),
+        }),
         reasonMatch: new RegExp(`published files hold no ${escaped(file)}`),
       },
       {
