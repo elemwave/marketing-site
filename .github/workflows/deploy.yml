@@ -96,8 +96,6 @@ jobs:
       # jobs, and "Download the checked export" downloads an artefact uploaded
       # by that other workflow run.
       actions: read
-      # "Verify the revision may be published" reads the revision's CI check.
-      checks: read
     # Deliberately no `environment:`. Referencing one changes the OIDC subject
     # claim to `repo:elemwave@94376369/marketing-site@1349628253:environment:<name>`, which no
     # longer matches the branch-scoped trust policy of the deploy role.
@@ -152,13 +150,10 @@ jobs:
 
       - name: Verify the revision may be published
         if: *publish_only
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           scripts/verify-publishable-revision.sh \
             "$RELEASE_SHA" \
-            "${{ github.ref_name }}" \
-            "${{ github.repository }}"
+            "${{ github.ref_name }}"
 
       - name: Check out the named revision
         if: *publish_only
