@@ -145,6 +145,15 @@ describe('Makefile wiring of the workspace guard', () => {
     expect(guardAt).toBeLessThan(readsInstall);
   });
 
+  it('lint refuses a stale infrastructure install before it lints the infrastructure', () => {
+    const lines = body('lint').split('\n').map((line) => line.trim());
+    const guardAt = lines.indexOf("$(repo-run) 'sh scripts/require-workspace-dependencies.sh infra'");
+    const lintsInfrastructure = lines.findIndex((line) => line.endsWith('npm run lint:infra'));
+
+    expect(guardAt).toBeGreaterThanOrEqual(0);
+    expect(lintsInfrastructure).toBeGreaterThan(guardAt);
+  });
+
   it('deps-workspace installs through the fingerprint script and heals only a stale workspace', () => {
     const lines = body('deps-workspace');
 

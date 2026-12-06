@@ -108,9 +108,12 @@ deps-workspace: ## Install the app and infrastructure dependencies the repositor
 		'for workspace in projects/marketing infra; do (cd $$workspace && sh /repo/scripts/ensure-app-dependencies.sh) || exit 1; done'
 
 .PHONY: lint
-lint: ## Lint the app (add FILES="a.tsx b.tsx" to narrow) and tools/ (no narrowed form)
-	docker compose run --rm ${s} npm run lint -- $(FILES)
+lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx" narrows the app only)
+	docker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))
 	docker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools
+	$(repo-run) 'sh scripts/require-workspace-dependencies.sh infra'
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts
 
 # Both checks run in the tools image (the Compose `tools` service), which they
 # build on first use. A FILES given on make's own command line reaches them as

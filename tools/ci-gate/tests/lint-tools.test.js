@@ -132,17 +132,29 @@ describe('tools/ lint coverage', () => {
   it("wires the tools/ lint invocation into the Makefile's lint target, alongside the app lint", () => {
     const body = recipe('lint');
     expect(body).toEqual([
-      '\tdocker compose run --rm ${s} npm run lint -- $(FILES)',
+      '\tdocker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))',
       '\tdocker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools',
+      "\t$(repo-run) 'sh scripts/require-workspace-dependencies.sh infra'",
+      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra',
+      '\tdocker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts',
     ]);
   });
 
   it("mounts nothing for the tools/ pass inside projects/marketing's bind mount, so Docker creates no host mountpoint", () => {
-    const toolsLine = recipe('lint')[1];
-    expect(toolsLine).not.toMatch(/:\/app\//);
+    const [, toolsLine, , infrastructureLine, scriptsLine] = recipe('lint');
+    for (const line of [toolsLine, infrastructureLine, scriptsLine]) {
+      expect(line, 'a lint recipe line is missing').toEqual(expect.any(String));
+      expect(line).not.toMatch(/:\/app\//);
+    }
     expect(readRepoFile('projects/marketing/package.json')).toMatch(
       /"lint:tools": "cd \/ && eslint --config tools\/eslint\.config\.mjs tools"/,
     );
+  });
+
+  it('fails on any warning in the infrastructure and root scripts passes', () => {
+    const manifest = readRepoFile('projects/marketing/package.json');
+    expect(manifest).toContain('"lint:infra": "cd /infra && eslint --max-warnings 0 ."');
+    expect(manifest).toContain('"lint:scripts": "cd /scripts && eslint --max-warnings 0 ."');
   });
 
   it('applies rules suited to plain Node tooling, not the web-framework rules projects/marketing applies', () => {

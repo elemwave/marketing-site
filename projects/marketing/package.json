@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "node scripts/check-shape-plugin-pin.mjs && eslint --max-warnings 0 --no-warn-ignored",
     "lint:tools": "cd / && eslint --config tools/eslint.config.mjs tools",
+    "lint:infra": "cd /infra && eslint --max-warnings 0 .",
+    "lint:scripts": "cd /scripts && eslint --max-warnings 0 .",
     "typecheck": "next typegen && tsc --noEmit",
     "perf:budget": "node scripts/check-performance-budget.mjs",
     "shape": "node scripts/check-shape-lint.mjs",
