@@ -188,6 +188,26 @@ describe("the format script", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () => {
     expect(second.output).toBe(first.output);
   });
 
+  // The script names no ignore file, so Prettier reads the root .gitignore
+  // beside .prettierignore and untracked output is never laid out.
+  it("leaves alone in both modes untracked output the .gitignore names, beside the one ignore file", () => {
+    const dir = tree();
+    copyFileSync(path.join(ROOT, ".prettierignore"), path.join(dir, ".prettierignore"));
+    write(dir, ".gitignore", "/out/\n");
+    mkdirSync(path.join(dir, "out"));
+    write(dir, "out/x.ts", MISFORMATTED);
+    write(dir, "a.ts", MISFORMATTED);
+
+    const check = format(dir, "--check");
+    // The control first: the file beside the output is checked and named.
+    expect(check.output).toMatch(/\[warn\] a\.ts/);
+    expect(check.output).not.toMatch(/out\/x\.ts/);
+
+    const run = format(dir, "--write");
+    expect(run.stdout).toBe("Formatted 1 file(s):\na.ts\n");
+    expect(read(dir, "out/x.ts")).toBe(MISFORMATTED);
+  });
+
   it("--check passes on a formatted tree and changes nothing", () => {
     const dir = tree();
     write(dir, "a.ts", FORMATTED);

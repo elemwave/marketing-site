@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { sh } from "./sh.js";
 
@@ -117,6 +118,13 @@ describe("what the formatter covers", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () 
         ignored: false,
         parsed: true,
       });
+    }
+    // What makes them the areas the ignore file covers, rather than Prettier
+    // covering everything: beside each, at the same depth, a language Prettier
+    // also reads (YAML), and JSON with comments, which `*.json` does not match,
+    // are left alone.
+    for (const sibling of ["sibling.yaml", "sibling.jsonc"]) {
+      expectIgnored(paths.map((p) => path.posix.join(path.posix.dirname(p), sibling)));
     }
   });
 
