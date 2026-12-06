@@ -18,6 +18,9 @@
 # --check writes nothing, names each unformatted file and exits with
 # Prettier's own status: 0 formatted, 1 unformatted, 2 unparsable.
 #
+# A --write that fails still names the files it rewrote before failing, under
+# the same heading, so no change the gate makes goes unnamed.
+#
 # Either mode fails, saying why, when Prettier is not installed or a file
 # cannot be parsed. Two runs over one checkout at once are not guarded.
 #
@@ -46,13 +49,23 @@ if [ "$mode" = --check ]; then
     exec "$prettier" --check .
 fi
 
+# Names the files this run has rewritten, once, at the end or before a failure:
+# a run that rewrote files must say so whatever its exit status.
+report() {
+    [ -n "$1" ] || return 0
+    files="$(printf '%s' "$1" | sort -u)"
+    printf 'Formatted %s file(s):\n%s\n' "$(printf '%s\n' "$files" | wc -l | tr -d ' ')" "$files"
+}
+
 changed=''
 for pass in 1 2 3; do
     # Prettier's own messages, an unparsable file's among them, reach stderr
-    # untouched; stdout lists the files this pass rewrote.
+    # untouched; stdout lists the files this pass rewrote. Prettier has written
+    # every file it could parse by the time it fails, so those count too.
     listed="$("$prettier" --write --list-different .)"
     status=$?
     if [ "$status" -ne 0 ]; then
+        report "$changed$listed"
         printf 'Formatting failed: Prettier exited %s.\n' "$status" >&2
         exit "$status"
     fi
@@ -60,6 +73,7 @@ for pass in 1 2 3; do
         break
     fi
     if [ "$pass" = 3 ]; then
+        report "$changed$listed"
         printf 'Prettier did not settle after 3 passes; still changing:\n%s\n' "$listed" >&2
         exit 1
     fi
@@ -72,5 +86,4 @@ if [ -z "$changed" ]; then
     exit 0
 fi
 
-files="$(printf '%s' "$changed" | sort -u)"
-printf 'Formatted %s file(s):\n%s\n' "$(printf '%s\n' "$files" | wc -l | tr -d ' ')" "$files"
+report "$changed"

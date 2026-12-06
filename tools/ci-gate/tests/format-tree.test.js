@@ -160,6 +160,20 @@ describe("the format script", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () => {
     expect(read(dir, "broken.ts")).toBe("const x = ;\n");
   });
 
+  it("--write names the files it rewrote when it then fails on one it cannot parse", () => {
+    const dir = tree();
+    write(dir, "a.ts", MISFORMATTED);
+    write(dir, "b.ts", "const x = ;\n");
+
+    const run = format(dir, "--write");
+
+    expect(run.status).toBe(2);
+    expect(run.stdout).toBe("Formatted 1 file(s):\na.ts\n");
+    expect(run.stderr).toMatch(/^Formatting failed: Prettier exited 2\.$/m);
+    expect(run.output).toMatch(/b\.ts/);
+    expect(read(dir, "a.ts")).toBe(FORMATTED);
+  });
+
   it("--check names an unformatted file, fails and changes nothing, with the same verdict twice", () => {
     const dir = tree();
     write(dir, "a.ts", MISFORMATTED);
@@ -208,6 +222,34 @@ describe("the format script", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () => {
     expect(run.status).toBe(1);
     expect(run.output).toMatch(/Prettier did not settle after 3 passes/);
     expect(run.output).toMatch(/^a\.ts$/m);
+  });
+
+  it("--write names the files the first passes rewrote when the third pass fails", () => {
+    const dir = tree({ installed: false });
+    mkdirSync(path.join(dir, "projects/marketing/node_modules/.bin"), { recursive: true });
+    const stub = path.join(dir, PRETTIER);
+    // Rewrites a.ts on the first pass, b.ts on the second, and still reports c.ts on the third.
+    writeFileSync(
+      stub,
+      `#!/bin/sh
+count="$(cat count 2>/dev/null || echo 0)"
+count=$((count + 1))
+echo "$count" > count
+case "$count" in
+    1) echo a.ts ;;
+    2) echo b.ts ;;
+    *) echo c.ts ;;
+esac
+exit 0
+`,
+    );
+    chmodSync(stub, 0o755);
+
+    const run = format(dir, "--write");
+
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe("Formatted 3 file(s):\na.ts\nb.ts\nc.ts\n");
+    expect(run.stderr).toMatch(/Prettier did not settle after 3 passes/);
   });
 
   it("prints its usage and exits 2, changing nothing, when run with no mode", () => {
