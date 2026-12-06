@@ -162,11 +162,26 @@ jobs:
         run: make audit
       - *ecr-public-logout
 
+  security-analysis:
+    name: Security analysis
+    needs: [runner-target]
+    runs-on: *runner
+    permissions: *read_only
+    steps:
+      - *checkout
+      - *aws-credentials
+      - *ecr-public-login
+      - name: Prepare images and dependencies
+        run: make ci-images deps deps-workspace
+      - name: Known insecure patterns
+        run: make security-analysis
+      - *ecr-public-logout
+
   # --- Verify tier ---
 
   test-infrastructure:
     name: Infrastructure tests
-    needs: [runner-target, lint, format, typecheck, shape, audit]
+    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis]
     runs-on: *runner
     permissions: *read_only
     steps:
@@ -181,7 +196,7 @@ jobs:
 
   app:
     name: App tests, static export, browser tests and performance budget
-    needs: [runner-target, lint, format, typecheck, shape, audit]
+    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis]
     runs-on: *runner
     permissions: *read_only
     steps:
@@ -226,7 +241,7 @@ jobs:
   ci:
     name: CI
     if: ${{ !cancelled() && github.event.action != 'closed' }}
-    needs: [runner-target, lint, format, typecheck, shape, audit, test-infrastructure, app]
+    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis, test-infrastructure, app]
     runs-on: *runner
     permissions: {}
     # The first job is skipped only on a draft, which leaves every check job

@@ -18,6 +18,7 @@ const STAGES = [
   ["Duplication", "cheap", "shape-duplication"],
   ["Complexity", "cheap", "shape-complexity"],
   ["Audit", "cheap", "audit"],
+  ["Security analysis", "cheap", "security-analysis"],
   ["App tests", "verify", "test-app"],
   ["Static export", "verify", "app-build"],
   ["Infrastructure tests", "verify", "test-infrastructure"],

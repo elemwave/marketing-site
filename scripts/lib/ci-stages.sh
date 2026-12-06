@@ -44,6 +44,7 @@ File size|cheap|size|shape-size|
 Duplication|cheap|duplication|shape-duplication|
 Complexity|cheap|complexity|shape-complexity|
 Audit|cheap|audit|audit|
+Security analysis|cheap|security|security-analysis|
 App tests|verify|app|test-app|
 Static export|verify|app|app-build|
 Infrastructure tests|verify|infrastructure|test-infrastructure|

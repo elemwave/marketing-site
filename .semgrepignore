@@ -1,0 +1,15 @@
+# The security analysis reads every tracked TypeScript and JavaScript file,
+# tests included. This file replaces Semgrep's default ignore list, which skips
+# test directories, and names only generated paths the repository does not
+# track: installed dependencies and build, test and coverage output, taken from
+# the .gitignore files and .prettierignore.
+node_modules/
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+playwright/.cache/
+cdk.out/
+.cdk.staging/

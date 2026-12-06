@@ -32,6 +32,9 @@ export APP_HTTP_PORT ?= 80
 # @playwright/test version instead.
 NODE_IMAGE = public.ecr.aws/docker/library/node:26-alpine
 PLAYWRIGHT_IMAGE = mcr.microsoft.com/playwright:v1.65.2-noble
+# The security analyser's own image: the approved registry does not publish
+# Semgrep, so its own image is pinned to an exact version, as Playwright's is.
+SEMGREP_IMAGE = semgrep/semgrep:1.188.0
 repo-run = docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp \
 	-v "$(CURDIR):/repo" -w /repo $(NODE_IMAGE) sh -lc
 
@@ -195,6 +198,22 @@ audit: ## Fail on high or critical dependency advisories in every ecosystem
 	$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'
 	$(repo-run) 'cd projects/marketing && node /repo/tools/audit-gate/run.js --scope marketing'
 	$(repo-run) 'cd infra && node /repo/tools/audit-gate/run.js --scope infrastructure'
+
+.PHONY: security-analysis
+# The analyser's own status and output are the stage's verdict: no script sits
+# between this target and it. The tree is mounted read-only, so a run leaves
+# nothing behind, and the registry's rule sets are fetched on every run.
+# Under --strict a rule that times out fails the run, and the default 5 s per
+# rule and file was reached by the largest test files on 6 Dec 2026 (5.00 s
+# measured), so the bound is raised to 30 s to keep the verdict independent of
+# the machine's load.
+security-analysis: ## Fail on a known insecure pattern in the site's TypeScript and JavaScript (whole tree; no narrowed form)
+	@./scripts/ensure-ci-images.sh $(SEMGREP_IMAGE)
+	@docker run --rm -u $(HOST_UID):$(HOST_GID) -e HOME=/tmp \
+		-v "$(CURDIR):/src:ro" -w /src $(SEMGREP_IMAGE) \
+		semgrep scan --config p/typescript --config p/javascript \
+		--error --strict --verbose --timeout 30 --metrics=off --disable-version-check \
+		projects/marketing infra tools scripts
 
 .PHONY: shape
 shape: shape-size shape-duplication shape-complexity ## Run every code-shape gate (whole tree; no narrowed form)

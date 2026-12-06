@@ -27,6 +27,13 @@ function extract(file, patterns) {
 
 const IMAGE_LINE = /^\s*(?:image|container):\s*['"]?([^'"\s$]+)/;
 
+function semgrepImage() {
+  const match = executableLines(readRepoFile("Makefile"))
+    .map((line) => /^\s*SEMGREP_IMAGE\s*[:?]?=\s*(\S+)/.exec(line))
+    .find(Boolean);
+  return match?.[1];
+}
+
 function references() {
   return {
     Makefile: extract("Makefile", [/^\s*[A-Z_]*IMAGE\s*[:?]?=\s*(\S+)/]),
@@ -54,14 +61,16 @@ describe("container image provenance", () => {
     expect(found.scripts.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("pulls every image from the approved registry, the pinned Playwright image excepted", () => {
+  it("pulls every image from the approved registry, the pinned Playwright and Semgrep images excepted", () => {
     const playwrightVersion = packageVersion("@playwright/test");
     expect(playwrightVersion).toMatch(/^\d+\.\d+\.\d+$/);
     const playwrightImage = `mcr.microsoft.com/playwright:v${playwrightVersion}-noble`;
+    expect(semgrepImage()).toMatch(/^semgrep\/semgrep:\d+\.\d+\.\d+$/);
+    const excepted = new Set([playwrightImage, semgrepImage()]);
 
     const offending = Object.values(found)
       .flat()
-      .filter(({ image }) => !image.startsWith(APPROVED_REGISTRY) && image !== playwrightImage);
+      .filter(({ image }) => !image.startsWith(APPROVED_REGISTRY) && !excepted.has(image));
 
     expect(offending).toEqual([]);
   });

@@ -21,7 +21,15 @@ function workflowJobs(lines) {
   return jobs.map(({ name, lines: body }) => ({ name, text: body.join("\n") }));
 }
 
-const AUTHENTICATED_JOBS = ["lint", "typecheck", "shape", "audit", "test-infrastructure", "app"];
+const AUTHENTICATED_JOBS = [
+  "lint",
+  "typecheck",
+  "shape",
+  "audit",
+  "security-analysis",
+  "test-infrastructure",
+  "app",
+];
 const UNAUTHENTICATED_JOBS = ["runner-target", "ci", "dispatch-deploy"];
 
 describe("CI image pulls authenticate to Amazon ECR Public", () => {
