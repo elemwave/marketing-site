@@ -105,7 +105,8 @@ Remaining repository-requirement failures:
   `security-headers.spec.ts` and `accessibility.spec.ts`.
   The `Browser tests` CI job runs them in Playwright's official image, pinned to
   the same version as `@playwright/test`.
-- The suite runs on a single worker against the built export served by
+- Hosted CI runs the suite on two workers, and the gate elsewhere (at a desk
+  and on an Overboards worker) on one, against the built export served by
   `npm run start:export`, which applies the same headers the CDN sends and starts
   no file watcher. `make up-prod` runs the same command on the port `make up`
   uses, so the production bundle and the dev server share one address.
