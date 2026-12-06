@@ -36,7 +36,7 @@ Run `make help` for the full list. The most useful targets:
 | `make logs`      | Follow container logs (`c=app` for a single service) |
 | `make bash`      | Open a shell in the app container                    |
 | `make install`   | Install dependencies (`npm ci`)                      |
-| `make lint`      | Lint the app and `tools/`                            |
+| `make lint`      | Lint the app, `tools/`, `infra/` and the root `scripts/` |
 | `make test`      | App and infrastructure tests                         |
 | `make app-build` | Static export of the app (`projects/marketing/out`)  |
 | `make ci`        | The full verification gate (see [Verification](#verification)) |
@@ -70,7 +70,9 @@ the app container (`make lint`, the app half of `make typecheck`).
 (`projects/marketing/node_modules` and `infra/node_modules`), which the checks
 that run in the Node image with the repository mounted read:
 the infrastructure half of `make typecheck`, `make test-app`,
-`make test-infrastructure` and `make audit`.
+`make test-infrastructure` and `make audit`. The `infra/` pass of `make lint`
+reads both: its lint packages from the app's volume and the infrastructure's
+types from `infra/node_modules`.
 After a manifest or lock file change run both. Each skips and says so when its
 install already matches, so running them every time is cheap.
 A repository-level check run against an out-of-date working-tree install
@@ -130,8 +132,10 @@ network, Deploy's publication gate, fetches from a public repository.
 
 | Command                                          | What it checks                                     | Narrowing                                         |
 | ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------- |
-| `make lint FILES="a.tsx b.tsx"`                  | ESLint over the app                                | `FILES` names app files. The recipe expands `$(FILES)` unquoted, so a route-group path such as `app/(site)/(home)/page.tsx` is parsed as a subshell; run `docker compose run --rm app npm run lint -- 'app/(site)/(home)/page.tsx'` instead |
+| `make lint FILES="a.tsx b.tsx"`                  | ESLint over the app                                | `FILES` narrows the app only and names paths relative to it: `scripts/…` names the app's own scripts, and a root script is `../../scripts/…`. An entry outside the app (`../…`) or naming `infra/…` is not handed to the app's lint, since `tools/`, `infra/` and the root `scripts/` are read whole on every run. The recipe expands `$(FILES)` unquoted, so a route-group path such as `app/(site)/(home)/page.tsx` is parsed as a subshell; run `docker compose run --rm app npm run lint -- 'app/(site)/(home)/page.tsx'` instead |
 | `make lint` (its `tools/` line alone)             | ESLint over `tools/`, with Node-tooling rules      | None: run `docker compose run --rm -v app_node_modules:/node_modules:ro app npm run lint:tools` alone to repeat just that check |
+| `make lint` (its `infra/` line alone)             | ESLint over `infra/`, with the app's code rules and the promise rules | None: run `docker compose run --rm -v app_node_modules:/node_modules:ro -v "$PWD/infra:/infra:ro" app npm run lint:infra` alone to repeat just that check |
+| `make lint` (its root `scripts/` line alone)      | ESLint over the root `scripts/`, with Node-tooling rules | None: run `docker compose run --rm -v app_node_modules:/node_modules:ro -v "$PWD/scripts:/scripts:ro" app npm run lint:scripts` alone to repeat just that check |
 | `make lint-shell FILES="a.sh b.sh"`              | ShellCheck over every tracked shell script, run in the `tools` image | `FILES` names scripts; a name holding a space is written in quotes, and the rest are skipped with a reason or left out |
 | `make lint-workflows FILES=".github/workflows/ci.yml"` | actionlint over the workflows and their inline `run:` scripts, run in the `tools` image | `FILES` names workflow files directly under `.github/workflows/`; anything else is skipped with a reason or left out |
 | `make typecheck`                                 | TypeScript, app and infrastructure                 | None: the compiler checks whole projects          |
@@ -459,12 +463,12 @@ An inherited one takes the runner's documented default.
 ```
 projects/
   marketing/ Next.js app (pages, components, styles)
-infra/       AWS CDK definitions for the staging and production environments
+infra/       AWS CDK definitions for the staging and production environments, and their lint configuration
 docker/      nginx configuration
 specs/       Living specifications and style guide
 docs/        Framework capability docs and the project's supporting notes
 tools/       The CI, audit and deploy gates, the inline-script hashing helper and their lint configuration
-scripts/     Gate runners, the file-size and duplication checks, and their shared library
+scripts/     Gate runners, the file-size and duplication checks, their shared library and their lint configuration
 config/      Recorded coverage thresholds, audit allowlist and security headers
 .overboards/ The delivery pipeline's settings for this project (red-run launchers)
 ```
