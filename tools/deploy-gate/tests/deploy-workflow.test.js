@@ -248,6 +248,93 @@ describe("the Deploy workflow gate", () => {
     ).toEqual(['aws s3 sync a "s3://$SITE_BUCKET" --delete']);
   });
 
+  // Stale files go only after the new pages are served and the cache refreshed:
+  // the uploads delete nothing, and one size-only pass afterwards deletes what
+  // the new publication does not hold, outside the fingerprinted prefix.
+  const REMOVAL_STEP = "Remove files the new publication does not hold";
+  const deploySteps = workflow.jobs?.deploy?.steps ?? [];
+  const stepIndex = (name) => deploySteps.findIndex((step) => step.name === name);
+  const removalStep = deploySteps.find((step) => step.name === REMOVAL_STEP);
+
+  it("removes unpublished files after the cache refresh and before the live check", () => {
+    const refresh = stepIndex("Refresh the CloudFront cache");
+    const removal = stepIndex(REMOVAL_STEP);
+    expect(refresh).toBeGreaterThanOrEqual(0);
+    expect(removal).toBeGreaterThan(refresh);
+    expect(removal).toBeLessThan(stepIndex("Install the live-publication browser"));
+    expect(removal).toBeLessThan(stepIndex("Observe the live environment"));
+  });
+
+  it("runs one size-only sync that deletes, sparing only the fingerprinted prefix, on the checked export and the site bucket", () => {
+    const deleting = deploySteps
+      .filter((step) => /--delete\b/.test(step.run ?? ""))
+      .map((step) => step.name);
+    expect(deleting).toEqual([REMOVAL_STEP]);
+    const commands = s3Commands(removalStep?.run ?? "");
+    expect(commands).toHaveLength(1);
+    const [command] = commands;
+    expect(command).toMatch(/^aws s3 sync projects\/marketing\/out "s3:\/\/\$SITE_BUCKET" /);
+    for (const flag of ["--delete", "--size-only", "--no-progress"]) {
+      expect(command.split(" ")).toContain(flag);
+    }
+    expect(command.match(/--exclude \S+/g)).toEqual(['--exclude "_next/static/*"']);
+    expect(command).not.toMatch(/--cache-control/);
+  });
+
+  // Runs the removal step's own script under `set -e`, as GitHub's default
+  // `bash -e` would, with a stand-in `aws` that prints `output` and exits
+  // `exit`. It proves the script's own logic, not the real CLI's log format.
+  function runRemovalPass({ output = "", exit = 0 } = {}) {
+    const dir = mkdtempSync(path.join(tmpdir(), "deploy-removal-"));
+    const bin = path.join(dir, "bin");
+    const runnerTemp = path.join(dir, "runner-temp");
+    mkdirSync(bin);
+    mkdirSync(runnerTemp);
+    const outputFile = path.join(dir, "aws-output");
+    writeFileSync(outputFile, output);
+    writeFileSync(
+      path.join(bin, "aws"),
+      `#!/bin/sh\ncat ${JSON.stringify(outputFile)}\nexit ${exit}\n`,
+      { mode: 0o755 },
+    );
+    const result = sh(`set -e\n${removalStep?.run ?? "exit 99"}`, {
+      cwd: dir,
+      env: {
+        PATH: `${bin}:${process.env.PATH}`,
+        SITE_BUCKET: "stand-in-bucket",
+        RUNNER_TEMP: runnerTemp,
+      },
+    });
+    return { ...result, output: `${result.stdout}${result.stderr}` };
+  }
+
+  it("fails the job when the removal pass fails or transfers a file, and passes when it only deletes", () => {
+    expect(removalStep).toBeDefined();
+    expect(removalStep["continue-on-error"]).toBeUndefined();
+    expect(removalStep.shell).toBeUndefined();
+    expect(removalStep.run).not.toMatch(/set \+e|\|\||;/);
+    const [command] = s3Commands(removalStep.run);
+    expect(command).toMatch(/^aws s3 sync /);
+    expect(command).not.toMatch(/\|/);
+
+    expect(runRemovalPass({ exit: 1 }).status).not.toBe(0);
+
+    const deletes = runRemovalPass({ output: "delete: s3://bucket/old\n" });
+    expect(deletes.status).toBe(0);
+    expect(deletes.output).toContain("delete: s3://bucket/old");
+
+    for (const output of [
+      "upload: out/index.html to s3://bucket/index.html\n",
+      "Completed 1.0 KiB/1.0 KiB (1 KiB/s) with 1 file(s) remaining\rupload: out/index.html to s3://bucket/index.html\n",
+      "copy: s3://bucket/a.html to s3://bucket/b.html\n",
+    ]) {
+      const transfers = runRemovalPass({ output });
+      expect(transfers.status).not.toBe(0);
+      expect(transfers.output).toContain("Removal pass transferred files");
+      expect(transfers.output).toContain(output.trim().split("\r").at(-1));
+    }
+  });
+
   // The live check imports Playwright, but the job publishes the checked export
   // without the site's dependencies. So Playwright alone is installed beside the
   // script, at the version the site's lockfile pins, and the browser is the one

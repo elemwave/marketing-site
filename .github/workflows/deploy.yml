@@ -354,6 +354,10 @@ jobs:
       # Fingerprinted assets first, so a page document is never published before
       # the assets it references exist. Nothing is deleted under this prefix:
       # pages still open from an earlier release need that release's files.
+      # No upload deletes anything: the files the new publication does not hold
+      # are removed only after the cache refresh, by "Remove files the new
+      # publication does not hold", so a page still served never names a file
+      # that is already gone.
       - name: Upload fingerprinted assets
         if: *publish_only
         run: |
@@ -364,14 +368,12 @@ jobs:
         if: *publish_only
         run: |
           aws s3 sync projects/marketing/out/images "s3://$SITE_BUCKET/images" \
-            --delete \
             --cache-control "public, max-age=86400, s-maxage=31536000"
 
       - name: Upload page documents
         if: *publish_only
         run: |
           aws s3 sync projects/marketing/out "s3://$SITE_BUCKET" \
-            --delete \
             --exclude "_next/static/*" \
             --exclude "images/*" \
             --cache-control "public, max-age=0, s-maxage=31536000, must-revalidate"
@@ -385,6 +387,26 @@ jobs:
           aws cloudfront wait invalidation-completed \
             --distribution-id "$DISTRIBUTION_ID" --id "$invalidation_id"
           echo "Invalidation $invalidation_id completed"
+
+      # Runs after every upload, so each file the export holds is already
+      # published at the size just uploaded: the size-only comparison has
+      # nothing left to transfer and the pass only deletes. The exclude keeps
+      # every earlier release's fingerprinted files, as "Upload fingerprinted
+      # assets" does. A transfer it should not make (a file it would publish
+      # with no freshness rule of its own) fails the publication, naming it.
+      # --no-progress keeps the CLI's carriage-return progress text out of the
+      # log; the log is printed whether the step passes or fails.
+      - name: Remove files the new publication does not hold
+        if: *publish_only
+        run: |
+          log="$RUNNER_TEMP/removal-pass.log"
+          trap 'cat "$log"' EXIT
+          aws s3 sync projects/marketing/out "s3://$SITE_BUCKET" --delete --size-only --no-progress --exclude "_next/static/*" > "$log"
+          if tr '\r' '\n' < "$log" | grep -Eq '^(upload|copy): '
+          then
+            echo "::error title=Removal pass transferred files::The removal pass uploaded or copied a file, but it should only delete. Its log is printed below."
+            exit 1
+          fi
 
       # Observes the live copy, not only that a revision marker matches. The
       # check imports Playwright, and this job publishes the checked export

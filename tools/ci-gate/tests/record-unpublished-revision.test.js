@@ -31,6 +31,7 @@ const PUBLISH_ONLY_STEPS = [
   "Upload public images",
   "Upload page documents",
   "Refresh the CloudFront cache",
+  "Remove files the new publication does not hold",
   "Install the live-publication browser",
   "Observe the live environment",
   "Report the published site",
