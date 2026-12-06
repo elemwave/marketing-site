@@ -186,7 +186,11 @@ export async function openLiveHomePage({ origin, credentials } = {}, { importPla
 
 // The documents of the export just published that the live pages are compared
 // with. A missing file gives an undefined document, which the evaluator names.
-const PUBLISHED_FILES = { home: "index.html", nestedPath: "partnerships.html", notFound: "404.html" };
+const PUBLISHED_FILES = {
+  home: "index.html",
+  nestedPath: "partnerships.html",
+  notFound: "404.html",
+};
 
 export function readPublishedDocuments(exportDirectory) {
   return Object.fromEntries(
