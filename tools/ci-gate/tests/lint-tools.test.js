@@ -30,9 +30,9 @@ function isAlive(pid) {
   }
 }
 
-/** Run the tools/ lint from `cwd` as `make lint` does, bounded by the allowance. */
-function lintTools(cwd) {
-  return shAsync('npx eslint --config tools/eslint.config.mjs tools', { cwd, timeout: LINT_TIMEOUT_MS });
+/** Run the tools/ lint from `cwd` as `make lint` does, bounded by the allowance; `args` replaces its target. */
+function lintTools(cwd, args = 'tools') {
+  return shAsync(`npx eslint --config tools/eslint.config.mjs ${args}`, { cwd, timeout: LINT_TIMEOUT_MS });
 }
 
 /** The recipe lines of one Makefile target: the tab-indented lines after its rule line. */
@@ -113,6 +113,20 @@ describe('tools/ lint coverage', () => {
 
     expect(status, `lint:tools failed:\n${stdout}`).toBe(0);
     expect(stdout).not.toMatch(/\berror\b|\bwarning\b/i);
+  }, LINT_TIMEOUT_MS);
+
+  it('holds tools/ to the same two suppression settings as the app and applies no promise rule there', async () => {
+    const app = nestedSandbox();
+
+    const { stdout, status } = await lintTools(app, '--print-config tools/ci-gate/tests/lint-tools.test.js');
+
+    expect(status, stdout).toBe(0);
+    const config = JSON.parse(stdout);
+    const severity = (entry) => (Array.isArray(entry) ? entry[0] : entry);
+    expect(config.linterOptions.reportUnusedDisableDirectives).toBe(2);
+    expect(severity(config.rules['@eslint-community/eslint-comments/require-description'])).toBe(2);
+    expect(Object.keys(config.rules)).not.toContain('@typescript-eslint/no-floating-promises');
+    expect(Object.keys(config.rules)).not.toContain('@typescript-eslint/no-misused-promises');
   }, LINT_TIMEOUT_MS);
 
   it("wires the tools/ lint invocation into the Makefile's lint target, alongside the app lint", () => {
@@ -216,6 +230,7 @@ describe('tools/ lint coverage', () => {
       'exits clean when tools/ holds only its own config',
       'reports the same result when run again with nothing changed',
       'reports only its own result when two runs happen at the same time',
+      'holds tools/ to the same two suppression settings as the app and applies no promise rule there',
     ];
     const source = readRepoFile('tools/ci-gate/tests/lint-tools.test.js')
       .split('\n')
