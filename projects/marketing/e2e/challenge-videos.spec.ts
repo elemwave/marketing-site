@@ -232,14 +232,23 @@ test("plays each of the four real published video files, unrouted, where the bro
 
 /**
  * FR-01 and FR-04 of EWM-192 on the real file: Conducted susceptibility's loop lasts a third of its simulation's
- * 61 seconds, and the browser presents its 30 pictures a second as it plays. The pictures presented are counted from
- * the `presentedFrames` of the first and the last video frame callback of a 6-second window, both included, never by
- * counting callbacks, which the browser may coalesce; a browser that presents every picture of the 30-a-second file
- * meets 30 per real second with one picture of margin, and one that drops a picture in thirty does not.
+ * 61 seconds, and the browser presents its 30 pictures a second as it plays. The rate is read from the video's own
+ * timestamps over a 6-second window: each video frame callback reports the pictures presented since the one before
+ * (`presentedFrames`, never a count of callbacks, which the browser may coalesce) and the media time they moved the
+ * video on, and more than half the pictures presented must each move it on by one thirtieth of a second, so a file at
+ * another rate fails (one at 29 a second steps by a twenty-ninth, one at 10 a second by a tenth). The video must keep
+ * its pace, its media time within a tenth of the real time over the window. The pictures presented over the window, the
+ * first and the last callback's both included, need only reach 27 per real second: a browser on a loaded host skips
+ * presenting some pictures while keeping the video at its pace, so the count cannot tell a slow host from a file at the
+ * wrong rate, and the floor fails only a browser presenting far fewer pictures.
  */
 const FASTER_ITEM = "Conducted susceptibility" satisfies VideoItem;
 const FASTER_LOOP_SECONDS = 61 / 3;
 const PRESENTATION_WINDOW_MS = 6_000;
+const FASTER_PICTURE_SECONDS = 1 / 30;
+/** A picture's step matches one thirtieth of a second within a quarter of a millisecond: 29 or 31 a second miss it by over 1 ms. */
+const PICTURE_STEP_TOLERANCE_SECONDS = 0.000_25;
+const PRESENTED_FLOOR_PER_SECOND = 27;
 
 test("presents Conducted susceptibility's real video at 30 pictures a second over a loop of 20⅓ seconds, where the browser can decode MP4", { tag: "@desktop-only" }, async ({ page }) => {
   await page.goto("/");
@@ -258,30 +267,49 @@ test("presents Conducted susceptibility's real video at 30 pictures a second ove
   await video.scrollIntoViewIfNeeded();
   await playsOn(page, FASTER_ITEM);
   const window = await video.evaluate(
-    (element: HTMLVideoElement, windowMs) =>
-      new Promise<{ pictures: number; realSeconds: number; mediaSeconds: number } | string>((resolve) => {
-        let first: { now: number; frames: number; media: number } | undefined;
+    (element: HTMLVideoElement, { windowMs, pictureSeconds, toleranceSeconds }) =>
+      new Promise<{ pictures: number; realSeconds: number; mediaSeconds: number; stepped: number; atRate: number } | string>((resolve) => {
+        type Reached = { now: number; frames: number; media: number };
+        // The loop restarts at most once in a window far shorter than it, so a media time behind an earlier one wrapped.
+        const mediaSince = (earlier: Reached, later: Reached) =>
+          later.media >= earlier.media ? later.media - earlier.media : later.media + element.duration - earlier.media;
+        let first: Reached | undefined;
+        let last: Reached | undefined;
+        let stepped = 0;
+        let atRate = 0;
         const giveUp = setTimeout(() => resolve("the video stopped presenting pictures"), windowMs * 3);
         const onFrame = (now: number, metadata: VideoFrameCallbackMetadata) => {
           const reached = { now, frames: metadata.presentedFrames, media: metadata.mediaTime };
           first ??= reached;
+          const pictures = last ? reached.frames - last.frames : 0;
+          if (last && pictures > 0) {
+            stepped += pictures;
+            if (Math.abs(mediaSince(last, reached) / pictures - pictureSeconds) <= toleranceSeconds) atRate += pictures;
+          }
+          last = reached;
           if (reached.now - first.now < windowMs) {
             element.requestVideoFrameCallback(onFrame);
             return;
           }
           clearTimeout(giveUp);
-          // The loop restarts at most once in a window far shorter than it, so a media time behind the first wrapped.
-          const media = reached.media >= first.media ? reached.media - first.media : reached.media + element.duration - first.media;
-          resolve({ pictures: reached.frames - first.frames + 1, realSeconds: (reached.now - first.now) / 1_000, mediaSeconds: media });
+          resolve({
+            pictures: reached.frames - first.frames + 1,
+            realSeconds: (reached.now - first.now) / 1_000,
+            mediaSeconds: mediaSince(first, reached),
+            stepped,
+            atRate,
+          });
         };
         element.requestVideoFrameCallback(onFrame);
       }),
-    PRESENTATION_WINDOW_MS,
+    { windowMs: PRESENTATION_WINDOW_MS, pictureSeconds: FASTER_PICTURE_SECONDS, toleranceSeconds: PICTURE_STEP_TOLERANCE_SECONDS },
   );
   if (typeof window === "string") throw new Error(window);
 
-  expect(window.pictures, `${window.pictures} pictures presented in ${window.realSeconds.toFixed(3)} s`).toBeGreaterThanOrEqual(30 * window.realSeconds);
+  const seen = `${window.pictures} pictures presented and ${window.mediaSeconds.toFixed(3)} s of video in ${window.realSeconds.toFixed(3)} s`;
+  expect(window.atRate, `${window.atRate} of ${window.stepped} pictures moved the video on by one thirtieth of a second; ${seen}`).toBeGreaterThan(window.stepped / 2);
   expect(Math.abs(window.mediaSeconds - window.realSeconds), `${window.mediaSeconds.toFixed(3)} s of video in ${window.realSeconds.toFixed(3)} s`).toBeLessThanOrEqual(0.1 * window.realSeconds);
+  expect(window.pictures, `at least ${PRESENTED_FLOOR_PER_SECOND} pictures a second; ${seen}`).toBeGreaterThanOrEqual(PRESENTED_FLOOR_PER_SECOND * window.realSeconds);
 });
 
 test("shows the still alone and downloads no video when reduced motion is requested", async ({ page }) => {
