@@ -819,9 +819,11 @@ made.
 file installs, and SHALL fail on any package one of them declares and nothing
 references, or any package imported without being declared, naming the
 package and the manifest. What counts as referenced is what knip's own plugins
-find. A package they cannot see is excused in `projects/marketing/knip.jsonc`'s
-`ignoreDependencies`, each with a comment giving its reason, and an excuse that
-no longer matches anything SHALL fail the lint pass too.
+find. A package they cannot see is excused in the `ignoreDependencies` of the
+`knip.jsonc` in that manifest's own directory (`projects/marketing/knip.jsonc`
+or `infra/knip.jsonc`), the one file each run reads, each with a comment giving
+its reason, and an excuse that no longer matches anything SHALL fail the lint
+pass too.
 
 #### Scenario: The last use of a declared package is removed
 - **WHEN** nothing references a package a manifest declares any more
@@ -835,6 +837,12 @@ no longer matches anything SHALL fail the lint pass too.
 #### Scenario: An excuse outlives its package
 - **WHEN** `ignoreDependencies` names a package knip would not report
 - **THEN** `make lint` fails, naming the excuse to remove
+
+#### Scenario: An infrastructure package knip cannot see is excused
+- **WHEN** a package `infra/package.json` declares is one knip's plugins cannot
+  see referenced, and `infra/knip.jsonc` excuses it with a reason
+- **THEN** `make lint` passes both knip runs, and an excuse for it placed in
+  `projects/marketing/knip.jsonc` instead does not excuse it
 
 #### Scenario: The workspace install is stale
 - **WHEN** either workspace's installed dependencies do not match its lock file

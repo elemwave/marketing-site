@@ -1,0 +1,10 @@
+// `make lint` runs knip's dependency checks over this workspace from here
+// (`knip --dependencies --treat-config-hints-as-errors`), so knip reads this
+// file and not projects/marketing/knip.jsonc: a declared package nothing
+// references, or a package imported without being declared, fails it.
+// knip's own plugins decide what counts as referenced. A package they cannot
+// see is excused below, each with its reason; an excuse that no longer matches
+// anything is a configuration hint, and the flag makes that fail too.
+{
+  "ignoreDependencies": []
+}

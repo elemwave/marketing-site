@@ -1,6 +1,8 @@
-// `make lint` runs knip's dependency checks here and over infra/
+// `make lint` runs knip's dependency checks here
 // (`knip --dependencies --treat-config-hints-as-errors`): a declared package
 // nothing references, or a package imported without being declared, fails it.
+// infra/ is checked the same way from its own directory and reads its own
+// infra/knip.jsonc, not this file.
 // knip's own plugins decide what counts as referenced. A package they cannot
 // see is excused below, each with its reason; an excuse that no longer matches
 // anything is a configuration hint, and the flag makes that fail too.

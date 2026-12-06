@@ -153,8 +153,9 @@ Remaining repository-requirement failures:
 - `make lint` also runs knip's dependency checks over
   `projects/marketing/package.json` and `infra/package.json`, so a declared
   package nothing references, or an undeclared import, fails CI; the packages
-  knip cannot see referenced are excused in `projects/marketing/knip.jsonc`, each
-  with its reason, and an excuse matching nothing fails too.
+  knip cannot see referenced are excused in that workspace's own `knip.jsonc`
+  (`projects/marketing/knip.jsonc` or `infra/knip.jsonc`), each with its reason,
+  and an excuse matching nothing fails too.
 - Each gate offers check, report and update; the file size and complexity
   gates also add the apply-drift verb, which `make shape-apply-drift` runs
   for both and CI never does.
