@@ -56,7 +56,7 @@ export function CertificationsSection() {
 function CertificationCard({ certification }: { certification: Certification }) {
   return (
     <article className="flex items-center gap-2 rounded-[16px] bg-white p-[22px] shadow-[0_12px_32px_rgba(0,0,0,0.25)]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- the static export serves images as plain files (images.unoptimized), so next/image would add nothing */}
       <img
         src={certification.sealSrc}
         width={88}

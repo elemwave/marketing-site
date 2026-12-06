@@ -108,7 +108,7 @@ export function ScienceSection({
                     FULL_ROW_AT[s.logos.length],
                   )}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the static export serves images as plain files (images.unoptimized), so next/image would add nothing */}
                   <img
                     src={mark.src}
                     width={mark.width}

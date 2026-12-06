@@ -31,8 +31,7 @@ export function FailureScreen({ homeNavigation = "router" }: FailureScreenProps)
           {RELOAD_LABEL}
         </button>
         {homeNavigation === "document" ? (
-          // A full load: the framework's router may be what failed (see the style guide's PillButton entry).
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load: the framework's router may be what failed (see the style guide's PillButton entry)
           <a href="/" className={pillButtonClassName}>
             {HOME_LABEL}
           </a>

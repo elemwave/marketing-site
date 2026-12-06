@@ -37,7 +37,7 @@ export function MarqueeLogo({ src, alt, className }: MarqueeLogoProps) {
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
+    // eslint-disable-next-line @next/next/no-img-element -- the static export serves images as plain files (images.unoptimized), so next/image would add nothing
     <img src={src} alt={alt} className={className} loading={loading} />
   );
 }
