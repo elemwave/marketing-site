@@ -17,12 +17,12 @@ An entry marked as decided records a decision a person has already taken.
 
 - **Documentation links are not checked in CI** (required from `D2`: CI checks that every relative link in the README, `docs/` and `specs/` resolves, with decision records, specifications and skills cited as links and root paths written from `/`).
   Proposed, awaiting Jose Diaz's confirmation.
-  The repository tracks 53 Markdown files, and the README, `docs/` and `specs/` hold 39 relative inline links, both measured at `3cf9b3d81367f43c7959ac460b36d161b63cdc0b`.
+  The repository tracks 54 Markdown files, and the README, `docs/` and `specs/` hold 42 relative inline links, both measured at `30ce21c5640208b9f9767b60c5781991ea6f48b0`.
   A scan on 30 Nov 2026, recorded on card EWM-217, found only the references that card corrected, and that card has landed.
   Reopen when: a dangling reference is found again after EWM-217 has landed.
 - **The agent guidance has no size budget checked in CI** (required from `D2` in a project worked by agents).
   Proposed, awaiting Jose Diaz's confirmation.
-  `FRAMEWORK.local.md` is 225 lines, measured at `3cf9b3d81367f43c7959ac460b36d161b63cdc0b`.
+  `FRAMEWORK.local.md` is 257 lines, measured at `30ce21c5640208b9f9767b60c5781991ea6f48b0`.
   Reopen when: `FRAMEWORK.local.md` passes 300 lines.
 - **No glossary of the product's own terms** (required from `D2` in a project worked by agents: a glossary at the repository root that the agent guidance points to).
   Proposed, awaiting Jose Diaz's confirmation.
@@ -47,6 +47,7 @@ An entry marked as decided records a decision a person has already taken.
 - **Images are pinned to a major version** (required by "Supply chain": third-party tools and images are pinned to an exact version).
   Proposed, awaiting Jose Diaz's confirmation.
   [Run the verification gate in tiers from one stage declaration, and hold CI to it](/specs/decisions/verification-gate-tiers-and-ci-parity.md) pins images "to a major version, with Node on the major CI runs", and `tools/ci-gate/tests/image-provenance.test.js` enforces that. The record gives no further reason.
+  The `tools` image the shell analysis and the workflow lint run in (EWM-204) names its base image by release line, `alpine:3.25`, and holds ShellCheck and actionlint to exact package versions.
   Reopen when: a new minor or patch release of an image breaks the gate or a release with no change in the repository.
 - **No lockfile linter** (required by "Supply chain": a stock lockfile linter, pinned to an exact version, holds every source to the expected registry over HTTPS with integrity).
   Proposed, awaiting Jose Diaz's confirmation.
@@ -103,6 +104,10 @@ An entry marked as decided records a decision a person has already taken.
 
   No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity lint's test rules in `make shape-complexity`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
   Reopen when: a focused, to-do or skipped test, or an unread runner deprecation, is found to have let a defect through.
+- **Time-boxed audit exceptions record a start date** (required "at every level" by "Security": a time-boxed exception is versioned data with a start date and an expiry no more than a month later).
+  Not brought to `config/audit-allowlist.json`: no entry has a start field. The gate refuses an expiry later than a month after the day it runs, which needs no start date, and the version history shows when each entry was granted or renewed (EWM-248, narrowed at promotion, 5 Dec 2026).
+  The entry is decided; the reopening condition below is proposed and awaits Jose Diaz's confirmation.
+  Reopen when: the history stops showing when an entry was granted or renewed, for instance because the allowlist leaves version control.
 - **The release job's browser install is not a frozen install** (required by "Supply chain": every CI and release install is the frozen install).
   Decided: Jose Diaz moved EWM-249 to Won't do on 5 Dec 2026.
   The step "Install the live-publication browser" in `.github/workflows/deploy.yml` reads the `playwright` version from `projects/marketing/package-lock.json` and installs that version only. Its one dependency, `playwright-core`, is pinned in that lockfile to the same exact version and has no dependencies of its own, and npm does not let a published version's contents change, so nothing can float into the release job. Meeting the rule to the letter would run the whole site tree's install in the job that holds the deployment role, or add a second lockfile to keep equal to the site's on every Playwright bump.

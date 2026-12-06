@@ -10,15 +10,15 @@ It holds no task of its own: every task is a card on the delivery board.
 
 ## What it lacks, and the cards that carry it
 
-- **Review and branches.** `staging` requires neither the `CI` check nor a review, which is a proposed deviation. The release path checks no approval, a decided deviation: `main`'s protection, which binds every account, refuses an unapproved merge. Commits can land without a card reference (EWM-236).
-- **Documentation.** Decision records and documents break the documentation rules (EWM-237). `CLAUDE.md` points to `AGENTS.md` rather than importing it, which is a proposed deviation. The framework-managed guidance does not state the failure its rules prevent, a change the framework's own release owes that no card on this board carries.
-- **Static analysis and code shape.** No ShellCheck or actionlint (EWM-204). The lint does not reach `infra/`, and a suppression needs no reason (EWM-228). There is no formatter (EWM-229), and no check for unused packages (EWM-230). The code-shape gates are home-built and do not reach all the code (EWM-227). There is no `.editorconfig` or checker for it (EWM-212).
-- **Tests and coverage.** Untested files are not named (EWM-231). Test runs pass on focused, assertion-free and to-do tests (EWM-232).
-- **Continuous integration.** Jobs have no time limit (EWM-209). CI runs on drafts and reinstalls in every job (EWM-235). The runner rules not brought while the repository is public are a decided deviation.
-- **Supply chain.** Node's version has no single source, and no record lists dependencies held back (EWM-245). The release installs its live-check browser in the job that holds the deployment role (EWM-209).
-- **Deployment.** The publication path has known defects (EWM-214). Open pages can mix releases, and the live check skips assets and most headers (EWM-246).
-- **Security.** No static security analyser runs in CI (EWM-250). An outage fails the audit rather than being retried and recorded as incomplete, which is a proposed deviation. Audit exceptions record no start date (EWM-248).
-- **Infrastructure.** Production stacks have no deletion protection, and the site bucket and logs have no retention rules (EWM-247).
-- **Accessibility.** The light-only look is recorded as a deviation with no reopening condition (EWM-237).
+- **Review and branches.** `staging` requires neither the `CI` check nor a review, which is a proposed deviation. The release path checks no approval, a decided deviation: `main`'s protection, which binds every account, refuses an unapproved merge. Every commit names its card save two record-keeping subjects, a decided deviation.
+- **Documentation.** The project has no check that its relative links resolve, no size budget on its agent guidance and no glossary of the product's terms, the three `D2` clauses, each a proposed deviation. `CLAUDE.md` points to `AGENTS.md` rather than importing it, which is a proposed deviation. The framework-managed guidance does not state the failure its rules prevent, a change the framework's own release owes and EWM-255 waits for.
+- **Static analysis and code shape.** The lint does not reach `infra/`, and a suppression needs no reason (EWM-228). There is no formatter (EWM-229), and no check for unused packages (EWM-230). The code-shape gates are home-built and do not reach all the code (EWM-227). There is no `.editorconfig` or checker for it (EWM-212).
+- **Tests and coverage.** The rules for the test runs that are not brought (to-do tests, reasonless skips, the runners' warnings) are a decided deviation.
+- **Continuous integration.** Jobs have no time limit (EWM-209). Reinstalling in every job is a decided deviation. The runner rules not brought while the repository is public are a decided deviation.
+- **Supply chain.** Node's version has no single source, and the release job's browser install is not a frozen install, each a decided deviation. Images are pinned to a major version rather than an exact one, there is no lockfile linter, and one deployment role serves both environments, each a proposed deviation. The release installs its live-check browser in the job that holds the deployment role (EWM-209).
+- **Deployment.** A newer staging publication cancels the one in progress, which is a proposed deviation. The publication path has known defects (EWM-214). Open pages can mix releases, and the live check skips assets and most headers (EWM-246).
+- **Security.** No static security analyser runs in CI (EWM-250). An outage fails the audit rather than being retried and recorded as incomplete, which is a proposed deviation. Audit exceptions record no start date, a decided deviation.
+- **Infrastructure.** The site bucket has no lifecycle rules, CDK's log groups no retention and two deploy steps test the environment's name, each a decided deviation.
+- **Accessibility.** The light-only look is recorded as a decided deviation with its reopening condition.
 
 The open decisions that block an outcome are listed under "Unresolved" in [the assessment](development-standards-assessment.md).
