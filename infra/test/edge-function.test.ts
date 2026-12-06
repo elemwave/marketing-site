@@ -1,4 +1,4 @@
-import { SiteAccess, readBasicAuthCredentials, renderViewerRequestFunction } from '../index';
+import { type SiteAccess, readBasicAuthCredentials, renderViewerRequestFunction } from '../index';
 import { credentials, production, staging } from './synthesise';
 
 type CloudFrontRequest = {

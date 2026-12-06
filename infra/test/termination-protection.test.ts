@@ -1,4 +1,4 @@
-import { App, Stack } from 'aws-cdk-lib';
+import type { App, Stack } from 'aws-cdk-lib';
 import { production, staging, synthesiseStacks } from './synthesise';
 
 function synthesisedTerminationProtection(stack: Stack): boolean {

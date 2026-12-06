@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Construct } from 'constructs';
+import type { Construct } from 'constructs';
 import * as securityHeaders from '../config/security-headers.json';
 import { sniffingAndTransportFromDeclaration } from './declared-security-headers';
 import { collectHashes, contentPolicyLengthFailure, deployedContentSecurityPolicy } from '../tools/inline-script-hashes';
-import { App, CfnOutput, Duration, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
-import { Certificate, CertificateValidation, ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
+import { App, CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import { Certificate, CertificateValidation, type ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
     AllowedMethods,
     CachePolicy,

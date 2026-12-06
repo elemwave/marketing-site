@@ -1,7 +1,7 @@
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { context } from '../cdk.json';
-import { SiteCertificateStack, SiteEnvironment, SiteStack, siteBucketName, siteEnvironment } from '../index';
+import { SiteCertificateStack, type SiteEnvironment, SiteStack, siteBucketName, siteEnvironment } from '../index';
 
 export const account = '123456789012';
 export const inlineScriptHashes = ['sha256-AAAA', 'sha256-BBBB'];

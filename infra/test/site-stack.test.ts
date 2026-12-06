@@ -1,7 +1,7 @@
 import * as declaredSecurityHeaders from '../../config/security-headers.json';
 import { sniffingAndTransportFromDeclaration } from '../declared-security-headers';
 import { account, credentials, production, staging, synthesise } from './synthesise';
-import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Match, type Template } from 'aws-cdk-lib/assertions';
 import { CachePolicy } from 'aws-cdk-lib/aws-cloudfront';
 
 function responseHeadersConfig(template: Template): Record<string, unknown> {
