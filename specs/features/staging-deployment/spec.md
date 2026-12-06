@@ -78,9 +78,21 @@ and MUST NOT report a publication successful until the live pre-production copy
 has been observed to serve the intended revision and to exhibit
 its required visitor-facing behaviours, including the credential gate
 and the search-exclusion instruction on a successful authenticated response.
+Whether a revision passed its checks SHALL be decided only by the checks
+of that revision's own push, from whichever branch it was pushed to,
+never by a pull request's checks, including when the run that checked it
+is named by hand.
+Uploading a publication's files MUST remove nothing.
+One pass after the cached copies are refreshed and before the live site is observed
+SHALL remove every published file that is not a fingerprinted file
+and that the new publication does not hold;
+that pass MUST write no file, and MUST fail the publication, saying so, if it would write one.
+The observation of the live site MUST compare the home page's main heading,
+the extension-less nested path and the not-found path
+with the files just published, and MUST hold none of the site's wording.
 An on-demand publication from the staging branch MUST refuse a named
 revision that is not on that branch, and MUST refuse a named revision
-whose required checks did not pass, were cancelled, or have not
+whose push's required checks did not pass, were cancelled, or have not
 completed, in both cases before anything is built or published,
 leaving staging serving the previous publication.
 
@@ -90,11 +102,11 @@ leaving staging serving the previous publication.
 - **AND** every CI check for that commit passes
 - **THEN** the files that passed those checks are published to staging, and the cached copies are refreshed
 - **AND** the publication confirms that staging now serves that commit
-- **AND** it confirms the live home page responds successfully and shows the marketing home page, using the shared credentials
+- **AND** it confirms the live home page responds successfully and its main heading is the main heading of the home page just published, using the shared credentials
 - **AND** it confirms the live home page carries an enforcing content policy, carries no report-only content policy, and that policy does not block the page's own scripts
 - **AND** it confirms an insecure request to the live address is redirected to the equivalent secure address
-- **AND** it confirms an extension-less nested path that has a page document is served as that page
-- **AND** it confirms a path that has no page document returns a not-found status and the not-found page
+- **AND** it confirms an extension-less nested path that has a page document is served successfully with exactly that page document as just published
+- **AND** it confirms a path that has no page document returns a not-found status with exactly the not-found page as just published
 - **AND** it confirms a request without credentials receives an unauthorised status and a challenge to present credentials
 - **AND** it confirms a successful authenticated response instructs search engines neither to index it nor to follow its links
 - **AND** if any of those observations fail, the publication is not reported successful
@@ -105,7 +117,16 @@ leaving staging serving the previous publication.
 - **AND** every CI check for that commit has passed
 - **AND** the publication starts while the CI run that requested it is still finishing
 - **THEN** the files that passed those checks are published to staging without a re-run
-- **AND** a revision whose checks did not pass is still not published
+- **AND** a revision whose push's checks did not pass is still not published, whatever a pull request's checks of the same revision say
+
+#### Scenario: Publication replaces the previous publication's files
+
+- **WHEN** a publication publishes a new release
+- **AND** the previous publication holds files the new one does not
+- **THEN** nothing is removed while the new files are uploaded, until the new pages are served and the cached copies refreshed
+- **AND** then every such file that is not a fingerprinted file is removed, before the live site is observed
+- **AND** no fingerprinted file is ever removed
+- **AND** if that pass would write a file instead of only removing, the publication fails and says so
 
 #### Scenario: Work lands on the staging branch and fails CI
 
@@ -131,7 +152,7 @@ leaving staging serving the previous publication.
 
 - **WHEN** a team member triggers the staging publication manually from the staging branch
 - **AND** gives a reason for it
-- **AND** the named revision's required checks did not pass, were cancelled, or have not completed
+- **AND** the checks of the named revision's own push did not pass, were cancelled, or have not completed, or the run named as having checked it was not started by a push
 - **THEN** nothing is built or published
 - **AND** staging keeps serving the previous publication
 
@@ -139,7 +160,7 @@ leaving staging serving the previous publication.
 
 - **WHEN** a team member triggers the staging publication manually from the staging branch without naming a revision
 - **AND** gives a reason for it
-- **AND** the head of the staging branch has not passed every required check
+- **AND** the checks of the push of the staging branch's head have not all passed
 - **THEN** nothing is built or published
 - **AND** staging keeps serving the previous publication
 
