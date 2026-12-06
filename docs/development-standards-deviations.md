@@ -103,6 +103,7 @@ An entry under Reopened was decided once and the condition it named for reopenin
 
   No such failure is recorded in the project's history; the site's unit tests are already held for focused, assertion-free and skipped tests by the complexity lint's test rules in `make shape-complexity`; and a deprecation that later becomes an error fails the full gate at the upgrade that brings it, where the person upgrading meets it (merit assessment adopted under `Skip clarifications`, EWM-232, 5 Dec 2026).
   Reopen when: a focused, to-do or skipped test, or an unread runner deprecation, is found to have let a defect through.
+
 - **Time-boxed audit exceptions record a start date** (required "at every level" by "Security": a time-boxed exception is versioned data with a start date and an expiry no more than a month later).
   Not brought to `config/audit-allowlist.json`: no entry has a start field. The gate refuses an expiry later than a month after the day it runs, which needs no start date, and the version history shows when each entry was granted or renewed (EWM-248, narrowed at promotion, 5 Dec 2026).
   The entry is decided; the reopening condition below is proposed and awaits Jose Diaz's confirmation.
