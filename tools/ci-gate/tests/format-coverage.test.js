@@ -52,11 +52,13 @@ describe("what the formatter covers", { timeout: PRETTIER_CASE_TIMEOUT_MS }, () 
     ]);
   });
 
-  it("leaves alone the three baselines the tooling writes", () => {
+  it("leaves alone the budgets and the four lists the tooling writes", () => {
     expectIgnored([
       "duplication-budgets.json",
-      "projects/marketing/shape-lint-baseline.json",
-      "projects/marketing/shape-plugin-version.json",
+      "projects/marketing/eslint-suppressions.json",
+      "infra/eslint-suppressions.json",
+      "scripts/eslint-suppressions.json",
+      "tools/eslint-suppressions.json",
     ]);
   });
 

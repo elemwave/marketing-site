@@ -381,7 +381,7 @@ describe("the gate entry points", () => {
     });
 
     expect(listed.status).toBe(0);
-    expect(listed.stdout.split("\n").filter(Boolean)).toHaveLength(18);
+    expect(listed.stdout.split("\n").filter(Boolean)).toHaveLength(16);
     expect(listed.stdout).toBe(real.stdout);
   });
 

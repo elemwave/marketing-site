@@ -139,12 +139,8 @@ jobs:
       - *ecr-public-login
       - name: Prepare images and dependencies
         run: make ci-images deps deps-workspace
-      - name: File size
-        run: make shape-size
       - name: Duplication
         run: make shape-duplication
-      - name: Complexity
-        run: make shape-complexity
       - *ecr-public-logout
 
   audit:

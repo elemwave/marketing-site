@@ -40,9 +40,7 @@ Lint|cheap|lint|lint|
 Shell scripts|cheap|shell|lint-shell|
 Workflows|cheap|workflows|lint-workflows|
 Type-check|cheap|typecheck|typecheck|
-File size|cheap|size|shape-size|
 Duplication|cheap|duplication|shape-duplication|
-Complexity|cheap|complexity|shape-complexity|
 Audit|cheap|audit|audit|
 Security analysis|cheap|security|security-analysis|
 App tests|verify|app|test-app|
