@@ -17,7 +17,11 @@ export default defineConfig([
       globals: globals.node,
     },
     rules: {
-      "@eslint-community/eslint-comments/require-description": "error",
+      // Only a suppression owes its reason; a comment that closes one or declares a global suppresses nothing.
+      "@eslint-community/eslint-comments/require-description": [
+        "error",
+        { ignore: ["eslint-enable", "eslint-env", "exported", "global", "globals"] },
+      ],
     },
   },
 ]);

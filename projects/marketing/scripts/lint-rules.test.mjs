@@ -158,6 +158,22 @@ export const reasonAbove: any = 4;
     expect(reported.map((message) => message.line)).toEqual([1, 3, 4, 8]);
   }, COLD_LOAD_TIMEOUT_MS);
 
+  it("asks a reason of a suppression only, not of a comment that closes one or declares a global", async () => {
+    const messages = await lint(
+      PRODUCT_CODE,
+      `/* eslint-disable @typescript-eslint/no-explicit-any -- a block that gives its reason */
+export const block: any = 1;
+/* eslint-enable @typescript-eslint/no-explicit-any */
+/* global PROBE_GLOBAL */
+/* exported probeExported */
+export const probeExported = 1;
+/* eslint no-console: "off" */
+`,
+    );
+    const reported = messages.filter((message) => message.ruleId === REQUIRE_DESCRIPTION);
+    expect(reported.map((message) => message.line)).toEqual([7]);
+  }, COLD_LOAD_TIMEOUT_MS);
+
   it("accepts a suppression that gives its reason and still silences its rule", async () => {
     const messages = await lint(
       COMPONENT,

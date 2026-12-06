@@ -113,7 +113,10 @@ function problems(report) {
 
 function expectSuppressionSettings(config) {
   expect(config.linterOptions.reportUnusedDisableDirectives).toBe(2);
-  expect(severity(config.rules['@eslint-community/eslint-comments/require-description'])).toBe(2);
+  const entry = config.rules['@eslint-community/eslint-comments/require-description'];
+  expect(severity(entry)).toBe(2);
+  // A comment that closes a suppression or declares a global suppresses nothing, so it owes no reason.
+  expect(entry[1]?.ignore).toEqual(['eslint-enable', 'eslint-env', 'exported', 'global', 'globals']);
 }
 
 const UNAWAITED = 'async function load(): Promise<void> {}\n\nexport function start(): void {\n  load();\n}\n';

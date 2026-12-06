@@ -124,7 +124,9 @@ describe('tools/ lint coverage', () => {
     const config = JSON.parse(stdout);
     const severity = (entry) => (Array.isArray(entry) ? entry[0] : entry);
     expect(config.linterOptions.reportUnusedDisableDirectives).toBe(2);
-    expect(severity(config.rules['@eslint-community/eslint-comments/require-description'])).toBe(2);
+    const description = config.rules['@eslint-community/eslint-comments/require-description'];
+    expect(severity(description)).toBe(2);
+    expect(description[1]?.ignore).toEqual(['eslint-enable', 'eslint-env', 'exported', 'global', 'globals']);
     expect(Object.keys(config.rules)).not.toContain('@typescript-eslint/no-floating-promises');
     expect(Object.keys(config.rules)).not.toContain('@typescript-eslint/no-misused-promises');
   }, LINT_TIMEOUT_MS);
