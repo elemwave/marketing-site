@@ -19,7 +19,7 @@ It holds no task of its own: every task is a card on the delivery board.
 - **Supply chain.** Node's version has no single source, and the release job's browser install is not a frozen install, each a decided deviation. Images are pinned to a major version rather than an exact one, there is no lockfile linter, and one deployment role serves both environments, each a proposed deviation. The release installs its live-check browser in the job that holds the deployment role (EWM-209).
 - **Deployment.** A newer staging publication cancels the one in progress, which is a proposed deviation. The publication path has known defects, and the live check opens only the home page in a browser, so it judges the content policy on that page only (EWM-214).
 - **Security.** No static security analyser runs in CI (EWM-250). An outage fails the audit rather than being retried and recorded as incomplete, which is a proposed deviation. Audit exceptions record no start date, a decided deviation.
-- **Infrastructure.** The site bucket has no lifecycle rules, and now keeps every earlier release's fingerprinted files, which reopened the deviation decided for it (EWM-256). CDK's log groups have no retention and two deploy steps test the environment's name, each a decided deviation.
+- **Infrastructure.** The site bucket has no lifecycle rules though it keeps every earlier release's fingerprinted files, CDK's log groups have no retention, and two deploy steps test the environment's name, each a decided deviation.
 - **Accessibility.** The light-only look is recorded as a decided deviation with its reopening condition.
 
 The open decisions that block an outcome are listed under "Unresolved" in [the assessment](development-standards-assessment.md).

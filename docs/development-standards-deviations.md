@@ -3,7 +3,6 @@
 Each entry names what the site does not follow, why, and the condition that reopens it.
 An entry marked as proposed was written from card EWM-201 and awaits Jose Diaz's confirmation.
 An entry marked as decided records a decision a person has already taken.
-An entry under Reopened was decided once and the condition it named for reopening has since been met, so it is a gap again.
 
 ## Levels below the published minimum
 
@@ -90,6 +89,11 @@ An entry under Reopened was decided once and the condition it named for reopenin
 - **Differences between environments are declared as capabilities, never as branches on the environment's name** (Infrastructure and databases › Infrastructure and data retention).
   Brought to `infra/index.ts` only, where `siteEnvironment` declares access, search indexing and protection from deletion. Not brought to the two staging-only steps of `.github/workflows/deploy.yml` or to `readInputFromEnv` in `projects/marketing/scripts/check-live-publication.mjs`, which still test for `staging`: the workflow reads the staging credentials before synthesis, so it cannot ask `siteEnvironment` first, and the environment is one of the two names the workflow's branch `case` chooses, any other being refused by `siteEnvironment` (EWM-247, narrowed at promotion, 5 Dec 2026).
   Reopen when: a third environment is added.
+- **Object storage buckets have lifecycle rules** (Infrastructure and databases › Infrastructure and data retention).
+  Not brought to `SiteBucket`: it keeps every earlier release's fingerprinted files under `_next/static/` on purpose (EWM-246), so a page left open across a release keeps working. They are build output, rebuilt from the repository and named by their content.
+  No age-based rule either: S3 counts an expiry from each object's last write, and the live release's files are written only by a deploy, so a rule would also delete files the live site serves whenever no deploy happens within its age.
+  Decided at promotion, 6 Dec 2026 (EWM-256).
+  Reopen when: the bucket is versioned; the fingerprinted files kept under `_next/static/` pass 1 GB in either environment's bucket; or the deploy gains a way to tell which fingerprinted files no live release references.
 - **Each third-party version has a single source, covered by automated dependency updates** (repository requirement, "Supply chain › Dependencies").
   Not brought to Node: its major is written in four places, `Makefile` `NODE_IMAGE`, the `Dockerfile`'s stage `base`, the default image of `scripts/check-duplication-budgets.sh` and `.github/workflows/deploy.yml` `env.NODE_VERSION`, and they stay. `tools/ci-gate/tests/image-provenance.test.js` fails when any Node image names a major other than the one the workflow runs, so they cannot drift apart at merge, and updates come from the board's recurring dependency card rather than an automated update tool (decided at promotion, 5 Dec 2026).
   Reopen when: the project adopts an automated update tool that reads one version file, or a Node move needs a copy beyond these four.
@@ -116,10 +120,3 @@ An entry under Reopened was decided once and the condition it named for reopenin
   Proposed, awaiting Jose Diaz's confirmation.
   EWM-208 replaced the copies of `AGENTS.md` with a pointer, as the example project does, in the project-owned section only: that section sends the reader to `AGENTS.md` and `FRAMEWORK.local.md`. The framework-managed section, which framework updates manage, is still repeated word for word from `AGENTS.md`. `GEMINI.md` was deleted, unused. The card gives no reason for a pointer over an import.
   Reopen when: a run started through `CLAUDE.md` breaks a rule that only `AGENTS.md` states.
-
-## Reopened
-
-- **Object storage buckets have lifecycle rules** (Infrastructure and databases › Infrastructure and data retention).
-  Decided at promotion on 5 Dec 2026 (EWM-247): not brought to `SiteBucket`, because it was unversioned and every deploy rewrote it with `aws s3 sync --delete`, so no object outlived the deploy that replaced it and a rule would have had nothing to expire.
-  Reopened on 6 Dec 2026: that entry's own condition, "the bucket ... keeps objects across deploys", is met. EWM-246 stopped `Upload fingerprinted assets` deleting under `_next/static`, so every earlier release's fingerprinted files stay in the bucket, on purpose, and nothing expires them.
-  The requirement is a gap again, carried by EWM-256. The entry goes when that card lands a lifecycle rule, or when Jose Diaz decides afresh not to meet it and the decision is recorded here with what reopens it.
