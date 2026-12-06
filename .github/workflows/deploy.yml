@@ -191,13 +191,20 @@ jobs:
             echo "::error title=No checked run found::No completed successful push run of ci.yml found for $RELEASE_SHA"
             exit 1
           fi
-          run_facts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '[.head_sha, .path] | @tsv' 2>&1)" || {
+          run_facts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '[.head_sha, .path, .event] | @tsv' 2>&1)" || {
             echo "::error title=Run cannot be read::Run $run_id could not be read: $run_facts"
             exit 1
           }
           head_sha="$(printf '%s' "$run_facts" | cut -f1)"
           workflow_path="$(printf '%s' "$run_facts" | cut -f2)"
           workflow_path="${workflow_path%%@*}"
+          event="$(printf '%s' "$run_facts" | cut -f3)"
+          # Only a push run's verdict counts: a run id supplied by hand may name
+          # a pull request's run of the same revision.
+          if [ "$event" != "push" ]; then
+            echo "::error title=Run was not started by a push::Run $run_id has event=$event, expected push"
+            exit 1
+          fi
           if [ "$head_sha" != "$RELEASE_SHA" ] || [ "$workflow_path" != ".github/workflows/ci.yml" ]; then
             echo "::error title=Run does not check this revision::Run $run_id has head_sha=$head_sha path=$workflow_path, expected head_sha=$RELEASE_SHA path=.github/workflows/ci.yml"
             exit 1
