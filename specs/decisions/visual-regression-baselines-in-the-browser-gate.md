@@ -28,12 +28,15 @@ check and review and were found by eye.
   A ratio-based tolerance was tried and let the invisible underline through,
   because the bar is a tiny fraction of its capture.
 - **Budget.**
-  The check adds a few seconds to the browser stage, well inside the agreed
-  ceiling of about 2 minutes.
+  The check adds a few seconds to the `Browser tests` stage, which took 548 s
+  for 606 tests on two workers in `CI` run 47582767711.
+  That figure is hosted CI's: the gate at a desk and on an Overboards worker
+  keeps one worker, and the last one-worker figure is hosted CI's 625 s for
+  584 tests in `staging` run 47533510425.
 
 ## Consequences
 
 - Baselines are committed beside the spec and come only from the pinned Playwright image, so a change in the shared chrome's appearance has to refresh them with `make e2e-update-visuals`.
 - The strict 50-pixel tolerance can fail on a deliberate visual change until the baselines are refreshed.
 - Only desktop Chromium is covered, so a browser-specific defect would not be caught here.
-- The check adds a few seconds to the `Browser tests` stage, within its ceiling of about 2 minutes.
+- The check adds a few seconds to the `Browser tests` stage, which took 548 s for 606 tests on two workers in `CI` run 47582767711. That is hosted CI's figure; the gate at a desk and on an Overboards worker keeps one worker, and the last one-worker figure is hosted CI's 625 s for 584 tests in `staging` run 47533510425.
