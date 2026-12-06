@@ -61,7 +61,6 @@ describe("the Deploy workflow gate", () => {
       "id-token": "write",
       contents: "read",
       actions: "read",
-      checks: "read",
     });
   });
 
@@ -101,14 +100,14 @@ describe("the Deploy workflow gate", () => {
     expect(namedCheckout).toBeGreaterThan(gate);
   });
 
-  it("gives the gate the named revision, the dispatched branch, and the token used to read checks", () => {
+  it("gives the gate the named revision and the dispatched branch only", () => {
     const gate = steps.find((step) => /scripts\/verify-publishable-revision\.sh/.test(step));
 
     expect(gate).toBeDefined();
     expect(gate).toMatch(/verify-publishable-revision\.sh/);
     expect(gate).toMatch(/github\.ref_name|GITHUB_REF_NAME/);
     expect(gate).toMatch(/RELEASE_SHA|inputs\.target_sha|github\.sha/);
-    expect(gate).toMatch(/GH_TOKEN: \${{ github\.token }}/);
+    expect(gate).not.toMatch(/GH_TOKEN/);
   });
 
   it("keeps the reason check as the first step and environment selection as the second", () => {
