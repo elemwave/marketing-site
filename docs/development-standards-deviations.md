@@ -3,6 +3,7 @@
 Each entry names what the site does not follow, why, and the condition that reopens it.
 An entry marked as proposed was written from card EWM-201 and awaits Jose Diaz's confirmation.
 An entry marked as decided records a decision a person has already taken.
+An entry under Reopened was decided once and the condition it named for reopening has since been met, so it is a gap again.
 
 ## Levels below the published minimum
 
@@ -17,12 +18,12 @@ An entry marked as decided records a decision a person has already taken.
 
 - **Documentation links are not checked in CI** (required from `D2`: CI checks that every relative link in the README, `docs/` and `specs/` resolves, with decision records, specifications and skills cited as links and root paths written from `/`).
   Proposed, awaiting Jose Diaz's confirmation.
-  The repository tracks 54 Markdown files, and the README, `docs/` and `specs/` hold 42 relative inline links, both measured at `30ce21c5640208b9f9767b60c5781991ea6f48b0`.
+  The repository tracks 54 Markdown files, and the README, `docs/` and `specs/` hold 42 relative inline links, both measured at `6b41113693408385cc08bfb525684a42d554f69a`.
   A scan on 30 Nov 2026, recorded on card EWM-217, found only the references that card corrected, and that card has landed.
   Reopen when: a dangling reference is found again after EWM-217 has landed.
 - **The agent guidance has no size budget checked in CI** (required from `D2` in a project worked by agents).
   Proposed, awaiting Jose Diaz's confirmation.
-  `FRAMEWORK.local.md` is 257 lines, measured at `30ce21c5640208b9f9767b60c5781991ea6f48b0`.
+  `FRAMEWORK.local.md` is 263 lines, measured at `6b41113693408385cc08bfb525684a42d554f69a`.
   Reopen when: `FRAMEWORK.local.md` passes 300 lines.
 - **No glossary of the product's own terms** (required from `D2` in a project worked by agents: a glossary at the repository root that the agent guidance points to).
   Proposed, awaiting Jose Diaz's confirmation.
@@ -57,7 +58,7 @@ An entry marked as decided records a decision a person has already taken.
   Not brought to marketing-site: it is the Elemwave brand's public website and follows that brand's look, which is light only (Jose Diaz, 4 Dec 2026).
   Reopen when: the Elemwave brand adopts a dark look.
 - **The linter rejects a non-null assertion (`!`)** (TypeScript rule).
-  Brought to product code only: the app's lint rejects one in `app/`, `components/` and `lib/`, and its unit tests and browser specs may still assert a value non-null (Jose Diaz, 30 Nov 2026).
+  Brought to product code only: the app's lint rejects one in `app/`, `components/` and `lib/`, and the infrastructure's lint rejects one outside `infra/test/` (EWM-228). The unit tests, browser specs and infrastructure tests may still assert a value non-null (Jose Diaz, 30 Nov 2026).
   Reopen when: a unit test or browser spec is found to pass or fail wrongly because a non-null assertion hid an absent value, or the standard stops confining the rule to product code.
 - **CI runners follow the selected target and are prepared for persistent runners** (repository requirement, "Continuous integration › Runners").
   Not brought to marketing-site while the repository is public:
@@ -82,9 +83,6 @@ An entry marked as decided records a decision a person has already taken.
 - **Dependencies and images are cached across jobs rather than reinstalled in each one** (Continuous integration › Workflows).
   Not brought to `CI`: each check job installs and pulls inside containers (`make ci-images deps deps-workspace`), and on `staging`'s CI run 47544327693 (revision `41a6470`) that step, "Prepare images and dependencies", took 28 s to 43 s per job, about 80 s of a run of about 14 minutes, because the jobs run in parallel (decided when card EWM-235 was promoted, 5 Dec 2026).
   Reopen when: that step takes more than a minute in a job, or CI time is raised as a problem. Start then from the npm cache-directory mount the installs gained with EWM-224 (`OVERBOARDS_PACKAGE_CACHE_DIR`).
-- **Object storage buckets have lifecycle rules** (Infrastructure and databases › Infrastructure and data retention).
-  Not brought to `SiteBucket`: it is unversioned, and every deploy rewrites it with `aws s3 sync --delete`, so no object outlives the deploy that replaced it and a rule would have nothing to expire (EWM-247, narrowed at promotion, 5 Dec 2026).
-  Reopen when: the bucket is versioned, or keeps objects across deploys.
 - **Log groups are created explicitly, with a retention period** (Observability › At O1).
   Not brought to the Lambda functions CDK adds to the stacks for `autoDeleteObjects` and `crossRegionReferences`: they run only during a deploy, and they are CDK's own providers rather than functions the project writes (EWM-247, narrowed at promotion, 5 Dec 2026).
   Reopen when: the stacks gain a function the project writes, or CDK offers a setting for those providers' log retention.
@@ -116,3 +114,10 @@ An entry marked as decided records a decision a person has already taken.
   Proposed, awaiting Jose Diaz's confirmation.
   EWM-208 replaced the copies of `AGENTS.md` with a pointer, as the example project does, in the project-owned section only: that section sends the reader to `AGENTS.md` and `FRAMEWORK.local.md`. The framework-managed section, which framework updates manage, is still repeated word for word from `AGENTS.md`. `GEMINI.md` was deleted, unused. The card gives no reason for a pointer over an import.
   Reopen when: a run started through `CLAUDE.md` breaks a rule that only `AGENTS.md` states.
+
+## Reopened
+
+- **Object storage buckets have lifecycle rules** (Infrastructure and databases › Infrastructure and data retention).
+  Decided at promotion on 5 Dec 2026 (EWM-247): not brought to `SiteBucket`, because it was unversioned and every deploy rewrote it with `aws s3 sync --delete`, so no object outlived the deploy that replaced it and a rule would have had nothing to expire.
+  Reopened on 6 Dec 2026: that entry's own condition, "the bucket ... keeps objects across deploys", is met. EWM-246 stopped `Upload fingerprinted assets` deleting under `_next/static`, so every earlier release's fingerprinted files stay in the bucket, on purpose, and nothing expires them.
+  The requirement is a gap again, carried by EWM-256. The entry goes when that card lands a lifecycle rule, or when Jose Diaz decides afresh not to meet it and the decision is recorded here with what reopens it.
