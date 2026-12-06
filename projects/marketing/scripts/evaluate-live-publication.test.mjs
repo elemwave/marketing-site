@@ -420,8 +420,14 @@ test.each([
 // when its body equals the published document.
 const PUBLISHED_OBSERVATIONS = [
   { name: "home-page", key: "home", file: "index.html" },
-  { name: "nested-path", key: "nestedPath", file: "partnerships.html", status: 200 },
-  { name: "not-found", key: "notFound", file: "404.html", status: 404 },
+  {
+    name: "nested-path",
+    key: "nestedPath",
+    file: "partnerships.html",
+    status: 200,
+    subject: "nested path",
+  },
+  { name: "not-found", key: "notFound", file: "404.html", status: 404, subject: "unknown path" },
 ];
 
 function withPublished(key, entry, overrides = {}) {
@@ -433,8 +439,7 @@ function withPublished(key, entry, overrides = {}) {
 }
 
 test.each(
-  PUBLISHED_OBSERVATIONS.flatMap(({ name, key, file, status }) => {
-    const subject = key === "home" ? "" : key === "nestedPath" ? "nested path" : "unknown path";
+  PUBLISHED_OBSERVATIONS.flatMap(({ name, key, file, status, subject }) => {
     const emptyLive =
       key === "home"
         ? { homePage: passingHomePage({ heading: "" }) }
