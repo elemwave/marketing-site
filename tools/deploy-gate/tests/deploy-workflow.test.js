@@ -409,6 +409,76 @@ describe("the Deploy workflow gate", () => {
     expect(runSecondRefresh({}).status).not.toBe(0);
   });
 
+  // Workflow logs of this repository are public. The edge function carries the
+  // staging pair joined and encoded, so that form is hidden as well as each
+  // value. The step's script runs under `set -e` with a stand-in `aws` that
+  // answers by parameter name; its output and its `GITHUB_ENV` writes go to one
+  // transcript, so their order can be read.
+  describe("the staging credentials", () => {
+    const USER = "jö admin:ops@site";
+    const PASSWORD = "pä ss:wörd@1";
+    const credentialsStep = deploySteps.find(
+      (step) => step.name === "Read the staging credentials from Parameter Store",
+    );
+
+    function runCredentialsRead({ failPassword = false } = {}) {
+      const dir = mkdtempSync(path.join(tmpdir(), "deploy-credentials-"));
+      const bin = path.join(dir, "bin");
+      mkdirSync(bin);
+      writeFileSync(
+        path.join(bin, "aws"),
+        `#!/bin/sh
+while [ "$#" -gt 0 ]; do [ "$1" = --name ] && name="$2"; shift; done
+case "$name" in
+  user-parameter) printf '%s\\n' "$STAND_IN_USER" ;;
+  password-parameter) [ -z "$STAND_IN_FAIL" ] || exit 254; printf '%s\\n' "$STAND_IN_PASSWORD" ;;
+  *) exit 2 ;;
+esac
+`,
+        { mode: 0o755 },
+      );
+      const transcript = path.join(dir, "transcript");
+      const result = sh(`exec >> "$GITHUB_ENV"\nset -e\n${credentialsStep?.run ?? "exit 99"}`, {
+        cwd: dir,
+        env: {
+          PATH: `${bin}:${process.env.PATH}`,
+          GITHUB_ENV: transcript,
+          BASIC_AUTH_USERNAME_PARAMETER: "user-parameter",
+          BASIC_AUTH_PASSWORD_PARAMETER: "password-parameter",
+          STAND_IN_USER: USER,
+          STAND_IN_PASSWORD: PASSWORD,
+          STAND_IN_FAIL: failPassword ? "1" : "",
+        },
+      });
+      const lines = existsSync(transcript) ? readFileSync(transcript, "utf8").split("\n") : [];
+      return { ...result, lines };
+    }
+    const isMask = (line) => line.startsWith("::add-mask::");
+    const isWrite = (line) => /^STAGING_BASIC_AUTH_(USER|PASSWORD)=/.test(line);
+
+    it("hides the user name, the password and the pair encoded as the edge function carries it", () => {
+      const run = runCredentialsRead();
+      expect(run.status).toBe(0);
+      expect(run.lines.filter(isMask)).toEqual([
+        `::add-mask::${USER}`,
+        `::add-mask::${PASSWORD}`,
+        `::add-mask::${Buffer.from(`${USER}:${PASSWORD}`).toString("base64")}`,
+      ]);
+    });
+
+    it("hides all three before either value is written to the environment, and writes neither when a read fails", () => {
+      const { lines } = runCredentialsRead();
+      const lastMask = lines.findLastIndex(isMask);
+      expect(lines.filter(isMask)).toHaveLength(3);
+      expect(lines.filter(isWrite)).toHaveLength(2);
+      expect(lastMask).toBeLessThan(lines.findIndex(isWrite));
+
+      const failed = runCredentialsRead({ failPassword: true });
+      expect(failed.status).not.toBe(0);
+      expect(failed.lines.filter(isWrite)).toEqual([]);
+    });
+  });
+
   // The live check imports Playwright, but the job publishes the checked export
   // without the site's dependencies. So Playwright alone is installed beside the
   // script, at the version the site's lockfile pins, and the browser is the one

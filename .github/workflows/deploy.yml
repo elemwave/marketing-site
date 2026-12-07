@@ -325,8 +325,13 @@ jobs:
         run: |
           username=$(aws ssm get-parameter --name "$BASIC_AUTH_USERNAME_PARAMETER" --with-decryption --query Parameter.Value --output text)
           password=$(aws ssm get-parameter --name "$BASIC_AUTH_PASSWORD_PARAMETER" --with-decryption --query Parameter.Value --output text)
+          # The edge function carries the pair joined and base64-encoded
+          # (infra/index.ts), so that form is hidden too. `-w 0` keeps GNU
+          # base64 from wrapping it at 76 columns, which would split the mask.
+          encoded=$(printf '%s:%s' "$username" "$password" | base64 -w 0)
           echo "::add-mask::$username"
           echo "::add-mask::$password"
+          echo "::add-mask::$encoded"
           echo "STAGING_BASIC_AUTH_USER=$username" >> "$GITHUB_ENV"
           echo "STAGING_BASIC_AUTH_PASSWORD=$password" >> "$GITHUB_ENV"
 
