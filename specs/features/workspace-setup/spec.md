@@ -363,40 +363,61 @@ README's verification section.
   after a checkout that kept no token
 - **THEN** the fetches succeed, because the repository is public
 
-### Requirement: Continuous integration does not start on a draft pull request
+### Requirement: Continuous integration starts on a push to staging or main, or by hand, and never on a pull request
 
-The `CI` workflow SHALL run no check job for a pull request while it is a
-draft, and SHALL then report its `CI` check as passed, saying the gate did not
-start on a draft pull request, rather than as failed. Marking the pull request
-ready for review SHALL start the gate, and returning it to draft SHALL cancel
-the run in progress. A push to `staging` or `main` SHALL run every check job
-as before. The workflow's concurrency group SHALL be made of the workflow, the
-head repository, the branch and the event, so another workflow on the same
-branch never shares it.
+The `CI` workflow SHALL start on a push to `staging` or `main`, and when a
+person starts it by hand on a branch (`gh workflow run ci.yml --ref <branch>`,
+or Actions › CI › Run workflow on the branch), asking for nothing but the
+branch. It SHALL NOT start on any pull-request event, and no workflow of the
+repository SHALL declare a pull-request trigger. A run started by hand SHALL
+run every check job against the branch's head commit, and SHALL dispatch no
+deployment and record no unpublished revision. The workflow's concurrency
+group SHALL be made of the workflow, the branch and the event, with the run in
+progress cancelled, so another workflow on the same branch never shares it.
 
-#### Scenario: A draft pull request is opened or pushed to
+#### Scenario: A pull request is opened, pushed to or closed
 
-- **WHEN** a pull request that is a draft is opened, reopened or pushed to
-- **THEN** no check job runs
-- **AND** the `CI` check passes with a notice that the gate does not start on
-  a draft pull request
+- **WHEN** a pull request, draft or not, from this repository or a fork, is
+  opened, reopened, pushed to, marked ready for review, returned to draft,
+  labelled or closed
+- **THEN** no CI run starts
 
-#### Scenario: A draft is marked ready for review
+#### Scenario: A person runs CI by hand on a branch
 
-- **WHEN** a draft pull request is marked ready for review
-- **THEN** every check job runs and `CI` reports their result
-
-#### Scenario: A ready pull request is returned to draft
-
-- **WHEN** a pull request whose gate is running is converted to a draft
-- **THEN** the run in progress is cancelled
-- **AND** the `CI` check reports the gate as not started, not as failed
+- **WHEN** a person starts `CI` by hand on a branch
+- **THEN** every check job runs against the branch's head commit, and `CI`
+  passes only when every one of them passed
+- **AND** no deployment is dispatched and no unpublished revision is recorded
 
 #### Scenario: A push to a trusted branch
 
 - **WHEN** a commit is pushed to `staging` or `main`
 - **THEN** every check job runs and a passing revision is dispatched for
   deployment as before
+
+#### Scenario: A push to another branch
+
+- **WHEN** a commit is pushed to a branch other than `staging` or `main`
+- **THEN** no CI run starts
+
+#### Scenario: A newer manual run on the same branch
+
+- **WHEN** a person starts `CI` by hand on a branch while an earlier manual run
+  on that branch is in progress
+- **THEN** the earlier run is cancelled and the newer one runs
+
+#### Scenario: A manual run beside a push run on the same branch
+
+- **WHEN** `CI` is started by hand on `staging` or `main` while that branch's
+  push run is in progress
+- **THEN** neither run cancels the other
+
+#### Scenario: A manual run on a commit a trusted branch holds
+
+- **WHEN** `CI` is run by hand on a commit that `staging` or `main` also holds
+- **THEN** publication of the commit neither waits for that run nor judges its
+  result, because publication judges only the run that a push to the branch
+  started
 
 ### Requirement: Every job of the checks and publication workflows stops at a stated time limit
 
