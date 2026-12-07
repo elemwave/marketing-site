@@ -505,7 +505,7 @@ docs/        Framework capability docs and the project's supporting notes
 tools/       The CI, audit and deploy gates, the inline-script hashing helper and their lint configuration
 scripts/     Gate runners, the duplication check, their shared library, their lint configuration and list of accepted findings
 config/      Recorded coverage thresholds, audit allowlist and security headers
-.overboards/ The delivery pipeline's settings for this project (red-run launchers)
+.overboards/ The delivery pipeline's settings for this project (red-run launchers, and conflicts.json, the conflicts it settles by itself)
 ```
 
 ## Support and availability
