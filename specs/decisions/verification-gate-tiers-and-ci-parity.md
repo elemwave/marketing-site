@@ -100,9 +100,13 @@ and is matched by CI.
   `make format-check`, which writes nothing and fails naming each
   unformatted file.
   The parity test holds that pairing.
-  Each job prepares as the prepare tier does,
-  the cheap jobs run in parallel,
-  and the verify jobs need every cheap job and the format check.
+  Each job prepares as the prepare tier does.
+  The job graph expresses real data dependencies, not the tiers:
+  a job waits only on the jobs that can change its verdict,
+  so the cheap and verify jobs wait for `runner-target` alone and run in parallel,
+  while `CI` waits for every job,
+  so a failing cheap job or format check still fails the verdict and stops the deployment.
+  The local gate keeps its tiers (`make ci`, `scripts/lib/ci-stages.sh`).
   The formatter itself, its version, options and the one ignore file are recorded in
   [Format the code with one pinned Prettier and one ignore file](/specs/decisions/code-formatting-with-prettier.md).
   `deploy.yml` keeps its own Node set-up, but only for infrastructure

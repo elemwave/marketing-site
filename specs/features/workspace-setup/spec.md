@@ -980,9 +980,9 @@ image.
 CI SHALL check the layout of every formatted file with the same pinned
 Prettier, writing nothing, and SHALL fail naming each file that is not
 formatted. The gate's one stage declaration SHALL pair its `Format` stage with
-that check, so the parity test fails when CI does not run it. Every verify job
-and the aggregate CI result SHALL wait for the check. `make format-check` SHALL
-run the same check alone.
+that check, so the parity test fails when CI does not run it. The aggregate CI
+result SHALL wait for the check. `make format-check` SHALL run the same check
+alone.
 
 #### Scenario: A pushed file is not formatted
 
