@@ -92,7 +92,9 @@ and is matched by CI.
   Nor is Semgrep's image pulled in the prepare tier:
   `make security-analysis` pulls it on first use.
 - **CI calls the same make targets**,
-  on pull requests and on pushes to `staging` and `main`,
+  on pushes to `staging` and `main` and when started by hand on a branch;
+  CI never starts on a pull request.
+  It calls them the same way,
   except that a stage which fixes the tree locally declares the check
   CI runs in its place:
   the gate's `Format` stage runs `make format`, which rewrites files and
