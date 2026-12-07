@@ -294,8 +294,8 @@ and every other package's script SHALL stay withheld.
 
 #### Scenario: The release installs the live-publication browser
 
-- **WHEN** the release job installs the browser automation library after it has
-  taken the cloud role
+- **WHEN** the release job installs the browser automation library before it
+  takes the cloud role
 - **THEN** that install runs no package's install script
 - **AND** the browser itself is installed by the step's explicit browser
   install
@@ -397,6 +397,43 @@ branch never shares it.
 - **WHEN** a commit is pushed to `staging` or `main`
 - **THEN** every check job runs and a passing revision is dispatched for
   deployment as before
+
+### Requirement: Every job of the checks and publication workflows stops at a stated time limit
+
+Every job of the `CI` workflow and of the `Deploy` workflow SHALL name a time
+limit, and SHALL be stopped once it has run that long. The coordinating jobs
+SHALL stop after 5 minutes, the cheap checks and the infrastructure tests after
+15, the app job after 50 and the publication job after 35. A check job stopped
+at its limit SHALL count as a check that did not pass.
+
+#### Scenario: Every job names a time limit
+
+- **WHEN** either workflow is read
+- **THEN** every one of its jobs names a time limit
+
+#### Scenario: A coordinating job runs past its limit
+
+- **WHEN** `Require runner target`, `CI`, `Dispatch deployment` or
+  `Record an unpublished revision` has been running for 5 minutes
+- **THEN** it is stopped
+
+#### Scenario: A cheap check or the infrastructure tests run past their limit
+
+- **WHEN** `Lint`, `Format`, `Type-check`, `Shape`, `Audit`,
+  `Security analysis` or `Infrastructure tests` has been running for 15 minutes
+- **THEN** it is stopped
+
+#### Scenario: The app job or the publication runs past its limit
+
+- **WHEN** the app job has been running for 50 minutes, or the publication job
+  for 35 minutes
+- **THEN** it is stopped
+
+#### Scenario: A check job is stopped at its limit on a trusted branch
+
+- **WHEN** a check job is stopped at its limit on a push to `staging` or `main`
+- **THEN** it is a check that did not pass, so that revision is not published
+- **AND** the publication's run history records it as not published
 
 ### Requirement: The dependency audit judges every installed dependency
 

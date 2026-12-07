@@ -179,6 +179,42 @@ leaving staging serving the previous publication.
 - **AND** that commit's checks fail or are cancelled
 - **THEN** the staging Deploy run history records that commit as not published, without publishing it
 
+### Requirement: A publication run that did not finish still leaves its record
+
+This requirement qualifies `Requirement: Merged work reaches staging automatically`.
+A publication run that ends, whether it succeeded, failed or was stopped, SHALL write one record
+with the run, naming who started it, the event that started it, its mode, the environment
+(none when no environment was selected), the revision it was releasing, the CI run it took the
+checked files from (none when no CI run had been resolved) and how it ended: succeeded, failed or
+cancelled, as the job reports it.
+A successful publication's record SHALL also name the address it published to, and no other
+success line is written beside it.
+The record MUST NOT repeat a named revision that is not a 40-character hexadecimal object name,
+saying instead that the named revision was not of the accepted shape, MUST NOT repeat a CI run
+typed by hand, and MUST NOT carry a credential, a stored parameter value or the encoded
+credential pair.
+A run that only records a revision as not published keeps its single line and writes no record.
+A staging publication MUST be stopped once it has run for 35 minutes, and a stopped publication
+MUST NOT be reported successful.
+A run cancelled because a newer staging revision supersedes it still writes its record.
+
+#### Scenario: A publication fails or is stopped after its first step
+
+- **WHEN** a staging publication fails, or is stopped, at any step after its first
+- **THEN** one record is still written with the run, naming who started it, the revision, the environment and the outcome
+- **AND** the outcome is shown as failed or cancelled, never as succeeded
+
+#### Scenario: A staging publication runs past its time limit
+
+- **WHEN** a staging publication has been running for 35 minutes
+- **THEN** it is stopped and is not reported successful
+- **AND** its record is still written, with the outcome shown as failed or cancelled, as the job reports it
+
+#### Scenario: A newer staging revision supersedes a running publication
+
+- **WHEN** a staging publication is cancelled because a newer staging revision is dispatched
+- **THEN** the cancelled run still writes its record, with the outcome shown as cancelled
+
 ### Requirement: Published assets are cached by their volatility
 
 The staging environment MUST cache hashed build assets aggressively,

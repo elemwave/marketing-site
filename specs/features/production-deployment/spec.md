@@ -142,7 +142,7 @@ MUST still be accepted.
 
 - **WHEN** a production publication is still running
 - **AND** another verified commit is dispatched for production
-- **THEN** the running publication completes before the next one starts
+- **THEN** the running publication ends before the next one starts
 
 #### Scenario: Team member requests a publication on demand
 
@@ -189,6 +189,36 @@ MUST still be accepted.
 - **WHEN** a commit is pushed to the default branch
 - **AND** that commit's checks fail or are cancelled
 - **THEN** the production Deploy run history records that commit as not published, without publishing it
+
+### Requirement: A publication run that did not finish still leaves its record
+
+This requirement qualifies `Requirement: Released work reaches production automatically`.
+A publication run that ends, whether it succeeded, failed or was stopped, SHALL write one record
+with the run, naming who started it, the event that started it, its mode, the environment
+(none when no environment was selected), the revision it was releasing, the CI run it took the
+checked files from (none when no CI run had been resolved) and how it ended: succeeded, failed or
+cancelled, as the job reports it.
+A successful publication's record SHALL also name the address it published to, and no other
+success line is written beside it.
+The record MUST NOT repeat a named revision that is not a 40-character hexadecimal object name,
+saying instead that the named revision was not of the accepted shape, MUST NOT repeat a CI run
+typed by hand, and MUST NOT carry a credential, a stored parameter value or the encoded
+credential pair.
+A run that only records a revision as not published keeps its single line and writes no record.
+A production publication MUST be stopped once it has run for 35 minutes, and a stopped publication
+MUST NOT be reported successful.
+
+#### Scenario: A publication fails or is stopped after its first step
+
+- **WHEN** a production publication fails, or is stopped, at any step after its first
+- **THEN** one record is still written with the run, naming who started it, the revision, the environment and the outcome
+- **AND** the outcome is shown as failed or cancelled, never as succeeded
+
+#### Scenario: A production publication runs past its time limit
+
+- **WHEN** a production publication has been running for 35 minutes
+- **THEN** it is stopped and is not reported successful
+- **AND** the next waiting production publication starts without a person stepping in
 
 ### Requirement: Published assets are cached by their volatility
 
