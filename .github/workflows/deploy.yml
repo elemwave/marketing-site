@@ -462,6 +462,44 @@ jobs:
           CHECKED_EXPORT_DIRECTORY: out
         run: node scripts/check-live-publication.mjs
 
-      - name: Report the published site
-        if: *publish_only
-        run: echo "Published $RELEASE_SHA to $ENVIRONMENT at $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+      # One record of every publication, however it ended, kept with the run:
+      # `always()` runs it after a failure, a cancellation or the job's time
+      # limit. The `*publish_only` alias cannot carry a status function, so the
+      # publish-mode condition is spelled out; a record run keeps its one line.
+      # Every value comes through the environment. The revision is repeated
+      # only in the shape the publication gate accepts, the CI run only once
+      # the resolver has accepted it, and no credential is read.
+      - name: Record the publication
+        if: ${{ always() && inputs.mode == 'publish' }}
+        env:
+          STARTED_BY: ${{ github.actor }}
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+          JOB_STATUS: ${{ job.status }}
+          SOURCE_RUN_ID: ${{ steps.source-run.outputs.run_id }}
+        run: |
+          revision="$RELEASE_SHA"
+          case "$revision" in
+            '' | *[!0-9a-fA-F]*) revision='' ;;
+          esac
+          if [ "${#revision}" -ne 40 ]; then
+            revision='the named revision was not of the accepted shape'
+          fi
+          case "$JOB_STATUS" in
+            success) outcome=succeeded ;;
+            cancelled) outcome=cancelled ;;
+            *) outcome=failed ;;
+          esac
+          {
+            printf '### Publication record\n\n'
+            printf -- '- Started by: %s\n' "$STARTED_BY"
+            printf -- '- Event: %s\n' "$EVENT"
+            printf -- '- Mode: %s\n' "$MODE"
+            printf -- '- Environment: %s\n' "${ENVIRONMENT:-none}"
+            printf -- '- Revision: %s\n' "$revision"
+            printf -- '- CI run: %s\n' "${SOURCE_RUN_ID:-none}"
+            printf -- '- Outcome: %s\n' "$outcome"
+            if [ "$outcome" = succeeded ]; then
+              printf -- '- Published at: %s\n' "$SITE_URL"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

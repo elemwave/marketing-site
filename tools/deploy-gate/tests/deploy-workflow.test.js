@@ -479,6 +479,89 @@ esac
     });
   });
 
+  // Every publication leaves one record in its run's summary, however it ended.
+  // The step's script runs with the values its `env` and the job hand it, as a
+  // dry reading: nothing is published.
+  describe("the publication record", () => {
+    const recordStep = deploySteps.find((step) => step.name === "Record the publication");
+    const REVISION = "a".repeat(40);
+    const SECRETS = {
+      STAGING_BASIC_AUTH_USER: "sentinel-user",
+      STAGING_BASIC_AUTH_PASSWORD: "sentinel-password",
+      BASIC_AUTH_USERNAME_PARAMETER: "/sentinel/username-parameter",
+      BASIC_AUTH_PASSWORD_PARAMETER: "/sentinel/password-parameter",
+    };
+    const encodedPair = Buffer.from("sentinel-user:sentinel-password").toString("base64");
+    const started = { STARTED_BY: "octo-person", EVENT: "workflow_dispatch", MODE: "publish" };
+
+    it.each([
+      {
+        label: "succeeded",
+        env: {
+          ...started,
+          ENVIRONMENT: "staging",
+          RELEASE_SHA: REVISION,
+          SOURCE_RUN_ID: "4242",
+          JOB_STATUS: "success",
+          SITE_URL: "https://staging.example.test",
+        },
+        present: [
+          "Started by: octo-person",
+          "Event: workflow_dispatch",
+          "Mode: publish",
+          "Environment: staging",
+          `Revision: ${REVISION}`,
+          "CI run: 4242",
+          "Outcome: succeeded",
+          "Published at: https://staging.example.test",
+        ],
+        absent: [],
+      },
+      {
+        label: "failed before an environment or a CI run, naming a short revision",
+        env: { ...started, ENVIRONMENT: "", RELEASE_SHA: REVISION.slice(1), SOURCE_RUN_ID: "" },
+        status: "failure",
+        present: [
+          "Started by: octo-person",
+          "Revision: the named revision was not of the accepted shape",
+          "Environment: none",
+          "CI run: none",
+          "Outcome: failed",
+        ],
+        absent: ["Published at", REVISION.slice(1)],
+      },
+      {
+        label: "cancelled",
+        env: { ...started, ENVIRONMENT: "staging", RELEASE_SHA: REVISION, SOURCE_RUN_ID: "4242" },
+        status: "cancelled",
+        present: ["Environment: staging", `Revision: ${REVISION}`, "Outcome: cancelled"],
+        absent: ["Published at", "Outcome: failed"],
+      },
+      {
+        label: "a revision of another shape, beside the credentials",
+        env: { ...started, ...SECRETS, ENVIRONMENT: "staging", RELEASE_SHA: "abc $(touch pwned)" },
+        status: "failure",
+        present: ["Revision: the named revision was not of the accepted shape"],
+        absent: ["abc", "pwned", encodedPair, ...Object.values(SECRETS)],
+      },
+    ])("writes one record for each way a publication can end ($label)", (row) => {
+      expect(recordStep).toBeDefined();
+      const dir = mkdtempSync(path.join(tmpdir(), "deploy-record-"));
+      const summaryFile = path.join(dir, "summary.md");
+      const env = { SOURCE_RUN_ID: "", SITE_URL: "", JOB_STATUS: row.status, ...row.env };
+      const result = sh(recordStep.run, {
+        cwd: dir,
+        env: { ...env, GITHUB_STEP_SUMMARY: summaryFile },
+      });
+      expect(result.status).toBe(0);
+      const summary = readFileSync(summaryFile, "utf8");
+      expect(summary.match(/^### Publication record$/gm)).toHaveLength(1);
+      for (const line of row.present) expect(summary).toContain(`- ${line}\n`);
+      for (const text of row.absent) expect(summary).not.toContain(text);
+      expect(existsSync(path.join(dir, "pwned"))).toBe(false);
+    });
+  });
+
   // The live check imports Playwright, but the job publishes the checked export
   // without the site's dependencies. So Playwright alone is installed beside the
   // script, at the version the site's lockfile pins, and the browser is the one

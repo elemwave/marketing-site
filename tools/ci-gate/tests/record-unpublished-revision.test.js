@@ -35,7 +35,6 @@ const PUBLISH_ONLY_STEPS = [
   "Refresh the cached copies again after files were removed",
   "Install the live-publication browser",
   "Observe the live environment",
-  "Report the published site",
 ];
 
 const STAGING_ONLY_STEPS = [
@@ -74,6 +73,21 @@ describe("deploy.yml only publishes when CI passed", () => {
     const step = byName[name];
     expect(step).toBeDefined();
     expect(step.text).toMatch(/\*publish_only/);
+  });
+
+  // `always()` is what lets a failed, cancelled or timed-out publication still
+  // write its record; the `*publish_only` alias cannot carry it, so the step
+  // spells its publish-mode condition out.
+  it("ends with a record that runs whatever happened, in publish mode only, and reads the CI run from the resolver", () => {
+    const step = byName["Record the publication"];
+    expect(step).toBeDefined();
+    expect(steps.at(-1).name).toBe("Record the publication");
+    expect(step.text).toMatch(/^ {8}if: \$\{\{ always\(\) && inputs\.mode == 'publish' \}\}$/m);
+    expect(step.text).toMatch(
+      /^ {10}SOURCE_RUN_ID: \$\{\{ steps\.source-run\.outputs\.run_id \}\}$/m,
+    );
+    expect(step.text).not.toContain("inputs.source_run_id");
+    expect(byName["Report the published site"]).toBeUndefined();
   });
 
   it("runs no step in record mode beyond selecting the environment and reporting the revision", () => {
