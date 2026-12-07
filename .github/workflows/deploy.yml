@@ -58,7 +58,8 @@ concurrency:
   # its own and never cancels a publication in progress.
   group: deploy-${{ github.ref_name }}-${{ inputs.mode }}${{ inputs.mode == 'record' && format('-{0}', inputs.target_sha) || '' }}${{ inputs.mode == 'publish' && inputs.reason == '' && format('-refused-{0}', github.run_id) || '' }}
   # A newer staging revision supersedes the one in flight. Production waits
-  # instead, so a publication is never cut off halfway through its upload.
+  # instead, so a newer run never cancels a publication partway through its
+  # upload. The job's own 35-minute limit can still stop one there.
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 # Nothing at workflow level: each job declares the token permissions its own

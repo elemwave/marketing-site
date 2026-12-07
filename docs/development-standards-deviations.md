@@ -113,7 +113,8 @@ An entry marked as decided records a decision a person has already taken.
   Reopen when: a Playwright release whose `playwright` or `playwright-core` declares a ranged dependency.
 - **A newer staging publication cancels the one in progress** (required from `Y2`: deployments to one environment run one at a time, and no run cancels one in progress).
   Proposed, awaiting Jose Diaz's confirmation.
-  [Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md) keeps it: "Staging runs still cancel a superseded run; production runs queue, so an upload is never cut off halfway."
+  [Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md) keeps it: "Staging runs still cancel a superseded run; production runs queue, so a newer run never cancels a publication partway through its upload."
+  A production publication's own 35-minute limit can still stop it partway through its upload, and the decision record says so.
   Reopen when: a cancelled staging publication leaves staging serving a partly published site.
 - **An outage fails the audit: it is neither retried nor recorded as incomplete** (required "at every level" by "Security": an audit that could not run is never a pass, and an outage gets bounded retries and is recorded as incomplete).
   Proposed, awaiting Jose Diaz's confirmation.
