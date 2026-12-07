@@ -17,8 +17,11 @@ not drift.
 
 | What                                     | Revision                                                              |
 | :--------------------------------------- | :-------------------------------------------------------------------- |
-| Example, last checked                    | `eb617199ced941b18d789121f0b9ba7fe30ffb85` (staging, 6 December 2026) |
-| The site, as it stood at that comparison | `e04ee1f750d5` (staging; main was at `94713cef64c6`)                  |
+| Example, last checked                    | `e420c17ec184bc7feaa8380a939a4709bf9f2969` (staging, 7 December 2026) |
+| The site, as it stood at that comparison | `eeb80c4cc100` (staging; main was at `81311cbad662`)                  |
+
+The comparison of 7 December 2026 read only what Example changed after
+`eb617199`.
 
 The comparison of 6 December 2026 read only what Example changed after
 `37fd0cc0`.
@@ -214,3 +217,4 @@ the site at staging `89eedb7009c5` (25 November 2026).
 | 30 November 2026                                    | `742199ebfc93` (staging) | EWM-199 to EWM-213; comments on EWM-20, EWM-21, EWM-31, EWM-177, EWM-181, EWM-186 and EWM-193 | § Left out                                                                                                                                                                                                                                                                                                                                                        |
 | 5 December 2026                                     | `37fd0cc069c3` (staging) | Nothing                                                                                       | All 14 cards: EXA-750, 751 and 765 (no sign-in, proxy or API), EXA-754, 755, 756, 759 and 769 (no image scanning, and none of those packages), EXA-758 and 761 (already as the cards allow), EXA-762 and 763 (the site neither makes the claim nor has the test), EXA-764 (a client site without dark mode) and EXA-766 (one browser worker, on GitHub's runners) |
 | 6 December 2026                                     | `eb617199ced9` (staging) | EWM-258                                                                                       | 15 cards: EXA-804 (already required), EXA-790 (EWM-232 took half; the rest is a recorded deviation), and EXA-734, 767, 768, 771, 776, 793, 795, 798, 799, 801, 802, 803 and 806 (a static site with no backend, sign-in, production roles or dark mode)                                                                                                           |
+| 7 December 2026                                     | `e420c17ec184` (staging) | Nothing                                                                                       | All 22 cards: EXA-784 and 812 (the site already has them), EXA-786 (EWM-227 brings it), EXA-778, 822, 780, 772 and 789 (they do not apply to a static export), EXA-818, 808, 819, 791, 782, 785, 817, 820, 807, 777, 787, 811 and 779 (no backend, sign-in, Lambda or emergency deployment) and EXA-781 (§ Left out, its condition not met)                       |
