@@ -27,12 +27,15 @@ env:
 # Every check job runs the make targets `make ci` runs, through the same
 # containers, images and configuration, so CI and the local gate cannot
 # disagree about a file. A stage the gate fixes locally (the formatter) runs
-# here as its declared check form instead, which writes nothing. The jobs
-# follow the gate's tiers, declared once in scripts/lib/ci-stages.sh: each job
-# prepares as the prepare tier does, the cheap jobs run in parallel, and the
-# verify jobs start only once every cheap job and the format check have
-# passed. tools/ci-gate/tests/ci-parity.test.js holds this file to that
-# declaration, so a stage added to the gate and not here fails the tests.
+# here as its declared check form instead, which writes nothing. The jobs run
+# the gate's tiers, declared once in scripts/lib/ci-stages.sh, and each job
+# prepares as the prepare tier does. The job graph expresses real data
+# dependencies, not the tiers: a job waits only on the jobs that can change its
+# verdict, so the cheap and verify jobs all wait for runner-target alone and
+# run in parallel, while the CI job waits for every job, so a failing cheap job
+# still fails the verdict. tools/ci-gate/tests/ci-parity.test.js holds this
+# file to that declaration, so a stage added to the gate and not here fails the
+# tests.
 
 jobs:
   runner-target:
@@ -177,7 +180,7 @@ jobs:
 
   test-infrastructure:
     name: Infrastructure tests
-    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis]
+    needs: [runner-target]
     runs-on: *runner
     permissions: *read_only
     steps:
@@ -192,7 +195,7 @@ jobs:
 
   app:
     name: App tests, static export, browser tests and performance budget
-    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis]
+    needs: [runner-target]
     runs-on: *runner
     permissions: *read_only
     steps:
