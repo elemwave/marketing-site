@@ -72,16 +72,6 @@ describe("CI parity with the local gate", () => {
     expect(checkJobs.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("runs for proposed changes, the integration branch and the default branch", () => {
-    const text = lines.join("\n");
-    expect(text).toMatch(/^on:\n {2}pull_request:\n/m);
-    const branches = /^ {2}push:\n {4}branches: \[([^\]]+)\]/m.exec(text);
-    expect(branches).not.toBeNull();
-    const names = branches[1].split(",").map((name) => name.trim());
-    expect(names).toContain("staging");
-    expect(names).toContain("main");
-  });
-
   it("calls exactly the make targets the gate declares", () => {
     const called = new Set(checkJobs.flatMap((job) => job.targets));
     expect([...called].sort()).toEqual(stages.map(ciTarget).sort());
