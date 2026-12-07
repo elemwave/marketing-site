@@ -85,6 +85,7 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     permissions:
       # "Assume the deployment role" exchanges it for the deploy role's
       # short-lived credentials.

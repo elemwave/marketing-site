@@ -46,6 +46,7 @@ jobs:
     # GitHub-hosted on purpose: this job resolves the runner target, so it runs
     # before any target is known.
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -66,6 +67,7 @@ jobs:
     name: Lint
     needs: [runner-target]
     runs-on: &runner ${{ needs.runner-target.outputs.target == 'self' && 'self-hosted' || 'ubuntu-24.04' }}
+    timeout-minutes: 15
     permissions: &read_only
       contents: read
       id-token: write
@@ -105,6 +107,7 @@ jobs:
     name: Format
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -120,6 +123,7 @@ jobs:
     name: Type-check
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -135,6 +139,7 @@ jobs:
     name: Shape
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -150,6 +155,7 @@ jobs:
     name: Audit
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -165,6 +171,7 @@ jobs:
     name: Security analysis
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -182,6 +189,7 @@ jobs:
     name: Infrastructure tests
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -197,6 +205,7 @@ jobs:
     name: App tests, static export, browser tests and performance budget
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 50
     permissions: *read_only
     steps:
       - *checkout
@@ -242,6 +251,7 @@ jobs:
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis, test-infrastructure, app]
     runs-on: *runner
+    timeout-minutes: 5
     permissions: {}
     # The first job is skipped only on a draft, which leaves every check job
     # skipped too: that is a gate that did not start, not a failed one.
@@ -271,6 +281,7 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       actions: write
       contents: read
@@ -337,6 +348,7 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       actions: write
     steps:
