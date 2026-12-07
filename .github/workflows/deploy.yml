@@ -273,6 +273,21 @@ jobs:
         working-directory: infra
         run: npm ci
 
+      # "Observe the live environment" observes the live copy, not only that a
+      # revision marker matches. The check imports Playwright, and this job
+      # publishes the checked export without the site's dependencies, so only
+      # Playwright is installed, beside the check, at the version the site's
+      # lockfile pins, with every install script withheld; the browser comes
+      # from the explicit command. It runs before the cloud role is taken, so
+      # nothing is installed while the role is held.
+      - name: Install the live-publication browser
+        if: *publish_only
+        working-directory: projects/marketing
+        run: |
+          version="$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)"
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts --prefix scripts "playwright@$version"
+          scripts/node_modules/.bin/playwright install --with-deps chromium
+
       - name: Assume the deployment role
         if: *publish_only
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -431,19 +446,6 @@ jobs:
           else
             echo "The removal pass deleted nothing, so there is nothing more to refresh."
           fi
-
-      # Observes the live copy, not only that a revision marker matches. The
-      # check imports Playwright, and this job publishes the checked export
-      # without the site's dependencies, so only Playwright is installed,
-      # beside the check, at the version the site's lockfile pins, with every
-      # install script withheld; the browser comes from the explicit command.
-      - name: Install the live-publication browser
-        if: *publish_only
-        working-directory: projects/marketing
-        run: |
-          version="$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)"
-          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts --prefix scripts "playwright@$version"
-          scripts/node_modules/.bin/playwright install --with-deps chromium
 
       - name: Observe the live environment
         if: *publish_only

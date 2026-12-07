@@ -261,7 +261,6 @@ describe("the Deploy workflow gate", () => {
     const removal = stepIndex(REMOVAL_STEP);
     expect(refresh).toBeGreaterThanOrEqual(0);
     expect(removal).toBeGreaterThan(refresh);
-    expect(removal).toBeLessThan(stepIndex("Install the live-publication browser"));
     expect(removal).toBeLessThan(stepIndex("Observe the live environment"));
   });
 
@@ -347,7 +346,6 @@ describe("the Deploy workflow gate", () => {
     const again = stepIndex(SECOND_REFRESH_STEP);
     expect(removal).toBeGreaterThanOrEqual(0);
     expect(again).toBe(removal + 1);
-    expect(again).toBeLessThan(stepIndex("Install the live-publication browser"));
     expect(again).toBeLessThan(stepIndex("Observe the live environment"));
     expect(secondRefreshStep["if"]).toBe(removalStep["if"]);
     expect(secondRefreshStep["continue-on-error"]).toBeUndefined();
@@ -438,6 +436,29 @@ describe("the Deploy workflow gate", () => {
         /scripts\/node_modules\/\.bin\/playwright install --with-deps chromium/,
       );
       expect(browserStep).not.toMatch(/npx playwright/);
+    });
+
+    // The install needs nothing from the cloud, so it runs before the role is
+    // taken, and nothing is installed while the role's credentials are held.
+    it("installs the live-publication browser before it takes the cloud role", () => {
+      const browser = stepIndex("Install the live-publication browser");
+      expect(browser).toBeGreaterThanOrEqual(0);
+      expect(browser).toBeGreaterThan(stepIndex("Install infrastructure dependencies"));
+      expect(browser).toBeLessThan(stepIndex("Assume the deployment role"));
+    });
+
+    it("installs nothing between taking the cloud role and observing the live environment", () => {
+      const role = stepIndex("Assume the deployment role");
+      const observe = stepIndex("Observe the live environment");
+      expect(role).toBeGreaterThanOrEqual(0);
+      expect(observe).toBeGreaterThan(role);
+      const installers = deploySteps
+        .slice(role + 1, observe)
+        .filter((step) =>
+          /npm ci|npm install|playwright install|apt-get|pip install/.test(step.run ?? ""),
+        )
+        .map((step) => step.name);
+      expect(installers).toEqual([]);
     });
   });
 
