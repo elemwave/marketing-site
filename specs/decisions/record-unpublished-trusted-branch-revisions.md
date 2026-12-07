@@ -23,7 +23,9 @@ leaves it `skipped`. `deploy.yml` gains a `mode` choice input (`publish`, the
 default, or `record`): in `record` mode it reports the unpublished
 revision to its own step summary and every other step after
 environment selection is skipped, via a shared `&publish_only` anchor
-(`${{ inputs.mode == 'publish' }}`) applied to each of them. That covers
+(`${{ inputs.mode == 'publish' }}`) applied to each of them, or, for the
+publication record that ends the job, the same condition spelled out beside
+`always()`. That covers
 every step that touches AWS, CDK, S3 or CloudFront, and also the
 publication gate and the checked-export download
 ([Publish the export CI already checked, not a second build](/specs/decisions/publish-the-checked-export.md)): the gate refuses a
@@ -61,7 +63,7 @@ looks.
 ## Consequences
 
 - Every trusted-branch push whose `ci` does not succeed dispatches `deploy.yml` once in `record` mode, so a failed or cancelled revision shows in Deploy's own run list, at the cost of one extra, publish-free run per such push. A separate recording workflow is reopened when record runs outnumber publish runs in Deploy's run list over a month.
-- Every step after environment selection in `deploy.yml` must keep the shared `&publish_only` anchor, or a record run would touch AWS or refuse the revision it exists to report.
+- Every step after environment selection in `deploy.yml` must keep the shared `&publish_only` anchor, or a record run would touch AWS or refuse the revision it exists to report. The one exception is the publication record that ends the job: it spells the same publish-mode condition out beside `always()`, because the alias cannot carry a status function and a step without one is skipped once an earlier step has failed, so a failed, cancelled or timed-out publication would leave no record. A record run still does nothing after environment selection but report the unpublished revision.
 - The `mode` input and the `concurrency.group` scoping by `mode` and, for a record run, `target_sha`, must stay in step with the job that dispatches them.
 - `dispatch-deploy` and `record-unpublished` stay mutually exclusive only through the status checks in their conditions, so a change to either condition has to preserve that.
 - A record run publishes nothing: the environment keeps serving its last publication until a later revision passes.
