@@ -74,6 +74,9 @@ One pass after the cached copies are refreshed and before the live site is obser
 SHALL remove every published file that is not a fingerprinted file
 and that the new publication does not hold;
 that pass MUST write no file, and MUST fail the publication, saying so, if it would write one.
+When that pass removed a file, the cached copies MUST be refreshed again,
+and the refresh waited for, before the live site is observed,
+so that a page or image the pass removed is not served from a copy fetched in the meantime.
 The observation of the live site MUST compare the home page's main heading,
 the extension-less nested path and the not-found path
 with the files just published, and MUST hold none of the site's wording.
@@ -118,6 +121,7 @@ MUST still be accepted.
 - **AND** then every such file that is not a fingerprinted file is removed, before the live site is observed
 - **AND** no fingerprinted file is ever removed
 - **AND** if that pass would write a file instead of only removing, the publication fails and says so
+- **AND** when that pass removed a file, the cached copies are refreshed again, and the refresh is waited for, before the live site is observed
 
 #### Scenario: A re-run of an older run on the default branch publishes nothing
 

@@ -101,6 +101,11 @@ with `eu-west-1` as the project region.
   until invalidation.
   A delete-only `aws s3 sync --delete --size-only` pass follows the invalidation,
   sparing `_next/static`, and removes what the new publication does not hold.
+  The removal runs after the first invalidation so that a page still served never names a file already gone,
+  but an edge can fetch a file in the moment before it is deleted and keep it for the cache's lifetime.
+  So when the pass deleted anything (its log holds a `delete:` line),
+  a second `/*` invalidation, waited for, follows it before the live site is observed.
+  `/*` rather than the deleted paths keeps a second hand-made reader of the log's file names out of the workflow.
 - The bucket name is **deterministic** (`elemwave-staging-site-<account>`)
   so that the hand-made deploy role can be granted access to it
   before the bucket exists.
