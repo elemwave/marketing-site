@@ -422,8 +422,13 @@ When the remote carries no `staging`, the first stage that needs it creates it
 from `main`; that is a resting state, not a fault.
 After a card lands, the merge stage maintains the single release pull request
 from `staging` to `main`.
-`CI` does not start on a draft pull request, so the release pull request, a draft
-between releases, runs no gate of its own until it is marked ready for review.
+`CI` never starts on a pull request: run it on a branch with
+`gh workflow run ci.yml --ref <branch>`, or **Actions → CI → Run workflow** on
+the branch. The release pull request's head is `staging`'s head, whose push run
+is expected to supply its `CI` result; when the release pull request shows
+none, run `CI` by hand on `staging`. Publication judges only the push run that
+checked a revision, so a manual run on a commit that `staging` or `main` holds
+neither delays that commit's publication nor decides whether it is published.
 
 ### What the pipeline reads from this project
 
