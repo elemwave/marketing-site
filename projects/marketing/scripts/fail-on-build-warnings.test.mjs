@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { isWarningLine } from "./fail-on-build-warnings.mjs";
 
 const guard = join(import.meta.dirname, "fail-on-build-warnings.mjs");
 
@@ -21,8 +22,14 @@ test("a warning sign line fails the guard and is printed again", () => {
 });
 
 test.each([
-  ["a node process warning line", "(node:1234) DeprecationWarning: The `punycode` module is deprecated."],
-  ["a node warning line with a deprecation code", "(node:1234) [DEP0005] DeprecationWarning: Buffer() is deprecated."],
+  [
+    "a node process warning line",
+    "(node:1234) DeprecationWarning: The `punycode` module is deprecated.",
+  ],
+  [
+    "a node warning line with a deprecation code",
+    "(node:1234) [DEP0005] DeprecationWarning: Buffer() is deprecated.",
+  ],
   ["an npm warn line", "npm warn config production Use `--omit=dev` instead."],
 ])("%s fails the guard", (_name, line) => {
   const result = runGuard(err(`${line}\n`));
@@ -75,4 +82,10 @@ test("a final line with no line ending is judged", () => {
 
 test("the failure message says where a warning is accepted", () => {
   expect(runGuard(out(" ⚠ x\n")).stderr).toContain("turbopack.ignoreIssue");
+});
+
+test("isWarningLine tells a warning line from an ordinary one", () => {
+  expect(isWarningLine(" ⚠ deprecated option")).toBe(true);
+  expect(isWarningLine("npm warn config production")).toBe(true);
+  expect(isWarningLine(" ✓ Compiled successfully in 4.2s")).toBe(false);
 });
