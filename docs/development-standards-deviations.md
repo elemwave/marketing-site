@@ -85,16 +85,15 @@ An entry marked as decided records a decision a person has already taken.
   The repository is public, so every job runs on GitHub-hosted runners, which are fresh for every job; each job pinned to them says why beside its `runs-on` (Jose Diaz, at promotion, 5 Dec 2026).
   Reopen when: the repository becomes private, or it may otherwise select the internal runners.
 
-- **The production build fails on any warning nobody has accepted** (required of every project, under Continuous integration › Production build).
-  Not brought to the site's static export (`next build`, with Turbopack): Next.js has no setting that fails its build on a warning, and the standards rule out a reader of a tool's output built by the project itself; `turbopack.ignoreIssue` can silence an issue, but nothing fails the build on one left unsilenced. The infrastructure's CDK synthesis does meet it: `make test-infrastructure` fails on any warning annotation not acknowledged at its construct (EWM-233, 5 Dec 2026).
-  Reopen when: Next.js offers a setting that fails its build on a warning nobody has accepted.
 - **Dependencies and images are cached across jobs rather than reinstalled in each one** (Continuous integration › Workflows).
   Not brought to `CI`: each check job installs and pulls inside containers (`make ci-images deps deps-workspace`), and on `staging`'s CI run 47544327693 (revision `41a6470`) that step, "Prepare images and dependencies", took 28 s to 43 s per job, about 80 s of a run of about 14 minutes, because the jobs run in parallel (decided when card EWM-235 was promoted, 5 Dec 2026).
   Reopen when: that step takes more than a minute in a job, or CI time is raised as a problem. Start then from the npm cache-directory mount the installs gained with EWM-224 (`OVERBOARDS_PACKAGE_CACHE_DIR`).
-- **One deployment role serves both environments** (required by "Supply chain": each environment's deployment assumes its own role, and the production role trusts only the production branch).
-  Proposed, awaiting Jose Diaz's confirmation.
-  [Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md) keeps it: a separate production role "was considered and rejected by the maintainer in favour of one role to administer", and a repository ruleset on `staging`, which only administrators can change, is what guards the production bucket (EWM-20).
-  Reopen when: someone other than an administrator can change what lands on `staging`.
+- **One deployment role serves both environments** (required by "Supply chain": each environment's deployment assumes its own role, and a role that can change production trusts only the production branch).
+  Decided: Jose Diaz confirmed it on 7 Dec 2026. The requirement came with the development standards' change #57 of 25 Oct 2026, after the decision below, and was weighed against it.
+  [Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md) keeps it: on 14 Sep 2026 a separate production role "was considered and rejected by the maintainer in favour of one role to administer" (EWM-20).
+  What guards the production bucket is the repository ruleset `Protect staging`, in force since 6 Dec 2026: only administrators can create, update, force-push to or delete `staging`, so nobody else can change the workflow that runs from it.
+  The site is static and public and holds nobody's data, and no change has reached `staging` that the ruleset should have refused.
+  Reopen when: a change lands on `staging` that the ruleset should have refused; or access to the account that holds the role is available and the role is rebuilt.
 - **Images are pinned to a major version** (required by "Supply chain": third-party tools and images are pinned to an exact version).
   Proposed, awaiting Jose Diaz's confirmation.
   [Run the verification gate in tiers from one stage declaration, and hold CI to it](/specs/decisions/verification-gate-tiers-and-ci-parity.md) pins images "to a major version, with Node on the major CI runs", and `tools/ci-gate/tests/image-provenance.test.js` enforces that. The record gives no further reason.
@@ -116,6 +115,11 @@ An entry marked as decided records a decision a person has already taken.
   [Publish production from `main` on the staging design](/specs/decisions/production-on-s3-and-cloudfront.md) keeps it: "Staging runs still cancel a superseded run; production runs queue, so a newer run never cancels a publication partway through its upload."
   A production publication's own 35-minute limit can still stop it partway through its upload, and the decision record says so.
   Reopen when: a cancelled staging publication leaves staging serving a partly published site.
+- **The automatic release does not compare the verified revision with the one production reports** (required from `Y2` by "Deployment": an automatic release compares the verified revision with the one production reports and never deploys an ancestor of it; when the histories have diverged, it fails for a person to look).
+  Decided: Jose Diaz, 7 Dec 2026.
+  On `main`, the job `dispatch-deploy` in `.github/workflows/ci.yml` dispatches Deploy only while the verified revision is still the branch's newest commit, so a late or re-run job for an older revision publishes nothing. It does not read `version.json` from the live site. `main` is never rewritten, so the tip of `main` is what production serves unless a person puts an earlier revision back by hand with Deploy, and a later publication of the tip is then the way forward.
+  Card EWM-203 settled this smaller form in its merit assessment ("Smaller, adopted", 5 Dec 2026).
+  Reopen when: an automatic publication leaves the site on an earlier revision than the one it served before.
 - **An outage fails the audit: it is neither retried nor recorded as incomplete** (required "at every level" by "Security": an audit that could not run is never a pass, and an outage gets bounded retries and is recorded as incomplete).
   Proposed, awaiting Jose Diaz's confirmation.
   EWM-202 set the rule that an audit that cannot run fails, and left retries and an outage allowance out of its scope. `tools/audit-gate` ends as "could not run" with a non-zero exit when npm gives no complete report, saying when the advisory service could not be reached ([the workspace setup specification](/specs/features/workspace-setup/spec.md)), so a merge or release waits for the service rather than passing unaudited.
