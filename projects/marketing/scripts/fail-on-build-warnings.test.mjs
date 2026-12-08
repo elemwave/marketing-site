@@ -27,6 +27,13 @@ test("a node process warning line fails the guard", () => {
   expect(result.stderr.split(line)).toHaveLength(3);
 });
 
+test("a node warning line with a deprecation code fails the guard", () => {
+  const line = "(node:1234) [DEP0005] DeprecationWarning: Buffer() is deprecated.";
+  const result = runGuard(err(`${line}\n`));
+  expect(result.status).toBe(1);
+  expect(result.stderr.split(line)).toHaveLength(3);
+});
+
 test("an npm warn line fails the guard", () => {
   const line = "npm warn config production Use `--omit=dev` instead.";
   const result = runGuard(err(`${line}\n`));

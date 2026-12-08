@@ -1,13 +1,17 @@
 // Runs the build command given as arguments, passes its output through as it
 // comes, and fails when any whole line of either stream is a warning: a
-// Next.js `⚠` line, a Node.js `(node:N) …Warning:` line or an `npm warn` line.
+// Next.js `⚠` line, a Node.js `(node:N) [CODE] …Warning:` line or an `npm warn` line.
 // A warning nobody accepted would otherwise pass unread until the next major
 // version removes what it announced.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
-const WARNING_PATTERNS = [/⚠/u, /\(node:\d+\) \w*Warning:/u, /^\s*npm warn\b/iu];
+const WARNING_PATTERNS = [
+  /⚠/u,
+  /\(node:\d+\) (?:\[[A-Z0-9_]+\] )?\w*Warning:/u,
+  /^\s*npm warn\b/iu,
+];
 
 export function isWarningLine(line) {
   return WARNING_PATTERNS.some((pattern) => pattern.test(line));

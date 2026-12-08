@@ -1179,7 +1179,7 @@ giving the warning's text, why it is accepted and what would lift it.
 
 `make app-build` (`npm run build` in `projects/marketing`) SHALL fail when the
 build prints a warning line on either output stream: a Next.js line marked
-`⚠`, a Node.js `(node:<pid>) <Kind>Warning:` line or an `npm warn` line. It
+`⚠`, a Node.js `(node:<pid>) [<code>] <Kind>Warning:` line (the bracketed code is optional) or an `npm warn` line. It
 SHALL pass the build's output through as it comes, and on failure print each
 offending line and say where a warning is accepted. A Turbopack issue that must
 stay is accepted only in `turbopack.ignoreIssue` in
