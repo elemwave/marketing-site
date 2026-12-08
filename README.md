@@ -414,10 +414,12 @@ and commit the pointer change like any other change.
 
 ### Branches
 
-The integration branch is `staging`.
-Each card is implemented on `ai/<card public key>`, cut from `staging`,
-and lands back there, so the staging deployment described under
-[Deployment](#deployment) is where finished cards first run.
+The staging branch is `staging` and the integration branch is `integration`.
+Each card is implemented on `ai/<card public key>`, cut from `integration`,
+and combined back there, ungated; the Integrated stage gates the combined
+work in full and lands exactly what it gated on `staging`, so the staging
+deployment described under [Deployment](#deployment) is where finished cards
+first run.
 When the remote carries no `staging`, the first stage that needs it creates it
 from `main`; that is a resting state, not a fault.
 After a card lands, the merge stage maintains the single release pull request
@@ -489,7 +491,8 @@ An inherited one takes the runner's documented default.
 | Board slug                   | `elemwave-marketing-dev-ai`                  | Explicit                                                                                                                                                                                                       |
 | Board token variable         | `ELEMWAVE_MARKETING_DEV_AI_TOKEN`            | Explicit                                                                                                                                                                                                       |
 | Merge token variable         | `BOARDS_GH_TOKEN`                            | Explicit. The runner's shared GitHub token: its grant must include write access to this repository and to `aircury/shared-agent-skills`, and every registration reusing it receives its whole repository grant |
-| Integration branch           | `staging`                                    | Explicit                                                                                                                                                                                                       |
+| Staging branch               | `staging`                                    | Explicit                                                                                                                                                                                                       |
+| Integration branch           | `integration`                                | Inherited. The runner's default                                                                                                                                                                                |
 | Autonomous scheduling        | `true`                                       | Explicit                                                                                                                                                                                                       |
 | Application stack            | `true`                                       | Explicit. `make init` prepares it                                                                                                                                                                              |
 | Stages                       | The runner's shared standard declaration     | Inherited. The nineteen-column pipeline                                                                                                                                                                        |
