@@ -1175,6 +1175,36 @@ giving the warning's text, why it is accepted and what would lift it.
 - **WHEN** the infrastructure tests synthesise the stacks as they stand
 - **THEN** no stack carries a warning and no warning is acknowledged
 
+### Requirement: The static export's build refuses a warning nobody accepted
+
+`make app-build` (`npm run build` in `projects/marketing`) SHALL fail when the
+build prints a warning line on either output stream: a Next.js line marked
+`⚠`, a Node.js `(node:<pid>) <Kind>Warning:` line or an `npm warn` line. It
+SHALL pass the build's output through as it comes, and on failure print each
+offending line and say where a warning is accepted. A Turbopack issue that must
+stay is accepted only in `turbopack.ignoreIssue` in
+`projects/marketing/next.config.ts`, with a comment beside the entry giving the
+warning's text, why it is accepted and what would lift it; any other warning is
+fixed or worked round in the build step with such a comment. A build that fails
+on its own keeps its own exit code.
+
+#### Scenario: The build prints a warning line
+
+- **WHEN** the export's build prints a `⚠`, `Warning:` or `npm warn` line that
+  nothing accepted
+- **THEN** `make app-build` fails and the page-data step does not run
+- **AND** the output repeats the line and names `turbopack.ignoreIssue`
+
+#### Scenario: A Turbopack issue is accepted
+
+- **WHEN** a Turbopack issue matches an entry in `turbopack.ignoreIssue`
+- **THEN** Turbopack does not print it and it does not fail the build
+
+#### Scenario: A clean build
+
+- **WHEN** the build succeeds and prints no warning line
+- **THEN** `make app-build` exits zero and the page-data step runs
+
 ### Requirement: The coverage check names every untested source file
 
 The app coverage check (`make test-app`) SHALL measure the product code
