@@ -8,7 +8,7 @@ const { scripts } = JSON.parse(
 
 test("the build joins the export's page-data scripts after next build, so the content policy stays short", () => {
   expect(scripts.build.split("&&").map((step) => step.trim())).toEqual([
-    "next build",
+    "node scripts/fail-on-build-warnings.mjs next build",
     "node scripts/coalesce-flight-scripts.mjs",
   ]);
 });

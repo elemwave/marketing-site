@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/coalesce-flight-scripts.mjs",
+    "build": "node scripts/fail-on-build-warnings.mjs next build && node scripts/coalesce-flight-scripts.mjs",
     "start": "next start",
     "lint": "eslint --max-warnings 0 --no-warn-ignored --suppressions-location eslint-suppressions.json",
     "lint:tools": "cd / && eslint --config tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json tools",

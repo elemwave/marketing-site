@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  // The build fails on any warning line it prints (scripts/fail-on-build-warnings.mjs).
+  // A Turbopack issue is accepted only through `turbopack.ignoreIssue` here, and
+  // each entry carries a comment beside it giving the warning's text, why it is
+  // accepted and what would lift it.
+  //
   // Pin the workspace root to this app (a stray lockfile in $HOME otherwise
   // makes Next infer the wrong root and warn during build).
   turbopack: {
