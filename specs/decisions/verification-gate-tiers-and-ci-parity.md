@@ -34,8 +34,9 @@ and is matched by CI.
   `make ci-stage STAGE="…"` runs one entry of it,
   `make cheap-tier` runs its prepare and cheap tiers,
   and `tools/ci-gate/tests/ci-parity.test.js` holds CI to it.
-  The cheap tier's newest stage, `Security analysis`, joined through this one
-  line and its matching CI job, like every stage before it.
+  The cheap tier's newest stage, `Editor conventions`, joined through this one
+  line and a step of the CI job that already runs the static checks,
+  like every stage before it.
 - **Three tiers, lanes in parallel.**
   `prepare` makes the images and dependencies available
   and then, last, formats the tree, so every later stage reads it formatted,
@@ -84,11 +85,16 @@ and is matched by CI.
   `make e2e` pulls it on first use,
   so jobs that never run a browser do not download it.
   The tools image is not built in the prepare tier either:
-  `make lint-shell` and `make lint-workflows` build it on first use,
-  installing ShellCheck and actionlint into an image layer,
+  `make lint-shell`, `make lint-workflows` and `make lint-editorconfig`
+  build it on first use,
+  installing ShellCheck, actionlint and editorconfig-checker into image layers,
   so jobs that never run them do not pay for it.
-  Both tools are held to recorded versions
-  in the `tools` stage of the root `Dockerfile`.
+  All three tools are held to recorded versions
+  in the `tools` stage of the root `Dockerfile`:
+  ShellCheck and actionlint as exact Alpine packages,
+  and editorconfig-checker as a release fetched from its release download
+  address and verified by the SHA-256 recorded for each architecture,
+  because Alpine 3.25 packages it a major version behind.
   Nor is Semgrep's image pulled in the prepare tier:
   `make security-analysis` pulls it on first use.
 - **CI calls the same make targets**,
@@ -145,6 +151,10 @@ and is matched by CI.
   The base of the tools image is pulled by its build with no retry:
   a refusal there makes the check report that it could not run,
   never a verdict, and a rerun resumes from the build cache.
+  The same build downloads editorconfig-checker from `github.com`,
+  a second network source with three attempts of its own;
+  a download that still fails fails the build, naming the checker,
+  with the same outcome.
 - **CI pulls as an identified client.**
   CI's eight check jobs authenticate to Amazon ECR Public with the
   `github-ci-ecr-public-pull` OIDC role before pulling, so they acquire
@@ -193,6 +203,6 @@ and is matched by CI.
 - Adding or changing a gate stage means editing `scripts/lib/ci-stages.sh`, and `tools/ci-gate/tests/ci-parity.test.js` keeps CI in line with it.
 - No argument, flag or environment variable leaves a tier out, and one stage on its own is a diagnostic, never a verdict.
 - `make cheap-tier`, and `make ci-stage` for a stage after the `prepare` tier or for `Format` itself, run the whole `prepare` tier, so they format the tree and name the files they changed as `make ci` does; they stay diagnostics, never verdicts. `make ci-stage` for an earlier prepare-tier stage stops at that stage, as before, and does not format.
-- CI's eight check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis or the workflow lint report that it could not run. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
+- CI's eight check jobs depend on the `github-ci-ecr-public-pull` OIDC role for identified pulls, and a refused pull is retried, not read as a failure; a refused pull of the tools image's base is not retried, and makes the shell analysis, the workflow lint or the editor conventions check report that it could not run, as does a download of editorconfig-checker from `github.com` that the build's three attempts do not complete. This is reopened when the role is rebuilt, or a change to it by another repository that shares it breaks this repository's CI.
 - Images are pinned to a major version, and `tools/ci-gate/tests/image-provenance.test.js` enforces the pins. A pin is reopened when its major version reaches the end of its support.
 - A change that moves `jscpd`'s version re-records every duplication budget in the same change, because a different detector version measures the same tree differently.

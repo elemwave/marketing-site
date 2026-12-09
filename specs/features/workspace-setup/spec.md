@@ -137,9 +137,9 @@ fills. Whether the cache can be used SHALL be decided before installing, by
 trying to create and write the project's place in it. A cache that cannot be
 used SHALL be reported once and skipped, and SHALL never make an installation
 fail. Where no cache is offered, every installation SHALL keep nothing it
-downloads once it ends. A package the tools image installs when that image is
-built is not a dependency installation in this sense: the image build's own
-layer cache keeps it.
+downloads once it ends. A package or release the tools image installs when that
+image is built is not a dependency installation in this sense: the image
+build's own layer cache keeps it.
 
 #### Scenario: A worker offers a cache that can be used
 
@@ -617,9 +617,9 @@ ShellCheck run reads none. A finding of actionlint's own
 SHALL be fixed in the workflow, not excused: the workflow lint SHALL read no
 actionlint configuration file from the tree, so no `.github/actionlint.yaml`
 or `.yml` can ignore a finding. Both tools run in the tools
-image, held to recorded versions; its two packages are installed when the
-image is built and kept by the build's layer cache, which the shared package
-cache requirement does not govern.
+image, held to recorded versions; they, and the editor conventions checker the
+image also holds, are installed when the image is built and kept by the build's
+layer cache, which the shared package cache requirement does not govern.
 
 #### Scenario: A shell script or workflow holds a finding
 
@@ -674,6 +674,81 @@ cache requirement does not govern.
   shell analysis or the workflow lint
 - **THEN** that stage reads every tracked script or workflow, as when no
   `CHECK_FILES` is given
+
+### Requirement: Every tracked file honours the repository's editor conventions, checked in the cheap tier
+
+The repository SHALL state its editor conventions in one root `.editorconfig`:
+UTF-8, line-feed endings, a final newline, no trailing whitespace and
+indentation by spaces two wide for every file, with tabs for the `Makefile`
+and `.gitmodules`, four spaces for shell scripts, and trailing whitespace kept
+in Markdown, each departure with its reason beside it. It SHALL state no
+maximum line length and SHALL agree with the formatter, which reports the same
+with and without it. Every tracked regular file, symbolic links aside, SHALL
+pass the editor conventions check (`make lint-editorconfig`,
+editorconfig-checker with `.editorconfig-checker.json`), found from the tracked
+files when the check runs; it SHALL run as a stage of the full gate's cheap
+tier and in CI's lint job. The checker SHALL be held to one exact version,
+fetched as a release when the tools image is built and verified against the
+SHA-256 recorded for the build machine's architecture; a failed download after
+three attempts, a checksum that differs or another installed version SHALL fail
+the build, naming the checker, and the check itself SHALL fetch nothing. The
+check is absolute: no baseline, inline suppression or exception for a single
+file exists. Only generated or vendored files SHALL be left out, each named in
+the checker's configuration with its reason, and binary files are not read.
+The indentation width SHALL NOT be checked, with the measured reason in that
+configuration. A check that cannot run SHALL exit 2, say that nothing was
+verified, and never pass.
+
+#### Scenario: A tree that honours the conventions
+
+- **WHEN** the check runs over the tree as it stands
+- **THEN** it exits 0 and says how many files it checked
+
+#### Scenario: A file that breaks a convention
+
+- **WHEN** the check runs and a file it reads has trailing whitespace outside
+  Markdown, no final newline, a carriage-return line ending, or the other
+  indentation style than the one stated for it
+- **THEN** it exits 1, the output names the file, the line where the checker
+  gives one, and the convention broken
+- **AND** it says that a generated or vendored file is answered by a named
+  exclusion with its reason, never by a suppression
+
+#### Scenario: A check that could not run
+
+- **WHEN** the tools image cannot be built or started, the checker errors or
+  refuses its configuration (a status 1 without its `N errors found` verdict
+  line among them), the tracked files cannot be listed, or no file is left to
+  check
+- **THEN** the check exits 2 and says that nothing was verified
+- **AND** the cheap tier fails
+
+#### Scenario: An excluded file
+
+- **WHEN** a file the checker's configuration names as generated or vendored,
+  such as an `eslint-suppressions.json` ESLint wrote without a final newline,
+  breaks a convention
+- **THEN** the check does not report it
+
+#### Scenario: An indentation width not checked
+
+- **WHEN** a file indents with the stated style but another width
+- **THEN** the check does not report it
+
+#### Scenario: A narrowed full gate
+
+- **WHEN** the full gate, the cheap tier or one gate stage is run with a
+  `FILES` or `CHECK_FILES` on its command line or in the environment, and
+  reaches the editor conventions check
+- **THEN** that stage reads every tracked file, because only a
+  `make lint-editorconfig` started directly takes `FILES` to narrow, each name
+  taken as typed
+
+#### Scenario: A path beginning with a dash
+
+- **WHEN** a file named to the check begins with a dash
+- **THEN** the check exits 2 without checking anything and says the name would
+  be read as an option
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 
