@@ -4,8 +4,9 @@
 # the root .editorconfig, above all the part of the repository no formatter
 # reaches (the shell scripts, the Makefile, the Dockerfile, the workflows). Its
 # configuration, .editorconfig-checker.json, pins the version, turns off the one
-# rule the tree contradicts on purpose and names the generated and vendored
-# files it leaves alone, each with its reason. make lint-editorconfig runs it,
+# rule the tree contradicts on purpose and the checker's own built-in exclusions,
+# and names the generated and vendored files it leaves alone, each with its
+# reason. make lint-editorconfig runs it,
 # and the gate's cheap tier with it.
 #
 # Usage: check-editorconfig.sh [<path>...]
@@ -27,7 +28,7 @@
 STATIC_CHECK_NAME='Editor conventions'
 STATIC_CHECK_KIND='file'
 STATIC_CHECK_VERB='check'
-STATIC_CHECK_DONE='checked'
+STATIC_CHECK_DONE='handed to the checker'
 STATIC_CHECK_FIX='A generated or vendored file is answered by a named exclusion with its reason in .editorconfig-checker.json, never by a suppression.'
 STATIC_CHECK_REFUSE_DASH=1
 

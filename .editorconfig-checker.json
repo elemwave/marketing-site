@@ -14,6 +14,12 @@
   "Disable": {
     "IndentSize": true
   },
+  "$comment_defaults": [
+    "IgnoreDefaults is on: the checker's built-in exclusions are off, so no file is left out for a reason this file does not name.",
+    "Those defaults skip, without saying so, every text file of a kind such as .svg, .patch, .log, .snap, a minified .css or .js, a lockfile and a file ending in ~.",
+    "Measured at 3eea488 on 9 Dec 2026: with them off the checker reads the same 329 files, skips the binaries by their content, and finds nothing."
+  ],
+  "IgnoreDefaults": true,
   "$comment_exclude": [
     "FRAMEWORK.md — written by the Aircury framework's sync, which reverts any edit made in place.",
     "AGENTS.md — written by the Aircury framework's sync, which reverts any edit made in place.",

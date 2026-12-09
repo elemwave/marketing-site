@@ -205,6 +205,15 @@ describe("the editor conventions checker's configuration", () => {
     expect(configuration.$comment_disable.join(" ")).toContain("37 findings");
   });
 
+  it("turns off the checker's built-in default exclusions, with its reason in the $comment_defaults array placed before IgnoreDefaults", () => {
+    const configuration = checkerConfiguration();
+    const keys = Object.keys(configuration);
+
+    expect(configuration.IgnoreDefaults).toBe(true);
+    expect(keys.indexOf("$comment_defaults")).toBe(keys.indexOf("IgnoreDefaults") - 1);
+    expect(configuration.$comment_defaults.join(" ")).toContain("built-in");
+  });
+
   it("excludes exactly the generated and vendored files, each named with a reason in the $comment_exclude array placed before Exclude", () => {
     const configuration = checkerConfiguration();
     const keys = Object.keys(configuration);
@@ -347,11 +356,13 @@ describe("the editor conventions check", () => {
     expect(existsSync(path.join(ROOT, "scripts/check-editorconfig.sh"))).toBe(true);
   });
 
-  it("exits 0 and says how many files it checked when the checker finds nothing", () => {
+  it("exits 0 and says how many files it handed to the checker, not how many it read, when the checker finds nothing", () => {
     const run = runCheck({ links: { "link.txt": "a.txt" } });
 
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain("Editor conventions: 2 file(s) checked, no finding.");
+    expect(run.stdout).toContain(
+      "Editor conventions: 2 file(s) handed to the checker, no finding.",
+    );
   });
 
   it("exits 1 and prints the findings and the exclusion hint when the checker ends with its verdict line", () => {

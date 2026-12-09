@@ -694,7 +694,9 @@ three attempts, a checksum that differs or another installed version SHALL fail
 the build, naming the checker, and the check itself SHALL fetch nothing. The
 check is absolute: no baseline, inline suppression or exception for a single
 file exists. Only generated or vendored files SHALL be left out, each named in
-the checker's configuration with its reason, and binary files are not read.
+the checker's configuration with its reason, and binary files are not read. The
+checker's own built-in exclusions SHALL be off, so that no other file is left
+out.
 The indentation width SHALL NOT be checked, with the measured reason in that
 configuration. A check that cannot run SHALL exit 2, say that nothing was
 verified, and never pass.
@@ -702,7 +704,9 @@ verified, and never pass.
 #### Scenario: A tree that honours the conventions
 
 - **WHEN** the check runs over the tree as it stands
-- **THEN** it exits 0 and says how many files it checked
+- **THEN** it exits 0 and says how many files it handed to the checker, which
+  leaves out the files named in its configuration and the binary files, and
+  does not say how many it read
 
 #### Scenario: A file that breaks a convention
 
