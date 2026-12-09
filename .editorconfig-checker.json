@@ -1,0 +1,45 @@
+{
+  "$comment": [
+    "Configuration for editorconfig-checker, the cheap-tier gate stage (make lint-editorconfig) that holds every tracked file to .editorconfig.",
+    "The check is absolute, not a ratchet: .editorconfig states what is correct, so there is no baseline and no way to excuse a single file or finding.",
+    "Every disabled rule and every exclusion therefore carries its reason here."
+  ],
+  "Version": "v4.0.2",
+  "$comment_disable": [
+    "IndentSize is off. Measured with it on, at 3eea488 on 9 Dec 2026: 37 findings in README.md, docs/template-adoption.md and infra/README.md,",
+    "every one deliberate alignment (list and table continuation indents) rather than a mistake.",
+    "An absolute check cannot record those as exceptions, so the rule that contradicts them is off; .editorconfig states widths for editors only.",
+    "Indentation style (tabs against spaces) stays checked."
+  ],
+  "Disable": {
+    "IndentSize": true
+  },
+  "$comment_exclude": [
+    "FRAMEWORK.md — written by the Aircury framework's sync, which reverts any edit made in place.",
+    "AGENTS.md — written by the Aircury framework's sync, which reverts any edit made in place.",
+    "CLAUDE.md — written by the Aircury framework's sync, which reverts any edit made in place.",
+    "docs/aircury/ — the capability documents the Aircury framework's sync writes.",
+    "skills-lock.json — written by the Aircury framework's skills installer.",
+    ".aircury/ — the Aircury framework's own state, written by its sync.",
+    ".agents/ — the vendored skills submodule, another repository's files.",
+    ".claude/ — a link into the vendored skills submodule.",
+    "projects/marketing/package-lock.json — written by the package manager.",
+    "infra/package-lock.json — written by the package manager.",
+    "eslint-suppressions.json — rewritten by ESLint without a final newline on every re-recording (make lint-suppressions), as .prettierignore records.",
+    "projects/marketing/public/ — published by the site byte for byte, as .prettierignore records."
+  ],
+  "Exclude": [
+    "^FRAMEWORK\\.md$",
+    "^AGENTS\\.md$",
+    "^CLAUDE\\.md$",
+    "^docs/aircury/",
+    "^skills-lock\\.json$",
+    "^\\.aircury/",
+    "^\\.agents/",
+    "^\\.claude/",
+    "^projects/marketing/package-lock\\.json$",
+    "^infra/package-lock\\.json$",
+    "(^|/)eslint-suppressions\\.json$",
+    "^projects/marketing/public/"
+  ]
+}
