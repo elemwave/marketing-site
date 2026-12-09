@@ -5,7 +5,7 @@ s = app
 # which a FILES or PATHS given to the outer make reaches, from its command line
 # or its environment, and would narrow a stage that still reports "passed". So
 # a make another make started empties every variable that narrows a stage; a
-# make started by hand keeps them. CHECK_FILES is what the two static checks
+# make started by hand keeps them. CHECK_FILES is what the three static checks
 # read, so an outer make's own CHECK_FILES is emptied too. A stage that takes a
 # new narrowing variable adds it here.
 ifneq ($(MAKELEVEL),0)
@@ -178,13 +178,13 @@ lint-suppressions: ## Re-record every area's list of accepted findings (eslint-s
 	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/scripts ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --prune-suppressions . || status=1; \
 	exit $$status
 
-# Both checks run in the tools image (the Compose `tools` service), which they
+# The three checks run in the tools image (the Compose `tools` service), which they
 # build on first use. A FILES given on make's own command line reaches them as
 # CHECK_FILES, taken as typed and split by xargs, so a name holding a space is
 # written in quotes, a `$` needs no escaping, and nothing in the list is expanded
 # or run; a FILES or CHECK_FILES left in the environment narrows nothing. In a
 # make the gate started, the guard at the top has emptied FILES already.
-lint-shell lint-workflows: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
+lint-shell lint-workflows lint-editorconfig: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
 
 .PHONY: lint-shell
 lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.sh b.sh" to narrow)
@@ -193,6 +193,10 @@ lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.
 .PHONY: lint-workflows
 lint-workflows: ## Lint the GitHub workflows and their inline scripts with actionlint (add FILES=".github/workflows/ci.yml" to narrow)
 	@sh scripts/check-workflows.sh
+
+.PHONY: lint-editorconfig
+lint-editorconfig: ## Check every tracked file against .editorconfig with editorconfig-checker (add FILES="a b" to narrow)
+	@sh scripts/check-editorconfig.sh
 
 .PHONY: typecheck
 typecheck: ## Type-check the app and the infrastructure (whole-project; tsc takes no file argument)

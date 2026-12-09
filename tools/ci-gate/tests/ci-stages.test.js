@@ -13,6 +13,7 @@ const STAGES = [
   ["Lint", "cheap", "lint"],
   ["Shell scripts", "cheap", "lint-shell"],
   ["Workflows", "cheap", "lint-workflows"],
+  ["Editor conventions", "cheap", "lint-editorconfig"],
   ["Type-check", "cheap", "typecheck"],
   ["Duplication", "cheap", "shape-duplication"],
   ["Audit", "cheap", "audit"],

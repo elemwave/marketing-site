@@ -88,6 +88,8 @@ jobs:
         run: make lint-shell
       - name: Lint the workflows
         run: make lint-workflows
+      - name: Check the editor conventions
+        run: make lint-editorconfig
       - &ecr-public-logout
         name: Log out of Amazon ECR Public
         if: ${{ always() }}

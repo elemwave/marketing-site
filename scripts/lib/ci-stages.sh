@@ -39,6 +39,7 @@ Format|prepare|deps|format||format-check
 Lint|cheap|lint|lint|
 Shell scripts|cheap|shell|lint-shell|
 Workflows|cheap|workflows|lint-workflows|
+Editor conventions|cheap|editorconfig|lint-editorconfig|
 Type-check|cheap|typecheck|typecheck|
 Duplication|cheap|duplication|shape-duplication|
 Audit|cheap|audit|audit|

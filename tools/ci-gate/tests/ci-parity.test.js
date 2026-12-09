@@ -67,7 +67,7 @@ describe("CI parity with the local gate", () => {
   const checkStages = stages.filter((stage) => stage.check !== "");
 
   it("reads the declaration and the workflow it is meant to compare", () => {
-    expect(stages).toHaveLength(16);
+    expect(stages).toHaveLength(17);
     expect(jobs.length).toBeGreaterThanOrEqual(4);
     expect(checkJobs.length).toBeGreaterThanOrEqual(4);
   });
@@ -75,6 +75,17 @@ describe("CI parity with the local gate", () => {
   it("calls exactly the make targets the gate declares", () => {
     const called = new Set(checkJobs.flatMap((job) => job.targets));
     expect([...called].sort()).toEqual(stages.map(ciTarget).sort());
+  });
+
+  it("runs the editor conventions check in the Lint job, through the gate stage's own target", () => {
+    const stage = stages.find((declared) => declared.name === "Editor conventions");
+    expect(stage).toBeDefined();
+    const lint = jobs.find((job) => job.name === "lint");
+    expect(lint).toBeDefined();
+    expect(lint.targets).toContain(ciTarget(stage));
+    expect(lint.text).toMatch(
+      /^ {6}- name: Check the editor conventions\n {8}run: make lint-editorconfig$/m,
+    );
   });
 
   // The gate fixes the tree there; CI checks it and writes nothing.

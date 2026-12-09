@@ -18,13 +18,15 @@
 # deliberate shell choice in an inline script is excused by one
 # `# shellcheck disable=SCnnnn` directive naming the rule, inside the script
 # directly above the line, with its reason on the same line.
-# scripts/lib/static-check.sh holds what this shares with the shell analysis, its
-# exit statuses included: 0 clean, 1 a finding, 2 could not run.
+# scripts/lib/static-check.sh holds what this shares with the shell analysis and
+# the editor conventions check, its exit statuses included: 0 clean, 1 a finding,
+# 2 could not run.
 
 STATIC_CHECK_NAME='Workflow lint'
 STATIC_CHECK_KIND='workflow file'
 STATIC_CHECK_VERB='lint'
 STATIC_CHECK_DONE='linted'
+STATIC_CHECK_FIX="A deliberate shell choice is excused by one \`# shellcheck disable=SCnnnn\` directive naming the one rule, directly above the line it excuses, with its reason on the same line."
 
 # A `case` `*` crosses `/`, so a file in a directory below the workflows is
 # refused before the pattern that accepts a workflow file.

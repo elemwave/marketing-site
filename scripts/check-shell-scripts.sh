@@ -17,12 +17,14 @@
 # to the tree. A deliberate exception is one `# shellcheck disable=SCnnnn`
 # directive naming the rule, directly above the line it excuses, with its reason
 # on the same line. scripts/lib/static-check.sh holds what this shares with the
-# workflow lint, its exit statuses included: 0 clean, 1 a finding, 2 could not run.
+# workflow lint and the editor conventions check, its exit statuses included:
+# 0 clean, 1 a finding, 2 could not run.
 
 STATIC_CHECK_NAME='Shell script analysis'
 STATIC_CHECK_KIND='shell script'
 STATIC_CHECK_VERB='analyse'
 STATIC_CHECK_DONE='analysed'
+STATIC_CHECK_FIX="A deliberate shell choice is excused by one \`# shellcheck disable=SCnnnn\` directive naming the one rule, directly above the line it excuses, with its reason on the same line."
 
 static_check_keeps() {
     case "$1" in
