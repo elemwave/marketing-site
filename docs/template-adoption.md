@@ -79,7 +79,7 @@ site keeps and which cards were filed on 30 November 2026 to take a practice.
   CI held to the same targets
   (`specs/decisions/verification-gate-tiers-and-ci-parity.md`), and the site's
   own checks under `tools/`.
-  Taken: EWM-199, EWM-202, EWM-204, EWM-205; waiting: EWM-212.
+  Taken: EWM-199, EWM-202, EWM-204, EWM-205, EWM-212.
 - **Hosting and deployment**. Kept. Two environments on S3 and CloudFront,
   declared in `infra/` with its runbook (`infra/README.md`); a release publishes
   the export CI checked (`specs/decisions/publish-the-checked-export.md`).
@@ -231,9 +231,9 @@ An entry with no row has not been assessed.
 | AX | Practice | Status | Cards | Note |
 | --- | --- | --- | --- | --- |
 | AX-1 | One tiered gate, `make ci`, that CI runs stage by stage | **adopted** | EWM-241, EWM-258 | the site's own three tiers declared once, CI's jobs calling the same make targets under a parity test; EXA-815's planted-case stage never existed here (Jose Diaz, daily page, 8 Dec 2026) |
-| AX-2 | Every check can be narrowed to the files a change touched | **own equivalent** | EWM-204, EWM-252 | `FILES` narrows the app's lint, the shell analysis and the workflow lint, `PATHS` the infrastructure tests; the app and browser suites narrow only by hand |
+| AX-2 | Every check can be narrowed to the files a change touched | **own equivalent** | EWM-204, EWM-252 | `FILES` narrows the app's lint, the shell analysis, the workflow lint and the editor conventions check, `PATHS` the infrastructure tests; the app and browser suites narrow only by hand |
 | AX-3 | The gate runs in its own Compose project per checkout, publishing no port | **declined** |  | beyond the standards: a gate run publishes no port, and no failure from sharing the default Compose project is recorded (Jose Diaz, 7 Dec 2026) |
-| AX-4 | Formatters and editorconfig cover every file; the local gate applies them and CI only checks | **adapted** | EWM-212 (open), EWM-229 | pinned Prettier, applied by the gate and checked by CI; `.editorconfig` and its checker wait in EWM-212 (Deep backlog; Jose Diaz, 30 Nov 2026) |
+| AX-4 | Formatters and editorconfig cover every file; the local gate applies them and CI only checks | **adapted** | EWM-212, EWM-229 | pinned Prettier, applied by the gate and checked by CI; a root `.editorconfig` that agrees with it, held over every tracked file by the pinned editorconfig-checker in the cheap tier and CI's `Lint` job, which checks and rewrites nothing (EWM-212) |
 | AX-6 | TypeScript is strict and linted with type information, zero warnings | **adapted** | EWM-211, EWM-228 | strict with the two type-aware promise rules; the three L3 flags left out at the agreed L2, non-null barred in product code only (Jose Diaz, 30 Nov 2026) |
 | AX-8 | Code shape is held to limits: complexity, file length and duplication, with baselines that only fall | **adapted** | EWM-65, EWM-227 | file length and cognitive complexity by stock ESLint rules in ESLint's own suppressions; no depth or parameter limit; duplication in the app and `infra/` only |
 | AX-9 | No recorded figure may be looser than on the target branch | **declined** |  | the standards ask it from R4; at the site's R3 they ask only that the person approving sees a rise, and allow no ratchet of the site's own (Jose Diaz, 7 Dec 2026) |
