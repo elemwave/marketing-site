@@ -17,13 +17,19 @@ An entry marked as decided records a decision a person has already taken.
 ## Requirements
 
 - **Where the release path can read approvals, it checks them too** (required from `R2`).
-  Not brought to marketing-site: the release path does not read approvals, because `main`'s protection, which binds every account, refuses an unapproved merge before it happens (card EWM-234, 5 Dec 2026).
-  Reopen when: `main`'s protection stops binding every account.
+  Not brought to marketing-site: the release path checks the `CI` run that checked the revision and that the revision is reachable from the branch, and reads no approval, as EWM-234 decided on 5 Dec 2026.
+  Until `main`'s protection is applied, an administrator can merge into `main` without review: see the entry below on `main`'s protection exempting administrators.
+  Reopen when: the release path can read approvals without a credential it does not already hold (`deploy.yml` already holds `actions: read` and a token), or `main`'s protection is applied and then stops binding every account.
 - **Every commit carries its card's reference at the front** (Git and code review › At every level).
   Not brought to two subjects, `docs: record the example revision checked on <date>` and `chore(release): open the next release`: each records a fact and changes no behaviour, its subject is the whole explanation, and both are written by routines shared across Aircury's projects.
   Every other commit names its card, as `FRAMEWORK.local.md` § Card commit subjects states (EWM-236, 5 Dec 2026).
   Reopen when: a card-less commit of any other kind lands on `staging`.
   The entry goes when the standards admit commits without a card.
+- **`main`'s protection exempts administrators and lets `j-d` skip review** (required from `R3`: one approval through review on every change before it reaches production).
+  Decided by Jose Diaz on 6 Dec 2026 on release pull request #103: EWM-234's merge actions, which make the protection bind every account, are not run yet, because every merge into `main`, releases included, would then wait for a code owner's approval.
+  As read by Jose Diaz on 10 Dec 2026 (card EWM-266), `main` requires the `CI` check (strict) and one code-owner approval and dismisses stale approvals, but the repository administrators are exempt and `j-d`, a repository administrator, may skip the required review; release pull request #103 was merged by `j-d` with no review.
+  [Bind every account to `main`'s protection, with no review bypass](/specs/decisions/main-protection-binds-every-account.md) records the protection decided for when the merge actions are run.
+  Reopen when: EWM-234's merge actions are run and a read of `main`'s protection shows administrators enforced and no review bypass allowances.
 - **Documentation links are not checked in CI** (required from `D2`: CI checks that every relative link in the README, `docs/` and `specs/` resolves, with decision records, specifications and skills cited as links and root paths written from `/`).
   Proposed, awaiting Jose Diaz's confirmation.
   The repository tracks 54 Markdown files, and the README, `docs/` and `specs/` hold 42 relative inline links, both measured at `6b41113693408385cc08bfb525684a42d554f69a`.
