@@ -15,10 +15,10 @@ not drift.
 
 ## Baseline
 
-| What                                     | Revision                                                              |
-| :--------------------------------------- | :-------------------------------------------------------------------- |
+| What                                     | Revision                                                               |
+| :--------------------------------------- | :--------------------------------------------------------------------- |
 | Example, last checked                    | `766eb216b2f40af2478c5ce48ad50c2788dcddfd` (staging, 10 December 2026) |
-| The site, as it stood at that comparison | `eeb80c4cc100` (staging; main was at `81311cbad662`)                  |
+| The site, as it stood at that comparison | `eeb80c4cc100` (staging; main was at `81311cbad662`)                   |
 
 The comparison of 7 December 2026 read only what Example changed after
 `eb617199`.
