@@ -17,7 +17,7 @@ not drift.
 
 | What                                     | Revision                                                               |
 | :--------------------------------------- | :--------------------------------------------------------------------- |
-| Example, last checked                    | `766eb216b2f40af2478c5ce48ad50c2788dcddfd` (staging, 10 December 2026) |
+| Example, last checked                    | `39bd9075a6e77c163963e3d7526aeb73f61d8348` (staging, 11 December 2026) |
 | The site, as it stood at that comparison | `eeb80c4cc100` (staging; main was at `81311cbad662`)                   |
 
 The comparison of 7 December 2026 read only what Example changed after
@@ -300,6 +300,7 @@ An entry with no row has not been assessed.
 | AX-115 | A credential the product keeps for someone is sealed so only the part that uses it can open it | **declined** |  | does not apply: the site keeps no credential for anyone (Jose Diaz, 7 Dec 2026) |
 | AX-152 | A token the product issues is shown once, kept only as its hash, and starts with a prefix that says what it is | **declined** |  | does not apply: the site issues no token (Jose Diaz, 7 Dec 2026) |
 | AX-153 | Requests to addresses people or other systems supply reach only public destinations | **declined** |  | does not apply: the site requests no address people or other systems supply; the live check reads the site's own address (Jose Diaz, 7 Dec 2026) |
+| AX-155 | The development stack publishes its ports on this machine's loopback, more widely only for a remote engine or a QA environment | **not yet** |  | until the local stack serves anything that is not public: it serves only the public site and has no sign-in, as § Left out decided on 30 Nov (Jose Diaz, daily page, 11 Dec 2026) |
 
 ### Retired in Example
 
