@@ -685,6 +685,8 @@ for (const item of PLAYBACK_ITEMS) {
       const button = pictureButton(page, item);
       await expect(videos(page, item)).toHaveCount(1);
       if (state === "paused") {
+        // A video whose autoplay has not begun is still paused, and a click on it plays it, as its name Play says.
+        await playsOn(page, item);
         await button.click();
         await expect.poll(() => isPaused(page, item)).toBe(true);
       }
