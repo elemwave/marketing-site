@@ -45,3 +45,21 @@ Node runtime on 12 Dec 2026.
   range accepts the newest TypeScript 7 release; the upgrade itself is card
   EWM-31.
 - **Last checked** — 12 Dec 2026.
+
+### `next` and `eslint-config-next` (`projects/marketing`)
+
+- **Version held** — 16.4.6, in both packages, which move together.
+- **Newest release measured** — 16.5.1 (`npm view next dist-tags`, 12 Dec 2026).
+  16.5.0, published 2 Dec 2026, is the newest release that had met its
+  release-age wait when this was recorded, and 16.5.1 is newer still.
+- **Reason** — the CI run on `main` after 16.5.0 landed (EWM-269) failed the
+  performance budget: `javascriptGzippedBytes` was 211.0 kB against the
+  210.0 kB limit in
+  [`projects/marketing/performance-budget.json`](../projects/marketing/performance-budget.json).
+  Raising a limit is a decision, not maintenance
+  ([`performance-budget.md`](./performance-budget.md)), so the update is held
+  back rather than the limit moved. At 16.4.6 the same export measures
+  208.8 kB locally.
+- **Released when** — a Next release keeps the first-visit JavaScript within
+  the recorded limit, or a person decides to raise that limit for it.
+- **Last checked** — 12 Dec 2026.
