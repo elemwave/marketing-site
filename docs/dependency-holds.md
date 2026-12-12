@@ -25,14 +25,14 @@ version").
 With no hold, this file says so and keeps the date it was last checked.
 
 Last checked for holds across both workspaces, the images, the actions and the
-Node runtime on 5 Dec 2026.
+Node runtime on 12 Dec 2026.
 
 ## Holds
 
 ### `typescript` (`projects/marketing` and `infra`)
 
 - **Version held** — the 6 major line, in both workspaces.
-- **Newest release measured** — 7.0.2 (`npm view typescript dist-tags`, 5 Dec 2026;
+- **Newest release measured** — 7.0.2 (`npm view typescript dist-tags`, 12 Dec 2026;
   7.1 is at release candidate).
 - **Reason** — packages the project uses refuse TypeScript 7, each at its
   newest release:
@@ -44,4 +44,4 @@ Node runtime on 5 Dec 2026.
 - **Released when** — every package the project uses that states a TypeScript
   range accepts the newest TypeScript 7 release; the upgrade itself is card
   EWM-31.
-- **Last checked** — 5 Dec 2026.
+- **Last checked** — 12 Dec 2026.
