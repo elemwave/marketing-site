@@ -57,7 +57,9 @@ and the zone is still in Google's DNS rather than Route 53.
   the gate.
   Two near-identical workflows were rejected as duplicated steps that would drift apart.
   Staging runs still cancel a superseded run;
-  production runs queue, so an upload is never cut off halfway.
+  production runs queue, so a newer run never cancels a publication partway through its upload.
+  A production publication's own 35-minute limit can still stop it, and a publication stopped that way
+  may have left some uploads done and others not.
 - **Production reuses the `github-action` role.**
   Its trust policy admits both the `staging` and the `main` branch,
   and its permissions cover both site buckets.

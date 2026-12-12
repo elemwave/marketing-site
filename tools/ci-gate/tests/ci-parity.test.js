@@ -67,24 +67,25 @@ describe("CI parity with the local gate", () => {
   const checkStages = stages.filter((stage) => stage.check !== "");
 
   it("reads the declaration and the workflow it is meant to compare", () => {
-    expect(stages).toHaveLength(18);
+    expect(stages).toHaveLength(17);
     expect(jobs.length).toBeGreaterThanOrEqual(4);
     expect(checkJobs.length).toBeGreaterThanOrEqual(4);
-  });
-
-  it("runs for proposed changes, the integration branch and the default branch", () => {
-    const text = lines.join("\n");
-    expect(text).toMatch(/^on:\n {2}pull_request:\n/m);
-    const branches = /^ {2}push:\n {4}branches: \[([^\]]+)\]/m.exec(text);
-    expect(branches).not.toBeNull();
-    const names = branches[1].split(",").map((name) => name.trim());
-    expect(names).toContain("staging");
-    expect(names).toContain("main");
   });
 
   it("calls exactly the make targets the gate declares", () => {
     const called = new Set(checkJobs.flatMap((job) => job.targets));
     expect([...called].sort()).toEqual(stages.map(ciTarget).sort());
+  });
+
+  it("runs the editor conventions check in the Lint job, through the gate stage's own target", () => {
+    const stage = stages.find((declared) => declared.name === "Editor conventions");
+    expect(stage).toBeDefined();
+    const lint = jobs.find((job) => job.name === "lint");
+    expect(lint).toBeDefined();
+    expect(lint.targets).toContain(ciTarget(stage));
+    expect(lint.text).toMatch(
+      /^ {6}- name: Check the editor conventions\n {8}run: make lint-editorconfig$/m,
+    );
   });
 
   // The gate fixes the tree there; CI checks it and writes nothing.
@@ -96,28 +97,6 @@ describe("CI parity with the local gate", () => {
         stage: stage.name,
         called: false,
       });
-    }
-  });
-
-  it("starts the verify jobs and the aggregate result only after each job running a check form", () => {
-    const verify = targetsIn("verify");
-    const verifyJobs = checkJobs.filter((job) =>
-      job.targets.some((target) => verify.includes(target)),
-    );
-    const aggregate = jobs.find((job) => job.name === "ci");
-    const checkFormJobs = checkJobs.filter((job) =>
-      checkStages.some((stage) => job.targets.includes(stage.check)),
-    );
-
-    expect(checkStages).not.toEqual([]);
-    expect(checkFormJobs).toHaveLength(checkStages.length);
-    for (const job of [...verifyJobs, aggregate]) {
-      for (const checkJob of checkFormJobs) {
-        expect({ job: job.name, needs: job.needs }).toEqual({
-          job: job.name,
-          needs: expect.arrayContaining([checkJob.name]),
-        });
-      }
     }
   });
 
@@ -142,26 +121,16 @@ describe("CI parity with the local gate", () => {
     expect(text).not.toMatch(/actions\/setup-node/);
   });
 
-  it("starts the verify tier only after every cheap job has passed", () => {
+  it("keeps every cheap stage out of the verify jobs", () => {
     const cheap = targetsIn("cheap");
     const verify = targetsIn("verify");
-    const cheapJobs = checkJobs.filter((job) =>
-      job.targets.some((target) => cheap.includes(target)),
-    );
     const verifyJobs = checkJobs.filter((job) =>
       job.targets.some((target) => verify.includes(target)),
     );
 
-    expect(cheapJobs.length).toBeGreaterThanOrEqual(1);
     expect(verifyJobs.length).toBeGreaterThanOrEqual(1);
     for (const job of verifyJobs) {
       expect(job.targets.some((target) => cheap.includes(target))).toBe(false);
-      for (const cheapJob of cheapJobs) {
-        expect({ job: job.name, needs: job.needs }).toEqual({
-          job: job.name,
-          needs: expect.arrayContaining([cheapJob.name]),
-        });
-      }
     }
   });
 

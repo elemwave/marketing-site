@@ -45,11 +45,12 @@ package-lock.json
 # Published as they are: documents and assets the site serves byte for byte.
 /projects/marketing/public/
 
-# Code-shape baselines the shape tooling rewrites itself when a baseline is
-# re-recorded, so re-recording one never leaves the tree unformatted.
+# Code-shape records the tooling rewrites itself: the duplication budgets, and
+# each lint area's list of accepted findings, which ESLint writes in a layout of
+# its own (no final newline). The formatter leaves them alone, so re-recording
+# one never leaves the tree unformatted.
 /duplication-budgets.json
-/projects/marketing/shape-lint-baseline.json
-/projects/marketing/shape-plugin-version.json
+eslint-suppressions.json
 
 # CDK output. infra/.gitignore keeps it out of git, but Prettier reads only the
 # root .gitignore.

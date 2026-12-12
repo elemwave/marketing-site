@@ -61,7 +61,6 @@ describe("the Deploy workflow gate", () => {
       "id-token": "write",
       contents: "read",
       actions: "read",
-      checks: "read",
     });
   });
 
@@ -101,14 +100,14 @@ describe("the Deploy workflow gate", () => {
     expect(namedCheckout).toBeGreaterThan(gate);
   });
 
-  it("gives the gate the named revision, the dispatched branch, and the token used to read checks", () => {
+  it("gives the gate the named revision and the dispatched branch only", () => {
     const gate = steps.find((step) => /scripts\/verify-publishable-revision\.sh/.test(step));
 
     expect(gate).toBeDefined();
     expect(gate).toMatch(/verify-publishable-revision\.sh/);
     expect(gate).toMatch(/github\.ref_name|GITHUB_REF_NAME/);
     expect(gate).toMatch(/RELEASE_SHA|inputs\.target_sha|github\.sha/);
-    expect(gate).toMatch(/GH_TOKEN: \${{ github\.token }}/);
+    expect(gate).not.toMatch(/GH_TOKEN/);
   });
 
   it("keeps the reason check as the first step and environment selection as the second", () => {
@@ -249,6 +248,320 @@ describe("the Deploy workflow gate", () => {
     ).toEqual(['aws s3 sync a "s3://$SITE_BUCKET" --delete']);
   });
 
+  // Stale files go only after the new pages are served and the cache refreshed:
+  // the uploads delete nothing, and one size-only pass afterwards deletes what
+  // the new publication does not hold, outside the fingerprinted prefix.
+  const REMOVAL_STEP = "Remove files the new publication does not hold";
+  const deploySteps = workflow.jobs?.deploy?.steps ?? [];
+  const stepIndex = (name) => deploySteps.findIndex((step) => step.name === name);
+  const removalStep = deploySteps.find((step) => step.name === REMOVAL_STEP);
+
+  it("removes unpublished files after the cache refresh and before the live check", () => {
+    const refresh = stepIndex("Refresh the CloudFront cache");
+    const removal = stepIndex(REMOVAL_STEP);
+    expect(refresh).toBeGreaterThanOrEqual(0);
+    expect(removal).toBeGreaterThan(refresh);
+    expect(removal).toBeLessThan(stepIndex("Observe the live environment"));
+  });
+
+  it("runs one size-only sync that deletes, sparing only the fingerprinted prefix, on the checked export and the site bucket", () => {
+    const deleting = deploySteps
+      .filter((step) => /--delete\b/.test(step.run ?? ""))
+      .map((step) => step.name);
+    expect(deleting).toEqual([REMOVAL_STEP]);
+    const commands = s3Commands(removalStep?.run ?? "");
+    expect(commands).toHaveLength(1);
+    const [command] = commands;
+    expect(command).toMatch(/^aws s3 sync projects\/marketing\/out "s3:\/\/\$SITE_BUCKET" /);
+    for (const flag of ["--delete", "--size-only", "--no-progress"]) {
+      expect(command.split(" ")).toContain(flag);
+    }
+    expect(command.match(/--exclude \S+/g)).toEqual(['--exclude "_next/static/*"']);
+    expect(command).not.toMatch(/--cache-control/);
+  });
+
+  // Runs the removal step's own script under `set -e`, as GitHub's default
+  // `bash -e` would, with a stand-in `aws` that prints `output` and exits
+  // `exit`. It proves the script's own logic, not the real CLI's log format.
+  function runRemovalPass({ output = "", exit = 0 } = {}) {
+    const dir = mkdtempSync(path.join(tmpdir(), "deploy-removal-"));
+    const bin = path.join(dir, "bin");
+    const runnerTemp = path.join(dir, "runner-temp");
+    mkdirSync(bin);
+    mkdirSync(runnerTemp);
+    const outputFile = path.join(dir, "aws-output");
+    writeFileSync(outputFile, output);
+    writeFileSync(
+      path.join(bin, "aws"),
+      `#!/bin/sh\ncat ${JSON.stringify(outputFile)}\nexit ${exit}\n`,
+      { mode: 0o755 },
+    );
+    const result = sh(`set -e\n${removalStep?.run ?? "exit 99"}`, {
+      cwd: dir,
+      env: {
+        PATH: `${bin}:${process.env.PATH}`,
+        SITE_BUCKET: "stand-in-bucket",
+        RUNNER_TEMP: runnerTemp,
+      },
+    });
+    return { ...result, output: `${result.stdout}${result.stderr}` };
+  }
+
+  it("fails the job when the removal pass fails or transfers a file, and passes when it only deletes", () => {
+    expect(removalStep).toBeDefined();
+    expect(removalStep["continue-on-error"]).toBeUndefined();
+    expect(removalStep.shell).toBeUndefined();
+    expect(removalStep.run).not.toMatch(/set \+e|\|\||;/);
+    const [command] = s3Commands(removalStep.run);
+    expect(command).toMatch(/^aws s3 sync /);
+    expect(command).not.toMatch(/\|/);
+
+    expect(runRemovalPass({ exit: 1 }).status).not.toBe(0);
+
+    const deletes = runRemovalPass({ output: "delete: s3://bucket/old\n" });
+    expect(deletes.status).toBe(0);
+    expect(deletes.output).toContain("delete: s3://bucket/old");
+
+    for (const output of [
+      "upload: out/index.html to s3://bucket/index.html\n",
+      "Completed 1.0 KiB/1.0 KiB (1 KiB/s) with 1 file(s) remaining\rupload: out/index.html to s3://bucket/index.html\n",
+      "copy: s3://bucket/a.html to s3://bucket/b.html\n",
+    ]) {
+      const transfers = runRemovalPass({ output });
+      expect(transfers.status).not.toBe(0);
+      expect(transfers.output).toContain("Removal pass transferred files");
+      expect(transfers.output).toContain(output.trim().split("\r").at(-1));
+    }
+  });
+
+  // The first refresh runs before the removal pass, so an edge may fetch a file
+  // in the moment before it is deleted and keep it for the cache's lifetime.
+  // When the pass deleted anything, the cached copies are refreshed once more,
+  // before the live site is observed.
+  const SECOND_REFRESH_STEP = "Refresh the cached copies again after files were removed";
+  const secondRefreshStep = deploySteps.find((step) => step.name === SECOND_REFRESH_STEP);
+
+  it("refreshes the cached copies again straight after the removal pass and before the live check", () => {
+    const removal = stepIndex(REMOVAL_STEP);
+    const again = stepIndex(SECOND_REFRESH_STEP);
+    expect(removal).toBeGreaterThanOrEqual(0);
+    expect(again).toBe(removal + 1);
+    expect(again).toBeLessThan(stepIndex("Observe the live environment"));
+    expect(secondRefreshStep["if"]).toBe(removalStep["if"]);
+    expect(secondRefreshStep["continue-on-error"]).toBeUndefined();
+  });
+
+  // Runs the second refresh step's own script under `set -e` against the removal
+  // pass's log, with a stand-in `aws` that records every call and answers the
+  // invalidation's id.
+  function runSecondRefresh({ log }) {
+    const dir = mkdtempSync(path.join(tmpdir(), "deploy-second-refresh-"));
+    const bin = path.join(dir, "bin");
+    const runnerTemp = path.join(dir, "runner-temp");
+    mkdirSync(bin);
+    mkdirSync(runnerTemp);
+    if (log !== undefined) writeFileSync(path.join(runnerTemp, "removal-pass.log"), log);
+    const calls = path.join(dir, "aws-calls");
+    writeFileSync(
+      path.join(bin, "aws"),
+      `#!/bin/sh\necho "$*" >> ${JSON.stringify(calls)}\n` +
+        `case "$2" in create-invalidation) echo INVALIDATION-ID;; esac\n`,
+      { mode: 0o755 },
+    );
+    const result = sh(`set -e\n${secondRefreshStep?.run ?? "exit 99"}`, {
+      cwd: dir,
+      env: {
+        PATH: `${bin}:${process.env.PATH}`,
+        DISTRIBUTION_ID: "DIST",
+        RUNNER_TEMP: runnerTemp,
+      },
+    });
+    return {
+      ...result,
+      calls: existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [],
+    };
+  }
+
+  it("invalidates everything and waits for it when the removal pass deleted a file", () => {
+    expect(secondRefreshStep).toBeDefined();
+    for (const log of [
+      "delete: s3://bucket/old.html\n",
+      "Completed 1 KiB\rdelete: s3://bucket/old.html\n",
+    ]) {
+      const result = runSecondRefresh({ log });
+      expect(result.status).toBe(0);
+      expect(result.calls).toEqual([
+        "cloudfront create-invalidation --distribution-id DIST --paths /* --query Invalidation.Id --output text",
+        "cloudfront wait invalidation-completed --distribution-id DIST --id INVALIDATION-ID",
+      ]);
+    }
+  });
+
+  it("refreshes nothing when the removal pass deleted nothing", () => {
+    for (const log of ["", "upload-looking text: delete: not at line start\n"]) {
+      const result = runSecondRefresh({ log });
+      expect(result.status).toBe(0);
+      expect(result.calls).toEqual([]);
+    }
+  });
+
+  it("fails rather than skipping the refresh when the removal pass left no log", () => {
+    expect(runSecondRefresh({}).status).not.toBe(0);
+  });
+
+  // Workflow logs of this repository are public. The edge function carries the
+  // staging pair joined and encoded, so that form is hidden as well as each
+  // value. The step's script runs under `set -e` with a stand-in `aws` that
+  // answers by parameter name; its output and its `GITHUB_ENV` writes go to one
+  // transcript, so their order can be read.
+  describe("the staging credentials", () => {
+    const USER = "jö admin:ops@site";
+    const PASSWORD = "pä ss:wörd@1";
+    const credentialsStep = deploySteps.find(
+      (step) => step.name === "Read the staging credentials from Parameter Store",
+    );
+
+    function runCredentialsRead({ failPassword = false } = {}) {
+      const dir = mkdtempSync(path.join(tmpdir(), "deploy-credentials-"));
+      const bin = path.join(dir, "bin");
+      mkdirSync(bin);
+      writeFileSync(
+        path.join(bin, "aws"),
+        `#!/bin/sh
+while [ "$#" -gt 0 ]; do [ "$1" = --name ] && name="$2"; shift; done
+case "$name" in
+  user-parameter) printf '%s\\n' "$STAND_IN_USER" ;;
+  password-parameter) [ -z "$STAND_IN_FAIL" ] || exit 254; printf '%s\\n' "$STAND_IN_PASSWORD" ;;
+  *) exit 2 ;;
+esac
+`,
+        { mode: 0o755 },
+      );
+      const transcript = path.join(dir, "transcript");
+      const result = sh(`exec >> "$GITHUB_ENV"\nset -e\n${credentialsStep?.run ?? "exit 99"}`, {
+        cwd: dir,
+        env: {
+          PATH: `${bin}:${process.env.PATH}`,
+          GITHUB_ENV: transcript,
+          BASIC_AUTH_USERNAME_PARAMETER: "user-parameter",
+          BASIC_AUTH_PASSWORD_PARAMETER: "password-parameter",
+          STAND_IN_USER: USER,
+          STAND_IN_PASSWORD: PASSWORD,
+          STAND_IN_FAIL: failPassword ? "1" : "",
+        },
+      });
+      const lines = existsSync(transcript) ? readFileSync(transcript, "utf8").split("\n") : [];
+      return { ...result, lines };
+    }
+    const isMask = (line) => line.startsWith("::add-mask::");
+    const isWrite = (line) => /^STAGING_BASIC_AUTH_(USER|PASSWORD)=/.test(line);
+
+    it("hides the user name, the password and the pair encoded as the edge function carries it", () => {
+      const run = runCredentialsRead();
+      expect(run.status).toBe(0);
+      expect(run.lines.filter(isMask)).toEqual([
+        `::add-mask::${USER}`,
+        `::add-mask::${PASSWORD}`,
+        `::add-mask::${Buffer.from(`${USER}:${PASSWORD}`).toString("base64")}`,
+      ]);
+    });
+
+    it("hides all three before either value is written to the environment, and writes neither when a read fails", () => {
+      const { lines } = runCredentialsRead();
+      const lastMask = lines.findLastIndex(isMask);
+      expect(lines.filter(isMask)).toHaveLength(3);
+      expect(lines.filter(isWrite)).toHaveLength(2);
+      expect(lastMask).toBeLessThan(lines.findIndex(isWrite));
+
+      const failed = runCredentialsRead({ failPassword: true });
+      expect(failed.status).not.toBe(0);
+      expect(failed.lines.filter(isWrite)).toEqual([]);
+    });
+  });
+
+  // Every publication leaves one record in its run's summary, however it ended.
+  // The step's script runs with the values its `env` and the job hand it, as a
+  // dry reading: nothing is published.
+  describe("the publication record", () => {
+    const recordStep = deploySteps.find((step) => step.name === "Record the publication");
+    const REVISION = "a".repeat(40);
+    const SECRETS = {
+      STAGING_BASIC_AUTH_USER: "sentinel-user",
+      STAGING_BASIC_AUTH_PASSWORD: "sentinel-password",
+      BASIC_AUTH_USERNAME_PARAMETER: "/sentinel/username-parameter",
+      BASIC_AUTH_PASSWORD_PARAMETER: "/sentinel/password-parameter",
+    };
+    const encodedPair = Buffer.from("sentinel-user:sentinel-password").toString("base64");
+    const started = { STARTED_BY: "octo-person", EVENT: "workflow_dispatch", MODE: "publish" };
+
+    it.each([
+      {
+        label: "succeeded",
+        env: {
+          ...started,
+          ENVIRONMENT: "staging",
+          RELEASE_SHA: REVISION,
+          SOURCE_RUN_ID: "4242",
+          JOB_STATUS: "success",
+          SITE_URL: "https://staging.example.test",
+        },
+        present: [
+          "Started by: octo-person",
+          "Event: workflow_dispatch",
+          "Mode: publish",
+          "Environment: staging",
+          `Revision: ${REVISION}`,
+          "CI run: 4242",
+          "Outcome: succeeded",
+          "Published at: https://staging.example.test",
+        ],
+        absent: [],
+      },
+      {
+        label: "failed before an environment or a CI run, naming a short revision",
+        env: { ...started, ENVIRONMENT: "", RELEASE_SHA: REVISION.slice(1), SOURCE_RUN_ID: "" },
+        status: "failure",
+        present: [
+          "Started by: octo-person",
+          "Revision: the named revision was not of the accepted shape",
+          "Environment: none",
+          "CI run: none",
+          "Outcome: failed",
+        ],
+        absent: ["Published at", REVISION.slice(1)],
+      },
+      {
+        label: "cancelled",
+        env: { ...started, ENVIRONMENT: "staging", RELEASE_SHA: REVISION, SOURCE_RUN_ID: "4242" },
+        status: "cancelled",
+        present: ["Environment: staging", `Revision: ${REVISION}`, "Outcome: cancelled"],
+        absent: ["Published at", "Outcome: failed"],
+      },
+      {
+        label: "a revision of another shape, beside the credentials",
+        env: { ...started, ...SECRETS, ENVIRONMENT: "staging", RELEASE_SHA: "abc $(touch pwned)" },
+        status: "failure",
+        present: ["Revision: the named revision was not of the accepted shape"],
+        absent: ["abc", "pwned", encodedPair, ...Object.values(SECRETS)],
+      },
+    ])("writes one record for each way a publication can end ($label)", (row) => {
+      expect(recordStep).toBeDefined();
+      const dir = mkdtempSync(path.join(tmpdir(), "deploy-record-"));
+      const summaryFile = path.join(dir, "summary.md");
+      const env = { SOURCE_RUN_ID: "", SITE_URL: "", JOB_STATUS: row.status, ...row.env };
+      const result = sh(recordStep.run, {
+        cwd: dir,
+        env: { ...env, GITHUB_STEP_SUMMARY: summaryFile },
+      });
+      expect(result.status).toBe(0);
+      const summary = readFileSync(summaryFile, "utf8");
+      expect(summary.match(/^### Publication record$/gm)).toHaveLength(1);
+      for (const line of row.present) expect(summary).toContain(`- ${line}\n`);
+      for (const text of row.absent) expect(summary).not.toContain(text);
+      expect(existsSync(path.join(dir, "pwned"))).toBe(false);
+    });
+  });
+
   // The live check imports Playwright, but the job publishes the checked export
   // without the site's dependencies. So Playwright alone is installed beside the
   // script, at the version the site's lockfile pins, and the browser is the one
@@ -276,6 +589,29 @@ describe("the Deploy workflow gate", () => {
         /scripts\/node_modules\/\.bin\/playwright install --with-deps chromium/,
       );
       expect(browserStep).not.toMatch(/npx playwright/);
+    });
+
+    // The install needs nothing from the cloud, so it runs before the role is
+    // taken, and nothing is installed while the role's credentials are held.
+    it("installs the live-publication browser before it takes the cloud role", () => {
+      const browser = stepIndex("Install the live-publication browser");
+      expect(browser).toBeGreaterThanOrEqual(0);
+      expect(browser).toBeGreaterThan(stepIndex("Install infrastructure dependencies"));
+      expect(browser).toBeLessThan(stepIndex("Assume the deployment role"));
+    });
+
+    it("installs nothing between taking the cloud role and observing the live environment", () => {
+      const role = stepIndex("Assume the deployment role");
+      const observe = stepIndex("Observe the live environment");
+      expect(role).toBeGreaterThanOrEqual(0);
+      expect(observe).toBeGreaterThan(role);
+      const installers = deploySteps
+        .slice(role + 1, observe)
+        .filter((step) =>
+          /npm ci|npm install|playwright install|apt-get|pip install/.test(step.run ?? ""),
+        )
+        .map((step) => step.name);
+      expect(installers).toEqual([]);
     });
   });
 

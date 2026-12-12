@@ -205,13 +205,14 @@ Prefix every `cdk` command with the environment, for example
    [`ci.yml`](../.github/workflows/ci.yml)). Unlike the deploy role, this one
    grants nothing to deploy or read staging secrets: it exists only so that
    CI's seven check jobs pull their images from Amazon ECR Public under
-   identified-client quota instead of the anonymous one that pull requests
-   would otherwise be refused under.
+   identified-client quota instead of the anonymous one that CI's runs would
+   otherwise be refused under.
 
    It needs the same `token.actions.githubusercontent.com` OIDC provider the
    deploy role uses, with audience `sts.amazonaws.com`, and a trust policy
-   admitting any subject of this repository — pull requests as well as the
-   two push refs the deploy role trusts, because CI runs on pull requests too.
+   admitting any subject of this repository, because CI runs on pushes to
+   `staging` and `main` and when started by hand on any branch, so its subject
+   names whichever branch the run was started on.
    That is safe only because the role can do nothing but log in to pull public
    images; never widen its permissions while the trust stays this broad:
 

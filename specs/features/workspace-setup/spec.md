@@ -137,9 +137,9 @@ fills. Whether the cache can be used SHALL be decided before installing, by
 trying to create and write the project's place in it. A cache that cannot be
 used SHALL be reported once and skipped, and SHALL never make an installation
 fail. Where no cache is offered, every installation SHALL keep nothing it
-downloads once it ends. A package the tools image installs when that image is
-built is not a dependency installation in this sense: the image build's own
-layer cache keeps it.
+downloads once it ends. A package or release the tools image installs when that
+image is built is not a dependency installation in this sense: the image
+build's own layer cache keeps it.
 
 #### Scenario: A worker offers a cache that can be used
 
@@ -294,8 +294,8 @@ and every other package's script SHALL stay withheld.
 
 #### Scenario: The release installs the live-publication browser
 
-- **WHEN** the release job installs the browser automation library after it has
-  taken the cloud role
+- **WHEN** the release job installs the browser automation library before it
+  takes the cloud role
 - **THEN** that install runs no package's install script
 - **AND** the browser itself is installed by the step's explicit browser
   install
@@ -363,40 +363,98 @@ README's verification section.
   after a checkout that kept no token
 - **THEN** the fetches succeed, because the repository is public
 
-### Requirement: Continuous integration does not start on a draft pull request
+### Requirement: Continuous integration starts on a push to staging or main, or by hand, and never on a pull request
 
-The `CI` workflow SHALL run no check job for a pull request while it is a
-draft, and SHALL then report its `CI` check as passed, saying the gate did not
-start on a draft pull request, rather than as failed. Marking the pull request
-ready for review SHALL start the gate, and returning it to draft SHALL cancel
-the run in progress. A push to `staging` or `main` SHALL run every check job
-as before. The workflow's concurrency group SHALL be made of the workflow, the
-head repository, the branch and the event, so another workflow on the same
-branch never shares it.
+The `CI` workflow SHALL start on a push to `staging` or `main`, and when a
+person starts it by hand on a branch (`gh workflow run ci.yml --ref <branch>`,
+or Actions › CI › Run workflow on the branch), asking for nothing but the
+branch. It SHALL NOT start on any pull-request event, and no workflow of the
+repository SHALL declare a pull-request trigger. A run started by hand SHALL
+run every check job against the branch's head commit, and SHALL dispatch no
+deployment and record no unpublished revision. The workflow's concurrency
+group SHALL be made of the workflow, the branch and the event, with the run in
+progress cancelled, so another workflow on the same branch never shares it.
 
-#### Scenario: A draft pull request is opened or pushed to
+#### Scenario: A pull request is opened, pushed to or closed
 
-- **WHEN** a pull request that is a draft is opened, reopened or pushed to
-- **THEN** no check job runs
-- **AND** the `CI` check passes with a notice that the gate does not start on
-  a draft pull request
+- **WHEN** a pull request, draft or not, from this repository or a fork, is
+  opened, reopened, pushed to, marked ready for review, returned to draft,
+  labelled or closed
+- **THEN** no CI run starts
 
-#### Scenario: A draft is marked ready for review
+#### Scenario: A person runs CI by hand on a branch
 
-- **WHEN** a draft pull request is marked ready for review
-- **THEN** every check job runs and `CI` reports their result
-
-#### Scenario: A ready pull request is returned to draft
-
-- **WHEN** a pull request whose gate is running is converted to a draft
-- **THEN** the run in progress is cancelled
-- **AND** the `CI` check reports the gate as not started, not as failed
+- **WHEN** a person starts `CI` by hand on a branch
+- **THEN** every check job runs against the branch's head commit, and `CI`
+  passes only when every one of them passed
+- **AND** no deployment is dispatched and no unpublished revision is recorded
 
 #### Scenario: A push to a trusted branch
 
 - **WHEN** a commit is pushed to `staging` or `main`
 - **THEN** every check job runs and a passing revision is dispatched for
   deployment as before
+
+#### Scenario: A push to another branch
+
+- **WHEN** a commit is pushed to a branch other than `staging` or `main`
+- **THEN** no CI run starts
+
+#### Scenario: A newer manual run on the same branch
+
+- **WHEN** a person starts `CI` by hand on a branch while an earlier manual run
+  on that branch is in progress
+- **THEN** the earlier run is cancelled and the newer one runs
+
+#### Scenario: A manual run beside a push run on the same branch
+
+- **WHEN** `CI` is started by hand on `staging` or `main` while that branch's
+  push run is in progress
+- **THEN** neither run cancels the other
+
+#### Scenario: A manual run on a commit a trusted branch holds
+
+- **WHEN** `CI` is run by hand on a commit that `staging` or `main` also holds
+- **THEN** publication of the commit neither waits for that run nor judges its
+  result, because publication judges only the run that a push to the branch
+  started
+
+### Requirement: Every job of the checks and publication workflows stops at a stated time limit
+
+Every job of the `CI` workflow and of the `Deploy` workflow SHALL name a time
+limit, and SHALL be stopped once it has run that long. The coordinating jobs
+SHALL stop after 5 minutes, the cheap checks and the infrastructure tests after
+15, the app job after 50 and the publication job after 35. A check job stopped
+at its limit SHALL count as a check that did not pass.
+
+#### Scenario: Every job names a time limit
+
+- **WHEN** either workflow is read
+- **THEN** every one of its jobs names a time limit
+
+#### Scenario: A coordinating job runs past its limit
+
+- **WHEN** `Require runner target`, `CI`, `Dispatch deployment` or
+  `Record an unpublished revision` has been running for 5 minutes
+- **THEN** it is stopped
+
+#### Scenario: A cheap check or the infrastructure tests run past their limit
+
+- **WHEN** `Lint`, `Format`, `Type-check`, `Shape`, `Audit`,
+  `Security analysis` or `Infrastructure tests` has been running for 15 minutes
+- **THEN** it is stopped
+
+#### Scenario: The app job or the publication runs past its limit
+
+- **WHEN** the app job has been running for 50 minutes, or the publication job
+  for 35 minutes
+- **THEN** it is stopped
+
+#### Scenario: A check job is stopped at its limit on a trusted branch
+
+- **WHEN** a check job is stopped at its limit on a push to `staging` or `main`
+- **THEN** it is a check that did not pass, so that revision is not published
+- **AND** the publication's run history records it as not published
 
 ### Requirement: The dependency audit judges every installed dependency
 
@@ -518,7 +576,9 @@ gives the same verdict.
 `make lint` SHALL check every JavaScript source and test file under
 `tools/` against rules suited to plain Node.js tooling, as well as
 `projects/marketing` under that project's own, web-framework-specific
-rules.
+rules. It SHALL hold `tools/` to the same written length and complexity
+limits as the app, its tests apart from the length limit, against the list of
+accepted findings `tools/eslint-suppressions.json`.
 
 #### Scenario: A file under tools/ violates a rule
 
@@ -557,9 +617,9 @@ ShellCheck run reads none. A finding of actionlint's own
 SHALL be fixed in the workflow, not excused: the workflow lint SHALL read no
 actionlint configuration file from the tree, so no `.github/actionlint.yaml`
 or `.yml` can ignore a finding. Both tools run in the tools
-image, held to recorded versions; its two packages are installed when the
-image is built and kept by the build's layer cache, which the shared package
-cache requirement does not govern.
+image, held to recorded versions; they, and the editor conventions checker the
+image also holds, are installed when the image is built and kept by the build's
+layer cache, which the shared package cache requirement does not govern.
 
 #### Scenario: A shell script or workflow holds a finding
 
@@ -614,6 +674,85 @@ cache requirement does not govern.
   shell analysis or the workflow lint
 - **THEN** that stage reads every tracked script or workflow, as when no
   `CHECK_FILES` is given
+
+### Requirement: Every tracked file honours the repository's editor conventions, checked in the cheap tier
+
+The repository SHALL state its editor conventions in one root `.editorconfig`:
+UTF-8, line-feed endings, a final newline, no trailing whitespace and
+indentation by spaces two wide for every file, with tabs for the `Makefile`
+and `.gitmodules`, four spaces for shell scripts, and trailing whitespace kept
+in Markdown, each departure with its reason beside it. It SHALL state no
+maximum line length and SHALL agree with the formatter, which reports the same
+with and without it. Every tracked regular file, symbolic links aside, SHALL
+pass the editor conventions check (`make lint-editorconfig`,
+editorconfig-checker with `.editorconfig-checker.json`), found from the tracked
+files when the check runs; it SHALL run as a stage of the full gate's cheap
+tier and in CI's lint job. The checker SHALL be held to one exact version,
+fetched as a release when the tools image is built and verified against the
+SHA-256 recorded for the build machine's architecture; a failed download after
+three attempts, a checksum that differs or another installed version SHALL fail
+the build, naming the checker, and the check itself SHALL fetch nothing. The
+check is absolute: no baseline, inline suppression or exception for a single
+file exists. Only generated or vendored files SHALL be left out, each named in
+the checker's configuration with its reason, and binary files are not read. The
+checker's own built-in exclusions SHALL be off, so that no other file is left
+out.
+The indentation width SHALL NOT be checked, with the measured reason in that
+configuration. A check that cannot run SHALL exit 2, say that nothing was
+verified, and never pass.
+
+#### Scenario: A tree that honours the conventions
+
+- **WHEN** the check runs over the tree as it stands
+- **THEN** it exits 0 and says how many files it handed to the checker, which
+  leaves out the files named in its configuration and the binary files, and
+  does not say how many it read
+
+#### Scenario: A file that breaks a convention
+
+- **WHEN** the check runs and a file it reads has trailing whitespace outside
+  Markdown, no final newline, a carriage-return line ending, or the other
+  indentation style than the one stated for it
+- **THEN** it exits 1, the output names the file, the line where the checker
+  gives one, and the convention broken
+- **AND** it says that a generated or vendored file is answered by a named
+  exclusion with its reason, never by a suppression
+
+#### Scenario: A check that could not run
+
+- **WHEN** the tools image cannot be built or started, the checker errors or
+  refuses its configuration (a status 1 without its `N errors found` verdict
+  line among them), the tracked files cannot be listed, or no file is left to
+  check
+- **THEN** the check exits 2 and says that nothing was verified
+- **AND** the cheap tier fails
+
+#### Scenario: An excluded file
+
+- **WHEN** a file the checker's configuration names as generated or vendored,
+  such as an `eslint-suppressions.json` ESLint wrote without a final newline,
+  breaks a convention
+- **THEN** the check does not report it
+
+#### Scenario: An indentation width not checked
+
+- **WHEN** a file indents with the stated style but another width
+- **THEN** the check does not report it
+
+#### Scenario: A narrowed full gate
+
+- **WHEN** the full gate, the cheap tier or one gate stage is run with a
+  `FILES` or `CHECK_FILES` on its command line or in the environment, and
+  reaches the editor conventions check
+- **THEN** that stage reads every tracked file, because only a
+  `make lint-editorconfig` started directly takes `FILES` to narrow, each name
+  taken as typed
+
+#### Scenario: A path beginning with a dash
+
+- **WHEN** a file named to the check begins with a dash
+- **THEN** the check exits 2 without checking anything and says the name would
+  be read as an option
 
 ### Requirement: The lint pass reads source, not what the browser tests leave behind
 
@@ -695,7 +834,9 @@ JavaScript and the root scripts SHALL be read under rules for the runtime each
 runs in. Both areas SHALL be read whole on every run: `FILES` narrows the app
 only, stays relative to the app, and an entry that leaves the app or names
 `infra/…` is not handed to the app's lint. The lint SHALL read no synthesis
-output, coverage report, dependency or browser-test output.
+output, coverage report, dependency or browser-test output. Both areas SHALL be
+held to the same written length and complexity limits as the app, their tests
+apart from the length limit, against each area's own list of accepted findings.
 
 #### Scenario: A file under infra/ or the root scripts breaks a rule
 
@@ -756,27 +897,99 @@ list of accepted findings, never silenced inline.
 - **AND** a comment that closes a suppression or declares a global, with no
   reason, raises nothing
 
-### Requirement: The complexity plugin's version is tied to its reading
+### Requirement: The lint pass holds every file to a written length limit, tests apart
 
-The complexity rules' plugin is loaded only by the code-shape complexity pass,
-so the lint pass and the complexity pass must not be satisfiable out of step.
+`make lint` SHALL fail on a JavaScript or TypeScript file longer than 800 lines,
+counting every line, in each area it reads: the app, `tools/`, `infra/` and the
+root `scripts/`. The limit SHALL be a number written in each area's lint
+configuration. Unit tests, browser specs and their helpers and fixtures SHALL
+NOT be held to it. Because it is an ordinary lint rule, a narrowed
+`make lint FILES="…"` SHALL judge it over the app files it names.
 
-#### Scenario: The locked plugin version differs from the measured one
+#### Scenario: A source file grows past the limit
 
-- **WHEN** the lint pass or the complexity pass runs and the lock file resolves
-  the complexity rules' plugin at a version other than its recorded version
-- **THEN** the pass fails
-- **AND** the output names both versions and the complexity commands to run
+- **WHEN** the lint pass reads a source file of 801 lines in any of the four
+  areas, and the area's list of accepted findings does not hold it
+- **THEN** the lint pass fails, naming the file, the length rule and the limit
+  of 800
+- **AND** a file of 800 lines raises no length finding
 
-#### Scenario: The plugin version matches its record
+#### Scenario: A test file is longer than the limit
 
-- **WHEN** the locked and recorded versions are equal
-- **THEN** neither pass is affected
+- **WHEN** a unit test, browser spec, test helper or test fixture is longer than
+  800 lines
+- **THEN** the lint pass raises no length finding for it
 
-#### Scenario: The complexity baseline is re-recorded
+### Requirement: The lint pass holds every function to a written complexity limit, tests included
 
-- **WHEN** the complexity baseline is updated or its drift applied
-- **THEN** the locked plugin version is recorded with it
+`make lint` SHALL fail on a function whose cognitive complexity is above 15, in
+source and test files alike, in each area it reads: the app, `tools/`, `infra/`
+and the root `scripts/`, with the same measure and the same limit in each,
+written in each area's lint configuration. In the app it SHALL also apply every
+other rule the complexity rule set recommends, its rules against a test with no
+assertion and a skipped test included, except to the planted runner-refusal
+fixtures, which the ordinary rules still read. A narrowed
+`make lint FILES="…"` SHALL judge them over the app files it names.
+
+#### Scenario: A function grows past the limit
+
+- **WHEN** the lint pass reads a function scoring 16 in a source file or a test
+  in any of the four areas, and the area's list of accepted findings does not
+  hold it
+- **THEN** the lint pass fails, naming the file, the function's line, the
+  complexity rule and the limit of 15
+- **AND** a function scoring 15 raises no complexity finding
+
+#### Scenario: A narrowed lint names an app file over a limit
+
+- **WHEN** `make lint FILES="…"` names an app file over the length or the
+  complexity limit
+- **THEN** the lint pass fails for it, as for any other lint finding
+- **AND** `infra/`, `tools/` and the root `scripts/` are still read whole
+
+### Requirement: Findings already in the code are held in the linter's own list of accepted findings, under a dated plan to clear it
+
+Each lint area SHALL keep its findings of the length rule, the complexity rule
+and, in the app, the rest of the complexity rule set, already in the code, in
+ESLint's own list of accepted findings, `eslint-suppressions.json` beside its
+configuration, which every lint invocation names. A finding the list does not
+hold, or a count above the held one, SHALL fail the lint. A held finding that
+no longer occurs SHALL fail a lint that reads its file, with ESLint's own
+message, and `make lint` SHALL then name `make lint-suppressions`. A missing or
+malformed list SHALL fail the lint. `make lint` reads every area before it
+fails. Only `make lint-suppressions` SHALL write the lists: it re-records every
+area whole, never from `FILES`, gives the same lists when run twice over an
+unchanged tree, writes an area with nothing to hold as an empty list, and exits
+non-zero naming the area when one cannot be recorded. The gate and CI SHALL
+never write a list. The code-shape decision record SHALL state what the lists
+hold, the plan to reduce them to zero and its target date.
+
+#### Scenario: A change adds a finding the list does not hold
+
+- **WHEN** a change adds a length or complexity finding, or another finding of
+  the complexity rule set in the app, or raises a file's count above the held
+  one
+- **THEN** the lint pass fails, naming the file and the rule
+
+#### Scenario: A held finding is fixed
+
+- **WHEN** the lint pass reads a file whose held finding no longer occurs
+- **THEN** the lint pass fails, saying the list holds suppressions that do not
+  occur anymore, and `make lint` names `make lint-suppressions`
+- **AND** an entry for a file the lint no longer reads stays until the next
+  re-recording removes it
+
+#### Scenario: The list is missing or malformed
+
+- **WHEN** an area's list is missing or cannot be read
+- **THEN** that area's lint fails rather than passing with nothing held
+
+#### Scenario: The lists are re-recorded
+
+- **WHEN** a person runs `make lint-suppressions`
+- **THEN** every area's list holds the present findings of the rules it may
+  hold, and no finding of any other rule
+- **AND** running it again over an unchanged tree changes no list
 
 ### Requirement: The cheap tier runs on its own
 
@@ -904,9 +1117,9 @@ image.
 CI SHALL check the layout of every formatted file with the same pinned
 Prettier, writing nothing, and SHALL fail naming each file that is not
 formatted. The gate's one stage declaration SHALL pair its `Format` stage with
-that check, so the parity test fails when CI does not run it. Every verify job
-and the aggregate CI result SHALL wait for the check. `make format-check` SHALL
-run the same check alone.
+that check, so the parity test fails when CI does not run it. The aggregate CI
+result SHALL wait for the check. `make format-check` SHALL run the same check
+alone.
 
 #### Scenario: A pushed file is not formatted
 
@@ -943,8 +1156,9 @@ The formatter's own ignore file, `.prettierignore`, SHALL be the only list this
 repository writes of what the formatter leaves alone, each exclusion beside a
 comment giving its reason. It SHALL exclude by name `FRAMEWORK.md`, `AGENTS.md`,
 `CLAUDE.md`, `GEMINI.md`, `docs/aircury/`, `.agents/`, `.claude/`, every lock
-file, `projects/marketing/public/`, `skills-lock.json` and the three code-shape
-baselines the shape tooling rewrites itself. The formatter SHALL also read the
+file, `projects/marketing/public/`, `skills-lock.json`, the duplication budgets
+and the lists of accepted findings ESLint writes (`eslint-suppressions.json`),
+which their tooling rewrites itself. The formatter SHALL also read the
 root `.gitignore`, so untracked output is left alone without being repeated.
 No gate script, Make target or CI step SHALL name a formatted area or an
 exclusion of its own. Shell scripts, the `Makefile`, YAML and every language
@@ -967,10 +1181,11 @@ extension is added there on purpose. Markdown prose SHALL keep its author's line
   `CITATION.cff`
 - **THEN** neither `make format` nor CI's check changes or reports it
 
-#### Scenario: A code-shape baseline is re-recorded
+#### Scenario: A list of accepted findings or the duplication budgets are re-recorded
 
-- **WHEN** a code-shape baseline is re-recorded and nothing else changes
-- **THEN** CI's format check still passes
+- **WHEN** `make lint-suppressions` re-records the lists of accepted findings,
+  or the duplication budgets are re-recorded, and nothing else changes
+- **THEN** neither `make format` nor CI's check changes or reports them
 
 #### Scenario: A person asks what the formatter leaves alone
 
@@ -1038,6 +1253,36 @@ giving the warning's text, why it is accepted and what would lift it.
 
 - **WHEN** the infrastructure tests synthesise the stacks as they stand
 - **THEN** no stack carries a warning and no warning is acknowledged
+
+### Requirement: The static export's build refuses a warning nobody accepted
+
+`make app-build` (`npm run build` in `projects/marketing`) SHALL fail when the
+build prints a warning line on either output stream: a Next.js line marked
+`⚠`, a Node.js `(node:<pid>) [<code>] <Kind>Warning:` line (the bracketed code is optional) or an `npm warn` line. It
+SHALL pass the build's output through as it comes, and on failure print each
+offending line and say where a warning is accepted. A Turbopack issue that must
+stay is accepted only in `turbopack.ignoreIssue` in
+`projects/marketing/next.config.ts`, with a comment beside the entry giving the
+warning's text, why it is accepted and what would lift it; any other warning is
+fixed or worked round in the build step with such a comment. A build that fails
+on its own keeps its own exit code.
+
+#### Scenario: The build prints a warning line
+
+- **WHEN** the export's build prints a `⚠`, `Warning:` or `npm warn` line that
+  nothing accepted
+- **THEN** `make app-build` fails and the page-data step does not run
+- **AND** the output repeats the line and names `turbopack.ignoreIssue`
+
+#### Scenario: A Turbopack issue is accepted
+
+- **WHEN** a Turbopack issue matches an entry in `turbopack.ignoreIssue`
+- **THEN** Turbopack does not print it and it does not fail the build
+
+#### Scenario: A clean build
+
+- **WHEN** the build succeeds and prints no warning line
+- **THEN** `make app-build` exits zero and the page-data step runs
 
 ### Requirement: The coverage check names every untested source file
 

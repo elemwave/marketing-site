@@ -36,7 +36,6 @@ describe("publication Cache-Control headers", () => {
 
     expect(script).toContain("aws s3 sync projects/marketing/out/images");
     expect(script).toContain("s3://$SITE_BUCKET/images");
-    expect(script).toContain("--delete");
     expect(script).toContain('--cache-control "public, max-age=86400, s-maxage=31536000"');
   });
 
@@ -44,7 +43,6 @@ describe("publication Cache-Control headers", () => {
     const script = namedStepScript("Upload page documents");
 
     expect(script).toContain('aws s3 sync projects/marketing/out "s3://$SITE_BUCKET"');
-    expect(script).toContain("--delete");
     expect(script).toContain('--exclude "_next/static/*"');
     expect(script).toContain('--exclude "images/*"');
     expect(script).toContain(

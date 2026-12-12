@@ -5,7 +5,7 @@ s = app
 # which a FILES or PATHS given to the outer make reaches, from its command line
 # or its environment, and would narrow a stage that still reports "passed". So
 # a make another make started empties every variable that narrows a stage; a
-# make started by hand keeps them. CHECK_FILES is what the two static checks
+# make started by hand keeps them. CHECK_FILES is what the three static checks
 # read, so an outer make's own CHECK_FILES is emptied too. A stage that takes a
 # new narrowing variable adds it here.
 ifneq ($(MAKELEVEL),0)
@@ -135,22 +135,56 @@ format-check: ## Check the tree's layout with the pinned Prettier, changing noth
 	@$(repo-run) 'sh scripts/format-tree.sh --check'
 
 .PHONY: lint
-lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx" narrows the app only), and check both manifests' packages
-	docker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES))
-	docker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools
+lint: ## Lint the app, tools/, infra/ and the root scripts/ (FILES="a.tsx b.tsx" narrows the app only), reading every area before it fails, then check both manifests' packages
 	$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'
-	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra
-	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts
+	@status=0; unused=0; \
+	docker compose run --rm ${s} npm run lint -- $(filter-out ../% infra/%,$(FILES)) || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro ${s} npm run lint:tools || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/infra:/infra:ro" ${s} npm run lint:infra || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR)/scripts:/scripts:ro" ${s} npm run lint:scripts || { code=$$?; status=1; [ "$$code" != 2 ] || unused=1; }; \
+	[ "$$unused" = 0 ] || echo 'An area exited 2. If the output above names suppressions that do not occur anymore, make lint-suppressions removes them; it also records every current finding of the held rules, so review its diff.'; \
+	exit $$status
 	$(repo-run) 'cd projects/marketing && node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'
 	$(repo-run) 'cd infra && ../projects/marketing/node_modules/.bin/knip --dependencies --treat-config-hints-as-errors'
 
-# Both checks run in the tools image (the Compose `tools` service), which they
+# Each area's list of accepted findings (eslint-suppressions.json) holds the findings of the
+# length and complexity rules, and in the app of the whole complexity rule set, already in the
+# code. ESLint writes the lists itself: `--suppress-rule` records each held rule's present count
+# (creating a missing list), then `--prune-suppressions` drops the rules and files whose findings
+# have gone; the two cannot be combined, and in the other order a missing list is refused. The
+# app's held rules are read from its configuration's `shapeRules` export. Every area is recorded
+# whole, from the directory its lint runs in, so each entry's path is the one the lint reads; the
+# repository is mounted read-write for the three areas `make lint` mounts read-only. The gate and
+# CI never run this.
+.PHONY: lint-suppressions
+lint-suppressions: ## Re-record every area's list of accepted findings (eslint-suppressions.json) over the whole tree; review the diff before committing it
+	@status=0; \
+	rules=$$(docker compose run --rm -T ${s} node --input-type=module -e 'const { shapeRules } = await import("./eslint.config.mjs"); console.log(["max-lines", ...Object.keys(shapeRules)].join(","));') || status=1; \
+	echo 'lint-suppressions: app, recording'; \
+	docker compose run --rm ${s} npx eslint --suppressions-location eslint-suppressions.json --suppress-rule "$$rules" || status=1; \
+	echo 'lint-suppressions: app, pruning'; \
+	docker compose run --rm ${s} npx eslint --suppressions-location eslint-suppressions.json --prune-suppressions || status=1; \
+	echo 'lint-suppressions: tools/, recording'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo ${s} /node_modules/.bin/eslint --config tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json --suppress-rule max-lines,sonarjs/cognitive-complexity tools || status=1; \
+	echo 'lint-suppressions: tools/, pruning'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo ${s} /node_modules/.bin/eslint --config tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json --prune-suppressions tools || status=1; \
+	echo 'lint-suppressions: infra/, recording'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/infra ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --suppress-rule max-lines,sonarjs/cognitive-complexity . || status=1; \
+	echo 'lint-suppressions: infra/, pruning'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/infra ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --prune-suppressions . || status=1; \
+	echo 'lint-suppressions: scripts/, recording'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/scripts ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --suppress-rule max-lines,sonarjs/cognitive-complexity . || status=1; \
+	echo 'lint-suppressions: scripts/, pruning'; \
+	docker compose run --rm -v app_node_modules:/node_modules:ro -v "$(CURDIR):/repo" -w /repo/scripts ${s} /node_modules/.bin/eslint --suppressions-location eslint-suppressions.json --prune-suppressions . || status=1; \
+	exit $$status
+
+# The three checks run in the tools image (the Compose `tools` service), which they
 # build on first use. A FILES given on make's own command line reaches them as
 # CHECK_FILES, taken as typed and split by xargs, so a name holding a space is
 # written in quotes, a `$` needs no escaping, and nothing in the list is expanded
 # or run; a FILES or CHECK_FILES left in the environment narrows nothing. In a
 # make the gate started, the guard at the top has emptied FILES already.
-lint-shell lint-workflows: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
+lint-shell lint-workflows lint-editorconfig: export CHECK_FILES := $(if $(filter command line,$(origin FILES)),$(value FILES))
 
 .PHONY: lint-shell
 lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.sh b.sh" to narrow)
@@ -159,6 +193,10 @@ lint-shell: ## Analyse every tracked shell script with ShellCheck (add FILES="a.
 .PHONY: lint-workflows
 lint-workflows: ## Lint the GitHub workflows and their inline scripts with actionlint (add FILES=".github/workflows/ci.yml" to narrow)
 	@sh scripts/check-workflows.sh
+
+.PHONY: lint-editorconfig
+lint-editorconfig: ## Check every tracked file against .editorconfig with editorconfig-checker (add FILES="a b" to narrow)
+	@sh scripts/check-editorconfig.sh
 
 .PHONY: typecheck
 typecheck: ## Type-check the app and the infrastructure (whole-project; tsc takes no file argument)
@@ -215,17 +253,6 @@ security-analysis: ## Fail on a known insecure pattern in the site's TypeScript 
 		--error --strict --verbose --timeout 30 --metrics=off --disable-version-check \
 		projects/marketing infra tools scripts
 
-.PHONY: shape
-shape: shape-size shape-duplication shape-complexity ## Run every code-shape gate (whole tree; no narrowed form)
-
-.PHONY: shape-size shape-size-report shape-size-update
-shape-size: ## File size against the 800-line ceiling
-	./scripts/check-file-size-budgets.sh
-shape-size-report: ## File sizes, safe on a failing tree
-	./scripts/check-file-size-budgets.sh --report
-shape-size-update: ## Re-record the file size baseline
-	./scripts/check-file-size-budgets.sh --update
-
 .PHONY: shape-duplication shape-duplication-report shape-duplication-update
 shape-duplication: ## Duplication against the per-area budgets
 	./scripts/check-duplication-budgets.sh
@@ -233,19 +260,6 @@ shape-duplication-report: ## Duplication, safe on a failing tree
 	./scripts/check-duplication-budgets.sh --report
 shape-duplication-update: ## Re-record the duplication budgets
 	./scripts/check-duplication-budgets.sh --update
-
-.PHONY: shape-complexity shape-complexity-report shape-complexity-update
-shape-complexity: ## Complexity against the recorded counts
-	docker compose run --rm ${s} npm run shape
-shape-complexity-report: ## Complexity, safe on a failing tree
-	docker compose run --rm ${s} npm run shape:report
-shape-complexity-update: ## Re-record the complexity baseline
-	docker compose run --rm ${s} npm run shape:update
-
-.PHONY: shape-apply-drift
-shape-apply-drift: ## Apply the mechanical baseline drift (local only; never run in CI)
-	./scripts/check-file-size-budgets.sh --apply-drift
-	docker compose run --rm ${s} npm run shape:apply-drift
 
 .PHONY: init
 init: rm build install deps-workspace up ## Build image, install dependencies and start the app

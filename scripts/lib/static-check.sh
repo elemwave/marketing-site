@@ -1,7 +1,8 @@
 # shellcheck shell=sh
 #
-# What the two static checks share: the shell analysis (scripts/check-shell-scripts.sh,
-# make lint-shell) and the workflow lint (scripts/check-workflows.sh, make lint-workflows).
+# What the three static checks share: the shell analysis (scripts/check-shell-scripts.sh,
+# make lint-shell), the workflow lint (scripts/check-workflows.sh, make lint-workflows)
+# and the editor conventions check (scripts/check-editorconfig.sh, make lint-editorconfig).
 #
 # Each check finds its files from the tracked files when none is named, so no
 # list exists to forget, and runs its tool in the Compose `tools` service, which
@@ -9,9 +10,13 @@
 # file sets STATIC_CHECK_NAME, STATIC_CHECK_KIND, STATIC_CHECK_VERB and
 # STATIC_CHECK_DONE, defines static_check_keeps <path below the root> (whether a
 # file is one of its kind) and static_check_tool <files...> (its tool, through
-# static_check_in_container), and then calls static_check_main "$@".
+# static_check_in_container), and then calls static_check_main "$@". Two names are
+# optional: STATIC_CHECK_FIX, the sentence printed after "fix the findings above."
+# on a finding, and STATIC_CHECK_REFUSE_DASH, which, set, refuses with status 2 any
+# named path beginning with a dash, from the arguments or CHECK_FILES alike, before
+# any is resolved or any image built.
 #
-# Exit statuses, the same for both checks:
+# Exit statuses, the same for every check:
 #   0  no finding, or none of the named paths is of the check's kind
 #   1  at least one finding
 #   2  the check could not run, or found nothing to check, so nothing was verified
@@ -75,6 +80,14 @@ static_check_main() {
         done <"$static_check_tmp/named"
     fi
 
+    if [ -n "${STATIC_CHECK_REFUSE_DASH:-}" ]; then
+        for static_check_path in "$@"; do
+            case "$static_check_path" in
+                -*) static_check_could_not_run 'a named path begins with a dash and would be read as an option' ;;
+            esac
+        done
+    fi
+
     : >"$static_check_tmp/files"
     if [ "$#" -gt 0 ]; then
         static_check_named "$@"
@@ -112,8 +125,7 @@ static_check_main() {
             exit 0
             ;;
         41)
-            printf '%s: %s\n' "$STATIC_CHECK_NAME" \
-                "fix the findings above. A deliberate shell choice is excused by one \`# shellcheck disable=SCnnnn\` directive naming the one rule, directly above the line it excuses, with its reason on the same line." >&2
+            printf '%s: fix the findings above.%s\n' "$STATIC_CHECK_NAME" "${STATIC_CHECK_FIX:+ $STATIC_CHECK_FIX}" >&2
             exit 1
             ;;
         *)

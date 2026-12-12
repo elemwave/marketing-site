@@ -20,6 +20,8 @@ const SECURITY_HEADERS = {
   "x-frame-options": "DENY",
   "referrer-policy": "strict-origin-when-cross-origin",
 };
+const PARTNERSHIPS_DOCUMENT = "<h1>Partnerships Built On Technical Trust</h1>";
+const NOT_FOUND_DOCUMENT = "<h1>Page not found</h1>";
 const HEADER_PATHS = ["/", "/version.json", "/partnerships", "/this-path-has-no-page"];
 const SCRIPT_URL = `${PUBLIC_ORIGIN}/_next/static/chunks/main-0a1b2c.js`;
 const STYLE_URL = `${PUBLIC_ORIGIN}/_next/static/css/app-3d4e5f.css`;
@@ -57,6 +59,18 @@ function passingHeaderResponses() {
   return HEADER_PATHS.map((path) => ({ path, headers: { ...SECURITY_HEADERS } }));
 }
 
+function passingPublished() {
+  return {
+    home: {
+      file: "index.html",
+      document: `<main><h1>${MARKETING_HEADLINE}</h1></main>`,
+      heading: MARKETING_HEADLINE,
+    },
+    nestedPath: { file: "partnerships.html", document: PARTNERSHIPS_DOCUMENT },
+    notFound: { file: "404.html", document: NOT_FOUND_DOCUMENT },
+  };
+}
+
 function passingPublicCollected(overrides = {}) {
   return {
     revision: { revision: INTENDED_REVISION },
@@ -67,14 +81,15 @@ function passingPublicCollected(overrides = {}) {
     },
     nestedPath: {
       status: 200,
-      body: "<h1>Partnerships Built On Technical Trust</h1>",
+      body: PARTNERSHIPS_DOCUMENT,
     },
     notFound: {
       status: 404,
-      body: "<h1>Page not found</h1>",
+      body: NOT_FOUND_DOCUMENT,
     },
     searchExclusion: { headers: {} },
     headerResponses: passingHeaderResponses(),
+    published: passingPublished(),
     ...overrides,
   };
 }
@@ -144,14 +159,17 @@ test.each([
     collected: passingPublicCollected({ homePage: passingHomePage({ heading: "" }) }),
     name: "home-page",
     passed: false,
+    reasonMatch: /missing heading/,
   },
   {
-    label: "the former headline fails and is named in the reason",
+    label: "the former headline fails, naming it and the heading the published home page holds",
     input: PUBLIC_INPUT,
     collected: passingPublicCollected({ homePage: passingHomePage({ heading: FORMER_HEADLINE }) }),
     name: "home-page",
     passed: false,
-    reasonMatch: /INNOVATIVE SOLUTIONS FOR ADVANCED ELECTROMAGNETICS SIMULATIONS/,
+    reasonMatch: new RegExp(
+      `heading was "${escaped(FORMER_HEADLINE)}", published index.html has "${escaped(MARKETING_HEADLINE)}"`,
+    ),
   },
   {
     label: "a heading that merely contains the headline fails",
@@ -222,6 +240,24 @@ test.each([
     reasonMatch: /Page not found/,
   },
   {
+    label:
+      "a live home heading that agrees with the published home heading passes, whatever the words are",
+    input: PUBLIC_INPUT,
+    collected: passingPublicCollected({
+      homePage: passingHomePage({ heading: "Signals, measured end to end" }),
+      published: {
+        ...passingPublished(),
+        home: {
+          file: "index.html",
+          document: "<h1>Signals, measured end to end</h1>",
+          heading: "Signals, measured end to end",
+        },
+      },
+    }),
+    name: "home-page",
+    passed: true,
+  },
+  {
     label: "a report-only content policy fails even when an enforcing policy is also present",
     input: PUBLIC_INPUT,
     collected: passingPublicCollected({
@@ -275,7 +311,7 @@ test.each([
     reasonMatch: /200/,
   },
   {
-    label: "nested /partnerships 200 whose body includes the partnerships heading passes",
+    label: "nested /partnerships 200 whose body equals the published partnerships.html passes",
     input: PUBLIC_INPUT,
     collected: passingPublicCollected(),
     name: "nested-path",
@@ -289,6 +325,7 @@ test.each([
     }),
     name: "nested-path",
     passed: false,
+    reasonMatch: /differs/,
   },
   {
     label: "an unknown path with status 404 and the not-found page passes",
@@ -315,6 +352,7 @@ test.each([
     }),
     name: "not-found",
     passed: false,
+    reasonMatch: /differs/,
   },
   {
     label:
@@ -374,6 +412,78 @@ test.each([
   if (reasonMatch) {
     expect(observation(results, name).reason).toMatch(reasonMatch);
   }
+});
+
+// Each observation judged against the export just published: a published file
+// that is missing or empty fails naming it, even when the live side is empty
+// too, and a fetched page with the wrong status fails naming the status even
+// when its body equals the published document.
+const PUBLISHED_OBSERVATIONS = [
+  { name: "home-page", key: "home", file: "index.html" },
+  {
+    name: "nested-path",
+    key: "nestedPath",
+    file: "partnerships.html",
+    status: 200,
+    subject: "nested path",
+  },
+  { name: "not-found", key: "notFound", file: "404.html", status: 404, subject: "unknown path" },
+];
+
+function withPublished(key, entry, overrides = {}) {
+  const published = passingPublished();
+  return passingPublicCollected({
+    published: { ...published, [key]: { ...published[key], ...entry } },
+    ...overrides,
+  });
+}
+
+test.each(
+  PUBLISHED_OBSERVATIONS.flatMap(({ name, key, file, status, subject }) => {
+    const emptyLive =
+      key === "home"
+        ? { homePage: passingHomePage({ heading: "" }) }
+        : { [key]: { status, body: "" } };
+    const cases = [
+      {
+        label: `${name}: published file missing fails naming the file`,
+        name,
+        collected: withPublished(key, {
+          document: undefined,
+          ...(key === "home" && { heading: "" }),
+        }),
+        reasonMatch: new RegExp(`published files hold no ${escaped(file)}`),
+      },
+      {
+        label: `${name}: published file empty fails naming it`,
+        name,
+        collected: withPublished(
+          key,
+          key === "home" ? { document: "<main></main>", heading: "" } : { document: "" },
+          emptyLive,
+        ),
+        reasonMatch:
+          key === "home"
+            ? /published index\.html has no main heading/
+            : new RegExp(`published ${escaped(file)} is empty`),
+      },
+    ];
+    if (status) {
+      cases.push({
+        label: `${name}: wrong status fails naming the status even when the body equals the published document`,
+        name,
+        collected: passingPublicCollected({
+          [key]: { status: 500, body: passingPublished()[key].document },
+        }),
+        reasonMatch: new RegExp(`${subject} returned 500, expected ${status}`),
+      });
+    }
+    return cases;
+  }),
+)("$label", ({ collected, name, reasonMatch }) => {
+  const result = observation(evaluateLivePublication(PUBLIC_INPUT, collected), name);
+  expect(result.passed).toBe(false);
+  expect(result.reason).toMatch(reasonMatch);
 });
 
 test("evaluating the same observations twice gives the same results", () => {

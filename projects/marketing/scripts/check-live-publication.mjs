@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateLivePublication } from "./evaluate-live-publication.mjs";
 
-export async function collectPublicationObservations(input, { fetchLive, openLiveHomePage }) {
+export async function collectPublicationObservations(
+  input,
+  { fetchLive, openLiveHomePage, readPublishedDocuments, readPublishedHeading },
+) {
   const origin = input.origin.replace(/\/$/, "");
   const credentials = input.credentials;
   const insecureOrigin = origin.replace(/^https:/, "http:");
@@ -24,6 +27,11 @@ export async function collectPublicationObservations(input, { fetchLive, openLiv
   });
   const unauthorised = await fetchLive(`${origin}/`, { followRedirects: true });
   const homePage = await openLiveHomePage({ origin, credentials });
+  const documents = await readPublishedDocuments(input.exportDirectory);
+  const published = {
+    ...documents,
+    home: { ...documents.home, heading: await readPublishedHeading(documents.home.document) },
+  };
 
   return {
     revision: { revision: readRevision(versionResponse.body) },
@@ -39,6 +47,7 @@ export async function collectPublicationObservations(input, { fetchLive, openLiv
       { path: "/partnerships", headers: nestedPath.headers },
       { path: "/this-path-has-no-page", headers: notFound.headers },
     ],
+    published,
   };
 }
 
@@ -132,7 +141,7 @@ function recordOwnAssets(page, origin) {
   return observed;
 }
 
-export async function openLiveHomePage({ origin, credentials } = {}, { importPlaywright } = {}) {
+async function launchChromium(importPlaywright) {
   let chromium;
   try {
     ({ chromium } = await (importPlaywright ?? (() => import("playwright")))());
@@ -140,12 +149,15 @@ export async function openLiveHomePage({ origin, credentials } = {}, { importPla
     throw chromiumMissing();
   }
 
-  let browser;
   try {
-    browser = await chromium.launch();
+    return await chromium.launch();
   } catch {
     throw chromiumMissing();
   }
+}
+
+export async function openLiveHomePage({ origin, credentials } = {}, { importPlaywright } = {}) {
+  const browser = await launchChromium(importPlaywright);
 
   try {
     const context = await browser.newContext({
@@ -167,6 +179,51 @@ export async function openLiveHomePage({ origin, credentials } = {}, { importPla
       consoleMessages,
       ...observed,
     });
+  } finally {
+    await browser.close();
+  }
+}
+
+// The documents of the export just published that the live pages are compared
+// with. A missing file gives an undefined document, which the evaluator names.
+const PUBLISHED_FILES = {
+  home: "index.html",
+  nestedPath: "partnerships.html",
+  notFound: "404.html",
+};
+
+export function readPublishedDocuments(exportDirectory) {
+  return Object.fromEntries(
+    Object.entries(PUBLISHED_FILES).map(([key, file]) => [
+      key,
+      { file, document: readOptionalFile(join(exportDirectory, file)) },
+    ]),
+  );
+}
+
+function readOptionalFile(file) {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+// The main heading of a published document, read as the live side reads it:
+// the first h1's DOM text, trimmed. Scripts are off and every request is
+// refused, so only the document itself is read.
+export async function readPublishedHeading(html, { importPlaywright } = {}) {
+  if (html === undefined) {
+    return "";
+  }
+  const browser = await launchChromium(importPlaywright);
+  try {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    await context.route("**", (route) => route.abort());
+    const page = await context.newPage();
+    await page.setContent(html);
+    const heading = await page.evaluate(() => document.querySelector("h1")?.textContent ?? "");
+    return (heading ?? "").trim();
   } finally {
     await browser.close();
   }
@@ -207,8 +264,12 @@ export function readInputFromEnv(
   const origin = env.SITE_URL;
   const intendedRevision = env.RELEASE_SHA;
   const environment = env.ENVIRONMENT;
+  const exportDirectory = env.CHECKED_EXPORT_DIRECTORY;
   if (!origin || !intendedRevision || !environment) {
     throw new Error("SITE_URL, RELEASE_SHA and ENVIRONMENT are required");
+  }
+  if (!exportDirectory) {
+    throw new Error("CHECKED_EXPORT_DIRECTORY is required: it names the export just published");
   }
 
   const environmentKind = environment === "staging" ? "pre-production" : "public";
@@ -227,19 +288,30 @@ export function readInputFromEnv(
   }
 
   const declaredHeaders = declaredHeadersFrom(readDeclaration());
-  return { origin, intendedRevision, environmentKind, credentials, declaredHeaders };
+  return {
+    origin,
+    intendedRevision,
+    environmentKind,
+    credentials,
+    declaredHeaders,
+    exportDirectory,
+  };
 }
 
 export async function main({
   env = process.env,
   fetchLive: fetchLivePort = fetchLive,
   openLiveHomePage: openLiveHomePagePort = openLiveHomePage,
+  readPublishedDocuments: readPublishedDocumentsPort = readPublishedDocuments,
+  readPublishedHeading: readPublishedHeadingPort = readPublishedHeading,
   log = console.error,
 } = {}) {
   const input = readInputFromEnv(env);
   return runPublicationCheck(input, {
     fetchLive: fetchLivePort,
     openLiveHomePage: openLiveHomePagePort,
+    readPublishedDocuments: readPublishedDocumentsPort,
+    readPublishedHeading: readPublishedHeadingPort,
     log,
   });
 }

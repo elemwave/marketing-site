@@ -116,6 +116,28 @@ const isPaused = (page: Page, item: VideoItem) =>
   videos(page, item).evaluate((element: HTMLVideoElement) => element.paused);
 
 /**
+ * Every distinct picture the item's video shows over at least `ms` milliseconds of the page's own clock: its time
+ * and its opacity, read inside the page on each animation frame. A slow round trip from the runner cannot shorten
+ * the watch, and every frame in it counts.
+ */
+const pictureHolds = (page: Page, item: VideoItem, ms: number) =>
+  videos(page, item).evaluate(
+    (element: HTMLVideoElement, watch) =>
+      new Promise<{ time: number; shown: string }[]>((resolve) => {
+        const seen = new Map<string, { time: number; shown: string }>();
+        const start = performance.now();
+        const frame = () => {
+          const picture = { time: element.currentTime, shown: getComputedStyle(element).opacity };
+          seen.set(`${picture.time} ${picture.shown}`, picture);
+          if (performance.now() - start >= watch) resolve([...seen.values()]);
+          else requestAnimationFrame(frame);
+        };
+        frame();
+      }),
+    ms,
+  );
+
+/**
  * Waits until the item's video is playing: its time advances, or wraps round to the start, which a looping
  * published file does whenever the time first read was within 0.2 s of its end. The stand-in outlasts
  * every case, so it never wraps. A stalled video keeps the time it was read at and fails both.
@@ -551,12 +573,9 @@ for (const item of PLAYBACK_ITEMS) {
       await expect.poll(() => isPaused(page, item), `${how} pauses`).toBe(true);
       await expect(button, `${how} names Play once paused`).toHaveAccessibleName(named("Play"));
       const held = await currentTime(page, item);
-      await expect(async () => {
-        expect({
-          time: await currentTime(page, item),
-          shown: await opacityOf(videos(page, item)),
-        }).not.toEqual({ time: held, shown: "1" });
-      }, `${how} holds the picture`).not.toPass({ timeout: 400 });
+      expect(await pictureHolds(page, item, 400), `${how} holds the picture`).toEqual([
+        { time: held, shown: "1" },
+      ]);
 
       await activate();
       await expect.poll(() => isPaused(page, item), `${how} resumes`).toBe(false);
@@ -685,6 +704,8 @@ for (const item of PLAYBACK_ITEMS) {
       const button = pictureButton(page, item);
       await expect(videos(page, item)).toHaveCount(1);
       if (state === "paused") {
+        // A video whose autoplay has not begun is still paused, and a click on it plays it, as its name Play says.
+        await playsOn(page, item);
         await button.click();
         await expect.poll(() => isPaused(page, item)).toBe(true);
       }

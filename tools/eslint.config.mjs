@@ -1,5 +1,6 @@
 import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import js from "@eslint/js";
+import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
 
 export default [
@@ -18,6 +19,23 @@ export default [
         "error",
         { ignore: ["eslint-enable", "eslint-env", "exported", "global", "globals"] },
       ],
+    },
+  },
+  {
+    // Written limits, the same in every lint area: 800 lines a file, counting every line, and a
+    // cognitive complexity of 15 a function, tests included. Findings already in the code are
+    // held in tools/eslint-suppressions.json.
+    plugins: { sonarjs },
+    rules: {
+      "max-lines": ["error", { max: 800 }],
+      "sonarjs/cognitive-complexity": ["error", 15],
+    },
+  },
+  {
+    // Tests are not held to the length limit.
+    files: ["**/tests/**", "**/*.test.*", "**/*.spec.*"],
+    rules: {
+      "max-lines": "off",
     },
   },
   {

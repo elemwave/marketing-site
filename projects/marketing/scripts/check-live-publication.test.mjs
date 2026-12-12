@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import {
   collectPublicationObservations,
@@ -8,11 +9,12 @@ import {
   homePageFromBrowserResult,
   openLiveHomePage,
   readInputFromEnv,
+  readPublishedDocuments,
+  readPublishedHeading,
   runPublicationCheck,
 } from "./check-live-publication.mjs";
 
 const MARKETING_HEADLINE = "Know what your platform emits, withstands and reflects.";
-const FORMER_HEADLINE = "INNOVATIVE SOLUTIONS FOR ADVANCED ELECTROMAGNETICS SIMULATIONS";
 const INTENDED_REVISION = "bed2859abc123";
 const PUBLIC_ORIGIN = "https://www.elemwave.com";
 const PRE_PRODUCTION_ORIGIN = "https://staging.elemwave.com";
@@ -72,7 +74,23 @@ function passingBodies() {
   };
 }
 
-async function collectWithRecorder(input, { homePage, httpResponses, insecure } = {}) {
+// Published-export ports that agree with passingBodies() and passingHomePage().
+function passingPublishedPorts() {
+  const bodies = passingBodies();
+  return {
+    readPublishedDocuments: () => ({
+      home: { file: "index.html", document: bodies["/"].body },
+      nestedPath: { file: "partnerships.html", document: bodies["/partnerships"].body },
+      notFound: { file: "404.html", document: bodies["/this-path-has-no-page"].body },
+    }),
+    readPublishedHeading: async () => MARKETING_HEADLINE,
+  };
+}
+
+async function collectWithRecorder(
+  input,
+  { homePage, httpResponses, insecure, ...publishedPorts } = {},
+) {
   const fetchCalls = [];
   const homeCalls = [];
   const fetchLive = async (url, options = {}) => {
@@ -97,7 +115,12 @@ async function collectWithRecorder(input, { homePage, httpResponses, insecure } 
     homeCalls.push(args);
     return homePage ?? passingHomePage();
   };
-  const collected = await collectPublicationObservations(input, { fetchLive, openLiveHomePage });
+  const collected = await collectPublicationObservations(input, {
+    fetchLive,
+    openLiveHomePage,
+    ...passingPublishedPorts(),
+    ...publishedPorts,
+  });
   return { collected, fetchCalls, homeCalls };
 }
 
@@ -188,17 +211,6 @@ test("a mock that returns a different revision yields a non-zero exit and prints
   expectNoSecurityHeaderFailure(lines);
 });
 
-test("a mock whose home page still serves the former headline yields a non-zero exit that names it", async () => {
-  const { exitCode, lines } = await runWithRecorder(publicInput(), {
-    homePage: passingHomePage({ heading: FORMER_HEADLINE }),
-  });
-  expect(exitCode).not.toBe(0);
-  expect(lines.some((line) => line.includes("home-page") && line.includes(FORMER_HEADLINE))).toBe(
-    true,
-  );
-  expectNoSecurityHeaderFailure(lines);
-});
-
 test("every failure is printed when several fail together", async () => {
   const { exitCode, lines } = await runWithRecorder(publicInput(), {
     httpResponses: {
@@ -225,6 +237,48 @@ test("the home-page observation uses the injected page result rather than launch
   expect(lines.some((line) => line.includes("home-page") && line.includes("Page not found"))).toBe(
     true,
   );
+});
+
+test("the collector hands the evaluator the published documents and the home heading read with scripts off and every request refused, and no heading from the other two", async () => {
+  const exportDirectory = mkdtempSync(join(tmpdir(), "checked-export-"));
+  const homeDocument = "<main><h1>Published heading</h1></main>";
+  const notFoundDocument = "<h1>Not here</h1>";
+  writeFileSync(join(exportDirectory, "index.html"), homeDocument);
+  writeFileSync(join(exportDirectory, "404.html"), notFoundDocument);
+  const standIn = headingReaderStandIn("\n  Published heading  \n");
+
+  const { collected } = await collectWithRecorder(
+    { ...publicInput(), exportDirectory },
+    {
+      readPublishedDocuments,
+      readPublishedHeading: (document) =>
+        readPublishedHeading(document, { importPlaywright: standIn.importPlaywright }),
+    },
+  );
+
+  expect(collected.published).toEqual({
+    home: { file: "index.html", document: homeDocument, heading: "Published heading" },
+    nestedPath: { file: "partnerships.html", document: undefined },
+    notFound: { file: "404.html", document: notFoundDocument },
+  });
+  expect(collected.nestedPath).not.toHaveProperty("heading");
+  expect(collected.notFound).not.toHaveProperty("heading");
+  expect(standIn.calls).toEqual([
+    "launch",
+    'newContext:{"javaScriptEnabled":false}',
+    "route:**",
+    "abort",
+    "newPage",
+    `setContent:${homeDocument}`,
+    "evaluate",
+    "close",
+  ]);
+
+  const callsBefore = standIn.calls.length;
+  await expect(
+    readPublishedHeading(undefined, { importPlaywright: standIn.importPlaywright }),
+  ).resolves.toBe("");
+  expect(standIn.calls).toHaveLength(callsBefore);
 });
 
 test("default fetchLive talks to a local mock and does not follow the insecure redirect", async () => {
@@ -420,11 +474,63 @@ function browserStandIn(events) {
   return standIn;
 }
 
+// A browser stand-in for the published heading reader: it records each call,
+// hands the route handler a route that records its abort, and answers the
+// heading read with `heading`.
+function headingReaderStandIn(heading) {
+  const calls = [];
+  const page = {
+    setContent: async (html) => calls.push(`setContent:${html}`),
+    evaluate: async () => {
+      calls.push("evaluate");
+      return heading;
+    },
+  };
+  const context = {
+    route: async (pattern, handler) => {
+      calls.push(`route:${pattern}`);
+      await handler({ abort: async () => calls.push("abort") });
+    },
+    newPage: async () => {
+      calls.push("newPage");
+      return page;
+    },
+  };
+  const browser = {
+    newContext: async (options) => {
+      calls.push(`newContext:${JSON.stringify(options)}`);
+      return context;
+    },
+    close: async () => calls.push("close"),
+  };
+  const importPlaywright = async () => ({
+    chromium: {
+      launch: async () => {
+        calls.push("launch");
+        return browser;
+      },
+    },
+  });
+  return { calls, importPlaywright };
+}
+
 const PRODUCTION_ENV = {
   SITE_URL: PUBLIC_ORIGIN,
   RELEASE_SHA: INTENDED_REVISION,
   ENVIRONMENT: "production",
+  CHECKED_EXPORT_DIRECTORY: "out",
 };
+
+test("the checked export directory is required and handed on as exportDirectory", () => {
+  const readDeclaration = () => DECLARED_HEADERS;
+  expect(() =>
+    readInputFromEnv(
+      { ...PRODUCTION_ENV, CHECKED_EXPORT_DIRECTORY: undefined },
+      { readDeclaration },
+    ),
+  ).toThrow(/CHECKED_EXPORT_DIRECTORY/);
+  expect(readInputFromEnv(PRODUCTION_ENV, { readDeclaration }).exportDirectory).toBe("out");
+});
 
 test("readInputFromEnv hands on only the four declared header values from the declaration reader, and throws when that reader throws", () => {
   const declaration = {
@@ -465,6 +571,7 @@ async function runWithRecorder(input, options) {
   const exitCode = await runPublicationCheck(input, {
     fetchLive,
     openLiveHomePage,
+    ...passingPublishedPorts(),
     log: (line) => lines.push(line),
   });
   return { exitCode, lines };

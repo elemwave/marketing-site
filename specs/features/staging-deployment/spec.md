@@ -78,9 +78,24 @@ and MUST NOT report a publication successful until the live pre-production copy
 has been observed to serve the intended revision and to exhibit
 its required visitor-facing behaviours, including the credential gate
 and the search-exclusion instruction on a successful authenticated response.
+Whether a revision passed its checks SHALL be decided only by the checks
+of that revision's own push, from whichever branch it was pushed to,
+never by a pull request's checks, including when the run that checked it
+is named by hand.
+Uploading a publication's files MUST remove nothing.
+One pass after the cached copies are refreshed and before the live site is observed
+SHALL remove every published file that is not a fingerprinted file
+and that the new publication does not hold;
+that pass MUST write no file, and MUST fail the publication, saying so, if it would write one.
+When that pass removed a file, the cached copies MUST be refreshed again,
+and the refresh waited for, before the live site is observed,
+so that a page or image the pass removed is not served from a copy fetched in the meantime.
+The observation of the live site MUST compare the home page's main heading,
+the extension-less nested path and the not-found path
+with the files just published, and MUST hold none of the site's wording.
 An on-demand publication from the staging branch MUST refuse a named
 revision that is not on that branch, and MUST refuse a named revision
-whose required checks did not pass, were cancelled, or have not
+whose push's required checks did not pass, were cancelled, or have not
 completed, in both cases before anything is built or published,
 leaving staging serving the previous publication.
 
@@ -90,11 +105,11 @@ leaving staging serving the previous publication.
 - **AND** every CI check for that commit passes
 - **THEN** the files that passed those checks are published to staging, and the cached copies are refreshed
 - **AND** the publication confirms that staging now serves that commit
-- **AND** it confirms the live home page responds successfully and shows the marketing home page, using the shared credentials
+- **AND** it confirms the live home page responds successfully and its main heading is the main heading of the home page just published, using the shared credentials
 - **AND** it confirms the live home page carries an enforcing content policy, carries no report-only content policy, and that policy does not block the page's own scripts
 - **AND** it confirms an insecure request to the live address is redirected to the equivalent secure address
-- **AND** it confirms an extension-less nested path that has a page document is served as that page
-- **AND** it confirms a path that has no page document returns a not-found status and the not-found page
+- **AND** it confirms an extension-less nested path that has a page document is served successfully with exactly that page document as just published
+- **AND** it confirms a path that has no page document returns a not-found status with exactly the not-found page as just published
 - **AND** it confirms a request without credentials receives an unauthorised status and a challenge to present credentials
 - **AND** it confirms a successful authenticated response instructs search engines neither to index it nor to follow its links
 - **AND** if any of those observations fail, the publication is not reported successful
@@ -105,7 +120,17 @@ leaving staging serving the previous publication.
 - **AND** every CI check for that commit has passed
 - **AND** the publication starts while the CI run that requested it is still finishing
 - **THEN** the files that passed those checks are published to staging without a re-run
-- **AND** a revision whose checks did not pass is still not published
+- **AND** a revision whose push's checks did not pass is still not published, whatever a pull request's checks of the same revision say
+
+#### Scenario: Publication replaces the previous publication's files
+
+- **WHEN** a publication publishes a new release
+- **AND** the previous publication holds files the new one does not
+- **THEN** nothing is removed while the new files are uploaded, until the new pages are served and the cached copies refreshed
+- **AND** then every such file that is not a fingerprinted file is removed, before the live site is observed
+- **AND** no fingerprinted file is ever removed
+- **AND** if that pass would write a file instead of only removing, the publication fails and says so
+- **AND** when that pass removed a file, the cached copies are refreshed again, and the refresh is waited for, before the live site is observed
 
 #### Scenario: Work lands on the staging branch and fails CI
 
@@ -131,7 +156,7 @@ leaving staging serving the previous publication.
 
 - **WHEN** a team member triggers the staging publication manually from the staging branch
 - **AND** gives a reason for it
-- **AND** the named revision's required checks did not pass, were cancelled, or have not completed
+- **AND** the checks of the named revision's own push did not pass, were cancelled, or have not completed, or the run named as having checked it was not started by a push
 - **THEN** nothing is built or published
 - **AND** staging keeps serving the previous publication
 
@@ -139,7 +164,7 @@ leaving staging serving the previous publication.
 
 - **WHEN** a team member triggers the staging publication manually from the staging branch without naming a revision
 - **AND** gives a reason for it
-- **AND** the head of the staging branch has not passed every required check
+- **AND** the checks of the push of the staging branch's head have not all passed
 - **THEN** nothing is built or published
 - **AND** staging keeps serving the previous publication
 
@@ -153,6 +178,42 @@ leaving staging serving the previous publication.
 - **WHEN** a commit is pushed to the staging branch
 - **AND** that commit's checks fail or are cancelled
 - **THEN** the staging Deploy run history records that commit as not published, without publishing it
+
+### Requirement: A publication run that did not finish still leaves its record
+
+This requirement qualifies `Requirement: Merged work reaches staging automatically`.
+A publication run that ends, whether it succeeded, failed or was stopped, SHALL write one record
+with the run, naming who started it, the event that started it, its mode, the environment
+(none when no environment was selected), the revision it was releasing, the CI run it took the
+checked files from (none when no CI run had been resolved) and how it ended: succeeded, failed or
+cancelled, as the job reports it.
+A successful publication's record SHALL also name the address it published to, and no other
+success line is written beside it.
+The record MUST NOT repeat a named revision that is not a 40-character hexadecimal object name,
+saying instead that the named revision was not of the accepted shape, MUST NOT repeat a CI run
+typed by hand, and MUST NOT carry a credential, a stored parameter value or the encoded
+credential pair.
+A run that only records a revision as not published keeps its single line and writes no record.
+A staging publication MUST be stopped once it has run for 35 minutes, and a stopped publication
+MUST NOT be reported successful.
+A run cancelled because a newer staging revision supersedes it still writes its record.
+
+#### Scenario: A publication fails or is stopped after its first step
+
+- **WHEN** a staging publication fails, or is stopped, at any step after its first
+- **THEN** one record is still written with the run, naming who started it, the revision, the environment and the outcome
+- **AND** the outcome is shown as failed or cancelled, never as succeeded
+
+#### Scenario: A staging publication runs past its time limit
+
+- **WHEN** a staging publication has been running for 35 minutes
+- **THEN** it is stopped and is not reported successful
+- **AND** its record is still written, with the outcome shown as failed or cancelled, as the job reports it
+
+#### Scenario: A newer staging revision supersedes a running publication
+
+- **WHEN** a staging publication is cancelled because a newer staging revision is dispatched
+- **THEN** the cancelled run still writes its record, with the outcome shown as cancelled
 
 ### Requirement: Published assets are cached by their volatility
 

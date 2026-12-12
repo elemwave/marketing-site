@@ -185,6 +185,13 @@ describe("the published export is the export CI already checked", () => {
     expect(resolveStep).toMatch(/title=No checked run found/);
   });
 
+  it("refuses a supplied run that was not started by a push", () => {
+    expect(resolveStep).toMatch(/--jq '\[\.head_sha, \.path, \.event\] \| @tsv'/);
+    const refusal = resolveStep.indexOf("title=Run was not started by a push");
+    expect(refusal).toBeGreaterThanOrEqual(0);
+    expect(refusal).toBeLessThan(resolveStep.indexOf("/jobs"));
+  });
+
   it("reaches the shell with the dispatched run id only through env, as digits", () => {
     const block = around(deployJob, "Resolve the CI run that checked this revision", 0, 1800);
     expect(block).toMatch(/SOURCE_RUN_ID: \$\{\{\s*inputs\.source_run_id\s*\}\}/);

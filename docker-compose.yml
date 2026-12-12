@@ -33,9 +33,10 @@ services:
     networks:
       - elemwave
 
-  # The tools image the static checks run in (make lint-shell, make lint-workflows).
-  # Behind a profile, so make build and make ci-images never build it; only the two
-  # check targets do. It reads the working tree and writes nothing to it.
+  # The tools image the static checks run in (make lint-shell, make lint-workflows,
+  # make lint-editorconfig). Behind a profile, so make build and make ci-images never
+  # build it; only the three check targets do. It reads the working tree and writes
+  # nothing to it.
   tools:
     build:
       context: .

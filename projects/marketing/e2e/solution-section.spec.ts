@@ -407,6 +407,36 @@ test("stands both sections' circles in even rows of three on a phone", async ({ 
   }
 });
 
+/**
+ * Waits until the page has stopped scrolling: the window's scroll position has stayed the same across 5 animation
+ * frames running. Each tap on a circle picture scrolls the chosen item's card into view smoothly, and a tap aimed
+ * while that scroll runs lands where the next circle was, not where it is.
+ */
+const scrollSettles = (page: Page) =>
+  expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<boolean>((resolve) => {
+              let last = `${window.scrollX},${window.scrollY}`;
+              let still = 0;
+              let frames = 0;
+              const frame = () => {
+                const now = `${window.scrollX},${window.scrollY}`;
+                still = now === last ? still + 1 : 0;
+                last = now;
+                frames += 1;
+                if (still >= 5 || frames >= 60) resolve(still >= 5);
+                else requestAnimationFrame(frame);
+              };
+              requestAnimationFrame(frame);
+            }),
+        ),
+      { message: "the page stops scrolling" },
+    )
+    .toBe(true);
+
 test("switches the shown item when a circle picture is tapped on a phone", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto("/");
@@ -420,6 +450,7 @@ test("switches the shown item when a circle picture is tapped on a phone", async
       await tab.locator("span").first().click();
       await expect(tab).toHaveAttribute("aria-pressed", "true");
       await expect(card.getByRole("heading", { level: 3 })).toHaveText(label);
+      await scrollSettles(page);
     }
   }
 });

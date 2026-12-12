@@ -1,6 +1,3 @@
-const MARKETING_HEADLINE = "Know what your platform emits, withstands and reflects.";
-const PARTNERSHIPS_HEADING = "Partnerships Built On Technical Trust";
-const NOT_FOUND_HEADING = "Page not found";
 const SEARCH_EXCLUSION = "noindex, nofollow";
 const SECURITY_HEADERS = [
   {
@@ -20,11 +17,19 @@ const ASSET_KINDS = {
 export function evaluateLivePublication(input, collected) {
   const results = [
     evaluateRevision(input.intendedRevision, collected.revision),
-    evaluateHomePage(collected.homePage),
+    evaluateHomePage(collected.homePage, collected.published?.home),
     evaluateContentPolicy(collected.homePage),
     evaluateInsecureRedirect(input.origin, collected.insecure),
-    evaluateNestedPath(collected.nestedPath),
-    evaluateNotFound(collected.notFound),
+    evaluatePublishedDocument("nested-path", "nested path", 200, {
+      observed: collected.nestedPath,
+      published: collected.published?.nestedPath,
+      file: "partnerships.html",
+    }),
+    evaluatePublishedDocument("not-found", "unknown path", 404, {
+      observed: collected.notFound,
+      published: collected.published?.notFound,
+      file: "404.html",
+    }),
   ];
 
   if (input.environmentKind === "pre-production") {
@@ -54,15 +59,27 @@ function evaluateRevision(intended, observed = {}) {
   );
 }
 
-function evaluateHomePage(observed = {}) {
-  const heading = (observed.heading ?? "").trim();
-  if (heading === MARKETING_HEADLINE) {
-    return pass("home-page");
+// The live home heading is compared with the heading of the index.html just
+// published, so the check holds none of the site's wording.
+function evaluateHomePage(observed = {}, published = {}) {
+  if (published.document === undefined) {
+    return fail("home-page", "published files hold no index.html");
   }
+  const expected = (published.heading ?? "").trim();
+  if (!expected) {
+    return fail("home-page", "published index.html has no main heading");
+  }
+  const heading = (observed.heading ?? "").trim();
   if (!heading) {
     return fail("home-page", "missing heading");
   }
-  return fail("home-page", `heading was ${JSON.stringify(heading)}, not the marketing headline`);
+  if (heading === expected) {
+    return pass("home-page");
+  }
+  return fail(
+    "home-page",
+    `heading was ${JSON.stringify(heading)}, published index.html has ${JSON.stringify(expected)}`,
+  );
 }
 
 function evaluateContentPolicy(observed = {}) {
@@ -93,25 +110,30 @@ function evaluateInsecureRedirect(origin, observed = {}) {
   return fail("insecure-redirect", `insecure request returned ${status}${destination}`);
 }
 
-function evaluateNestedPath(observed = {}) {
-  const body = observed.body ?? "";
-  if (observed.status === 200 && body.includes(PARTNERSHIPS_HEADING)) {
-    return pass("nested-path");
+// A fetched page passes on its expected status and a body equal to the
+// document just published under `file`; no heading is read from either side.
+function evaluatePublishedDocument(
+  name,
+  subject,
+  expectedStatus,
+  { observed = {}, published = {}, file },
+) {
+  const document = published.document;
+  if (document === undefined) {
+    return fail(name, `published files hold no ${file}`);
+  }
+  if (document === "") {
+    return fail(name, `published ${file} is empty`);
+  }
+  if (observed.status !== expectedStatus) {
+    return fail(name, `${subject} returned ${observed.status}, expected ${expectedStatus}`);
+  }
+  if (observed.body === document) {
+    return pass(name);
   }
   return fail(
-    "nested-path",
-    `nested path returned ${observed.status} without ${JSON.stringify(PARTNERSHIPS_HEADING)}`,
-  );
-}
-
-function evaluateNotFound(observed = {}) {
-  const body = observed.body ?? "";
-  if (observed.status === 404 && body.includes(NOT_FOUND_HEADING)) {
-    return pass("not-found");
-  }
-  return fail(
-    "not-found",
-    `unknown path returned ${observed.status} ${body.includes(NOT_FOUND_HEADING) ? "with the not-found page" : "without the not-found page"}`,
+    name,
+    `${subject} returned ${expectedStatus} with a body that differs from published ${file}`,
   );
 }
 

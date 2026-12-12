@@ -58,7 +58,8 @@ concurrency:
   # its own and never cancels a publication in progress.
   group: deploy-${{ github.ref_name }}-${{ inputs.mode }}${{ inputs.mode == 'record' && format('-{0}', inputs.target_sha) || '' }}${{ inputs.mode == 'publish' && inputs.reason == '' && format('-refused-{0}', github.run_id) || '' }}
   # A newer staging revision supersedes the one in flight. Production waits
-  # instead, so a publication is never cut off halfway through its upload.
+  # instead, so a newer run never cancels a publication partway through its
+  # upload. The job's own 35-minute limit can still stop one there.
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 # Nothing at workflow level: each job declares the token permissions its own
@@ -85,6 +86,7 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     permissions:
       # "Assume the deployment role" exchanges it for the deploy role's
       # short-lived credentials.
@@ -96,8 +98,6 @@ jobs:
       # jobs, and "Download the checked export" downloads an artefact uploaded
       # by that other workflow run.
       actions: read
-      # "Verify the revision may be published" reads the revision's CI check.
-      checks: read
     # Deliberately no `environment:`. Referencing one changes the OIDC subject
     # claim to `repo:elemwave@94376369/marketing-site@1349628253:environment:<name>`, which no
     # longer matches the branch-scoped trust policy of the deploy role.
@@ -152,13 +152,10 @@ jobs:
 
       - name: Verify the revision may be published
         if: *publish_only
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           scripts/verify-publishable-revision.sh \
             "$RELEASE_SHA" \
-            "${{ github.ref_name }}" \
-            "${{ github.repository }}"
+            "${{ github.ref_name }}"
 
       - name: Check out the named revision
         if: *publish_only
@@ -196,13 +193,20 @@ jobs:
             echo "::error title=No checked run found::No completed successful push run of ci.yml found for $RELEASE_SHA"
             exit 1
           fi
-          run_facts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '[.head_sha, .path] | @tsv' 2>&1)" || {
+          run_facts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '[.head_sha, .path, .event] | @tsv' 2>&1)" || {
             echo "::error title=Run cannot be read::Run $run_id could not be read: $run_facts"
             exit 1
           }
           head_sha="$(printf '%s' "$run_facts" | cut -f1)"
           workflow_path="$(printf '%s' "$run_facts" | cut -f2)"
           workflow_path="${workflow_path%%@*}"
+          event="$(printf '%s' "$run_facts" | cut -f3)"
+          # Only a push run's verdict counts: a run id supplied by hand may name
+          # a pull request's run of the same revision.
+          if [ "$event" != "push" ]; then
+            echo "::error title=Run was not started by a push::Run $run_id has event=$event, expected push"
+            exit 1
+          fi
           if [ "$head_sha" != "$RELEASE_SHA" ] || [ "$workflow_path" != ".github/workflows/ci.yml" ]; then
             echo "::error title=Run does not check this revision::Run $run_id has head_sha=$head_sha path=$workflow_path, expected head_sha=$RELEASE_SHA path=.github/workflows/ci.yml"
             exit 1
@@ -271,6 +275,21 @@ jobs:
         working-directory: infra
         run: npm ci
 
+      # "Observe the live environment" observes the live copy, not only that a
+      # revision marker matches. The check imports Playwright, and this job
+      # publishes the checked export without the site's dependencies, so only
+      # Playwright is installed, beside the check, at the version the site's
+      # lockfile pins, with every install script withheld; the browser comes
+      # from the explicit command. It runs before the cloud role is taken, so
+      # nothing is installed while the role is held.
+      - name: Install the live-publication browser
+        if: *publish_only
+        working-directory: projects/marketing
+        run: |
+          version="$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)"
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts --prefix scripts "playwright@$version"
+          scripts/node_modules/.bin/playwright install --with-deps chromium
+
       - name: Assume the deployment role
         if: *publish_only
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -308,8 +327,13 @@ jobs:
         run: |
           username=$(aws ssm get-parameter --name "$BASIC_AUTH_USERNAME_PARAMETER" --with-decryption --query Parameter.Value --output text)
           password=$(aws ssm get-parameter --name "$BASIC_AUTH_PASSWORD_PARAMETER" --with-decryption --query Parameter.Value --output text)
+          # The edge function carries the pair joined and base64-encoded
+          # (infra/index.ts), so that form is hidden too. `-w 0` keeps GNU
+          # base64 from wrapping it at 76 columns, which would split the mask.
+          encoded=$(printf '%s:%s' "$username" "$password" | base64 -w 0)
           echo "::add-mask::$username"
           echo "::add-mask::$password"
+          echo "::add-mask::$encoded"
           echo "STAGING_BASIC_AUTH_USER=$username" >> "$GITHUB_ENV"
           echo "STAGING_BASIC_AUTH_PASSWORD=$password" >> "$GITHUB_ENV"
 
@@ -352,6 +376,10 @@ jobs:
       # Fingerprinted assets first, so a page document is never published before
       # the assets it references exist. Nothing is deleted under this prefix:
       # pages still open from an earlier release need that release's files.
+      # No upload deletes anything: the files the new publication does not hold
+      # are removed only after the cache refresh, by "Remove files the new
+      # publication does not hold", so a page still served never names a file
+      # that is already gone.
       - name: Upload fingerprinted assets
         if: *publish_only
         run: |
@@ -362,14 +390,12 @@ jobs:
         if: *publish_only
         run: |
           aws s3 sync projects/marketing/out/images "s3://$SITE_BUCKET/images" \
-            --delete \
             --cache-control "public, max-age=86400, s-maxage=31536000"
 
       - name: Upload page documents
         if: *publish_only
         run: |
           aws s3 sync projects/marketing/out "s3://$SITE_BUCKET" \
-            --delete \
             --exclude "_next/static/*" \
             --exclude "images/*" \
             --cache-control "public, max-age=0, s-maxage=31536000, must-revalidate"
@@ -384,24 +410,98 @@ jobs:
             --distribution-id "$DISTRIBUTION_ID" --id "$invalidation_id"
           echo "Invalidation $invalidation_id completed"
 
-      # Observes the live copy, not only that a revision marker matches. The
-      # check imports Playwright, and this job publishes the checked export
-      # without the site's dependencies, so only Playwright is installed,
-      # beside the check, at the version the site's lockfile pins, with every
-      # install script withheld; the browser comes from the explicit command.
-      - name: Install the live-publication browser
+      # Runs after every upload, so each file the export holds is already
+      # published at the size just uploaded: the size-only comparison has
+      # nothing left to transfer and the pass only deletes. The exclude keeps
+      # every earlier release's fingerprinted files, as "Upload fingerprinted
+      # assets" does. A transfer it should not make (a file it would publish
+      # with no freshness rule of its own) fails the publication, naming it.
+      # --no-progress keeps the CLI's carriage-return progress text out of the
+      # log; the log is printed whether the step passes or fails.
+      - name: Remove files the new publication does not hold
         if: *publish_only
-        working-directory: projects/marketing
         run: |
-          version="$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)"
-          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts --prefix scripts "playwright@$version"
-          scripts/node_modules/.bin/playwright install --with-deps chromium
+          log="$RUNNER_TEMP/removal-pass.log"
+          trap 'cat "$log"' EXIT
+          aws s3 sync projects/marketing/out "s3://$SITE_BUCKET" --delete --size-only --no-progress --exclude "_next/static/*" > "$log"
+          if tr '\r' '\n' < "$log" | grep -Eq '^(upload|copy): '
+          then
+            echo "::error title=Removal pass transferred files::The removal pass uploaded or copied a file, but it should only delete. Its log is printed below."
+            exit 1
+          fi
+
+      # The first refresh ran before the removal pass, so an edge may have
+      # fetched a file in the moment before it was deleted and would keep that
+      # copy for as long as the cache holds it. When the pass deleted
+      # anything, refresh once more, so a removed page or image answers
+      # not-found. The pass's own log says whether it did; `/*` spares this
+      # step a second hand-made reader of that log's file names.
+      - name: Refresh the cached copies again after files were removed
+        if: *publish_only
+        run: |
+          # Read outside the condition, so a missing log fails the step rather
+          # than reading as "deleted nothing".
+          lines="$(tr '\r' '\n' < "$RUNNER_TEMP/removal-pass.log")"
+          if printf '%s\n' "$lines" | grep -Eq '^delete: '
+          then
+            invalidation_id="$(aws cloudfront create-invalidation \
+              --distribution-id "$DISTRIBUTION_ID" --paths "/*" \
+              --query 'Invalidation.Id' --output text)"
+            aws cloudfront wait invalidation-completed \
+              --distribution-id "$DISTRIBUTION_ID" --id "$invalidation_id"
+            echo "Invalidation $invalidation_id completed"
+          else
+            echo "The removal pass deleted nothing, so there is nothing more to refresh."
+          fi
 
       - name: Observe the live environment
         if: *publish_only
         working-directory: projects/marketing
+        env:
+          # The checked export just published, which the live pages are
+          # compared with. Not PUBLISHED_EXPORT_DIRECTORY, which holds the
+          # previous publication's pages.
+          CHECKED_EXPORT_DIRECTORY: out
         run: node scripts/check-live-publication.mjs
 
-      - name: Report the published site
-        if: *publish_only
-        run: echo "Published $RELEASE_SHA to $ENVIRONMENT at $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+      # One record of every publication, however it ended, kept with the run:
+      # `always()` runs it after a failure, a cancellation or the job's time
+      # limit. The `*publish_only` alias cannot carry a status function, so the
+      # publish-mode condition is spelled out; a record run keeps its one line.
+      # Every value comes through the environment. The revision is repeated
+      # only in the shape the publication gate accepts, the CI run only once
+      # the resolver has accepted it, and no credential is read.
+      - name: Record the publication
+        if: ${{ always() && inputs.mode == 'publish' }}
+        env:
+          STARTED_BY: ${{ github.actor }}
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+          JOB_STATUS: ${{ job.status }}
+          SOURCE_RUN_ID: ${{ steps.source-run.outputs.run_id }}
+        run: |
+          revision="$RELEASE_SHA"
+          case "$revision" in
+            '' | *[!0-9a-fA-F]*) revision='' ;;
+          esac
+          if [ "${#revision}" -ne 40 ]; then
+            revision='the named revision was not of the accepted shape'
+          fi
+          case "$JOB_STATUS" in
+            success) outcome=succeeded ;;
+            cancelled) outcome=cancelled ;;
+            *) outcome=failed ;;
+          esac
+          {
+            printf '### Publication record\n\n'
+            printf -- '- Started by: %s\n' "$STARTED_BY"
+            printf -- '- Event: %s\n' "$EVENT"
+            printf -- '- Mode: %s\n' "$MODE"
+            printf -- '- Environment: %s\n' "${ENVIRONMENT:-none}"
+            printf -- '- Revision: %s\n' "$revision"
+            printf -- '- CI run: %s\n' "${SOURCE_RUN_ID:-none}"
+            printf -- '- Outcome: %s\n' "$outcome"
+            if [ "$outcome" = succeeded ]; then
+              printf -- '- Published at: %s\n' "$SITE_URL"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

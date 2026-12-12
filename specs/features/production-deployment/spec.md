@@ -65,9 +65,24 @@ MUST allow the same publication to be triggered on demand by a team member who g
 and MUST NOT report a publication successful until the live public site
 has been observed to serve the intended revision and to exhibit
 its required visitor-facing behaviours.
+Whether a revision passed its checks SHALL be decided only by the checks
+of that revision's own push, from whichever branch it was pushed to,
+never by a pull request's checks, including when the run that checked it
+is named by hand.
+Uploading a publication's files MUST remove nothing.
+One pass after the cached copies are refreshed and before the live site is observed
+SHALL remove every published file that is not a fingerprinted file
+and that the new publication does not hold;
+that pass MUST write no file, and MUST fail the publication, saying so, if it would write one.
+When that pass removed a file, the cached copies MUST be refreshed again,
+and the refresh waited for, before the live site is observed,
+so that a page or image the pass removed is not served from a copy fetched in the meantime.
+The observation of the live site MUST compare the home page's main heading,
+the extension-less nested path and the not-found path
+with the files just published, and MUST hold none of the site's wording.
 An on-demand publication from the default branch MUST refuse a named
 revision that is not on that branch, and MUST refuse a named revision
-whose required checks did not pass, were cancelled, or have not
+whose push's required checks did not pass, were cancelled, or have not
 completed, in both cases before anything is built or published,
 leaving the public site serving the previous publication.
 The automatic publication MUST be requested only while the verified revision
@@ -82,11 +97,11 @@ MUST still be accepted.
 - **AND** every CI check for that commit passes
 - **THEN** the files that passed those checks are published to production, and the cached copies are refreshed
 - **AND** the publication confirms that production now serves that commit
-- **AND** it confirms the live home page responds successfully and shows the marketing home page
+- **AND** it confirms the live home page responds successfully and its main heading is the main heading of the home page just published
 - **AND** it confirms the live home page carries an enforcing content policy, carries no report-only content policy, and that policy does not block the page's own scripts
 - **AND** it confirms an insecure request to the live address is redirected to the equivalent secure address
-- **AND** it confirms an extension-less nested path that has a page document is served as that page
-- **AND** it confirms a path that has no page document returns a not-found status and the not-found page
+- **AND** it confirms an extension-less nested path that has a page document is served successfully with exactly that page document as just published
+- **AND** it confirms a path that has no page document returns a not-found status with exactly the not-found page as just published
 - **AND** it confirms a successful response carries no instruction keeping search engines from indexing it or following its links
 - **AND** if any of those observations fail, the publication is not reported successful
 
@@ -96,7 +111,17 @@ MUST still be accepted.
 - **AND** every CI check for that commit has passed
 - **AND** the publication starts while the CI run that requested it is still finishing
 - **THEN** the files that passed those checks are published to production without a re-run
-- **AND** a revision whose checks did not pass is still not published
+- **AND** a revision whose push's checks did not pass is still not published, whatever a pull request's checks of the same revision say
+
+#### Scenario: Publication replaces the previous publication's files
+
+- **WHEN** a publication publishes a new release
+- **AND** the previous publication holds files the new one does not
+- **THEN** nothing is removed while the new files are uploaded, until the new pages are served and the cached copies refreshed
+- **AND** then every such file that is not a fingerprinted file is removed, before the live site is observed
+- **AND** no fingerprinted file is ever removed
+- **AND** if that pass would write a file instead of only removing, the publication fails and says so
+- **AND** when that pass removed a file, the cached copies are refreshed again, and the refresh is waited for, before the live site is observed
 
 #### Scenario: A re-run of an older run on the default branch publishes nothing
 
@@ -117,7 +142,7 @@ MUST still be accepted.
 
 - **WHEN** a production publication is still running
 - **AND** another verified commit is dispatched for production
-- **THEN** the running publication completes before the next one starts
+- **THEN** the running publication ends before the next one starts
 
 #### Scenario: Team member requests a publication on demand
 
@@ -137,7 +162,7 @@ MUST still be accepted.
 
 - **WHEN** a team member triggers the production publication manually from the default branch
 - **AND** gives a reason for it
-- **AND** the named revision's required checks did not pass, were cancelled, or have not completed
+- **AND** the checks of the named revision's own push did not pass, were cancelled, or have not completed, or the run named as having checked it was not started by a push
 - **THEN** nothing is built or published
 - **AND** production keeps serving the previous publication
 
@@ -145,7 +170,7 @@ MUST still be accepted.
 
 - **WHEN** a team member triggers the production publication manually from the default branch without naming a revision
 - **AND** gives a reason for it
-- **AND** the head of the default branch has not passed every required check
+- **AND** the checks of the push of the default branch's head have not all passed
 - **THEN** nothing is built or published
 - **AND** production keeps serving the previous publication
 
@@ -164,6 +189,36 @@ MUST still be accepted.
 - **WHEN** a commit is pushed to the default branch
 - **AND** that commit's checks fail or are cancelled
 - **THEN** the production Deploy run history records that commit as not published, without publishing it
+
+### Requirement: A publication run that did not finish still leaves its record
+
+This requirement qualifies `Requirement: Released work reaches production automatically`.
+A publication run that ends, whether it succeeded, failed or was stopped, SHALL write one record
+with the run, naming who started it, the event that started it, its mode, the environment
+(none when no environment was selected), the revision it was releasing, the CI run it took the
+checked files from (none when no CI run had been resolved) and how it ended: succeeded, failed or
+cancelled, as the job reports it.
+A successful publication's record SHALL also name the address it published to, and no other
+success line is written beside it.
+The record MUST NOT repeat a named revision that is not a 40-character hexadecimal object name,
+saying instead that the named revision was not of the accepted shape, MUST NOT repeat a CI run
+typed by hand, and MUST NOT carry a credential, a stored parameter value or the encoded
+credential pair.
+A run that only records a revision as not published keeps its single line and writes no record.
+A production publication MUST be stopped once it has run for 35 minutes, and a stopped publication
+MUST NOT be reported successful.
+
+#### Scenario: A publication fails or is stopped after its first step
+
+- **WHEN** a production publication fails, or is stopped, at any step after its first
+- **THEN** one record is still written with the run, naming who started it, the revision, the environment and the outcome
+- **AND** the outcome is shown as failed or cancelled, never as succeeded
+
+#### Scenario: A production publication runs past its time limit
+
+- **WHEN** a production publication has been running for 35 minutes
+- **THEN** it is stopped and is not reported successful
+- **AND** the next waiting production publication starts without a person stepping in
 
 ### Requirement: Published assets are cached by their volatility
 

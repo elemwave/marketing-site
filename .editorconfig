@@ -1,0 +1,29 @@
+# Editor defaults, so basic file settings do not depend on anyone's personal
+# configuration. Prettier reads this file and lets .prettierrc.json win over it,
+# so where the two could disagree the formatter wins; the values below are the
+# ones it already uses, and printWidth stays the only line width. Much of the
+# repository has no formatter at all: the shell scripts, the Makefile, the
+# Dockerfile, the workflows and other YAML. There, this file and
+# `make lint-editorconfig` are what holds.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.sh]
+# The width the tracked shell scripts use; no formatter rewrites them.
+indent_size = 4
+
+[{Makefile,.gitmodules}]
+# Make requires tabs, and git writes them in .gitmodules.
+indent_style = tab
+
+[*.md]
+# Two trailing spaces are a hard line break in Markdown.
+trim_trailing_whitespace = false

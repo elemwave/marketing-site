@@ -173,7 +173,7 @@ describe("Makefile wiring of the workspace guard", () => {
     const guardAt = lines.indexOf(
       "$(repo-run) 'sh scripts/require-workspace-dependencies.sh projects/marketing infra'",
     );
-    const lintsInfrastructure = lines.findIndex((line) => line.endsWith("npm run lint:infra"));
+    const lintsInfrastructure = lines.findIndex((line) => line.includes("npm run lint:infra"));
 
     expect(guardAt).toBeGreaterThanOrEqual(0);
     expect(lintsInfrastructure).toBeGreaterThan(guardAt);

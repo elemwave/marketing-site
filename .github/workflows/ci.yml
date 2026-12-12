@@ -1,17 +1,12 @@
 name: CI
 
 on:
-  pull_request:
-    # `closed` joins the concurrency group below, so closing a pull request
-    # cancels its runs; the first job and the `ci` job skip on it.
-    # The gate does not start on a draft: `ready_for_review` starts it, and
-    # `converted_to_draft` joins the group, cancelling the run in progress.
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
   push:
     branches: [staging, main]
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
+  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions: {}
@@ -27,22 +22,23 @@ env:
 # Every check job runs the make targets `make ci` runs, through the same
 # containers, images and configuration, so CI and the local gate cannot
 # disagree about a file. A stage the gate fixes locally (the formatter) runs
-# here as its declared check form instead, which writes nothing. The jobs
-# follow the gate's tiers, declared once in scripts/lib/ci-stages.sh: each job
-# prepares as the prepare tier does, the cheap jobs run in parallel, and the
-# verify jobs start only once every cheap job and the format check have
-# passed. tools/ci-gate/tests/ci-parity.test.js holds this file to that
-# declaration, so a stage added to the gate and not here fails the tests.
+# here as its declared check form instead, which writes nothing. The jobs run
+# the gate's tiers, declared once in scripts/lib/ci-stages.sh, and each job
+# prepares as the prepare tier does. The job graph expresses real data
+# dependencies, not the tiers: a job waits only on the jobs that can change its
+# verdict, so the cheap and verify jobs all wait for runner-target alone and
+# run in parallel, while the CI job waits for every job, so a failing cheap job
+# still fails the verdict. tools/ci-gate/tests/ci-parity.test.js holds this
+# file to that declaration, so a stage added to the gate and not here fails the
+# tests.
 
 jobs:
   runner-target:
     name: Require runner target
-    # Every check job needs this one, so skipping it on a draft skips them all.
-    # A push has no pull request, so the draft test is null and it runs.
-    if: ${{ !github.event.pull_request.draft && github.event.action != 'closed' }}
     # GitHub-hosted on purpose: this job resolves the runner target, so it runs
     # before any target is known.
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -63,6 +59,7 @@ jobs:
     name: Lint
     needs: [runner-target]
     runs-on: &runner ${{ needs.runner-target.outputs.target == 'self' && 'self-hosted' || 'ubuntu-24.04' }}
+    timeout-minutes: 15
     permissions: &read_only
       contents: read
       id-token: write
@@ -91,6 +88,8 @@ jobs:
         run: make lint-shell
       - name: Lint the workflows
         run: make lint-workflows
+      - name: Check the editor conventions
+        run: make lint-editorconfig
       - &ecr-public-logout
         name: Log out of Amazon ECR Public
         if: ${{ always() }}
@@ -102,6 +101,7 @@ jobs:
     name: Format
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -117,6 +117,7 @@ jobs:
     name: Type-check
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -132,6 +133,7 @@ jobs:
     name: Shape
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -139,18 +141,15 @@ jobs:
       - *ecr-public-login
       - name: Prepare images and dependencies
         run: make ci-images deps deps-workspace
-      - name: File size
-        run: make shape-size
       - name: Duplication
         run: make shape-duplication
-      - name: Complexity
-        run: make shape-complexity
       - *ecr-public-logout
 
   audit:
     name: Audit
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -166,6 +165,7 @@ jobs:
     name: Security analysis
     needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -181,8 +181,9 @@ jobs:
 
   test-infrastructure:
     name: Infrastructure tests
-    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis]
+    needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 15
     permissions: *read_only
     steps:
       - *checkout
@@ -196,8 +197,9 @@ jobs:
 
   app:
     name: App tests, static export, browser tests and performance budget
-    needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis]
+    needs: [runner-target]
     runs-on: *runner
+    timeout-minutes: 50
     permissions: *read_only
     steps:
       - *checkout
@@ -240,18 +242,14 @@ jobs:
 
   ci:
     name: CI
-    if: ${{ !cancelled() && github.event.action != 'closed' }}
+    if: ${{ !cancelled() }}
     needs: [runner-target, lint, format, typecheck, shape, audit, security-analysis, test-infrastructure, app]
     runs-on: *runner
+    timeout-minutes: 5
     permissions: {}
-    # The first job is skipped only on a draft, which leaves every check job
-    # skipped too: that is a gate that did not start, not a failed one.
     steps:
-      - name: Report that the gate does not start on a draft pull request
-        if: needs.runner-target.result == 'skipped'
-        run: echo "::notice::The gate does not start on a draft pull request. Mark it ready for review to run it."
       - name: Fail if any check did not pass
-        if: needs.runner-target.result != 'skipped' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: |
           echo "::error::A CI check did not pass"
           exit 1
@@ -272,6 +270,7 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       actions: write
       contents: read
@@ -338,6 +337,7 @@ jobs:
     # GitHub-hosted runners rather than following the runner target
     # (docs/development-standards-deviations.md).
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       actions: write
     steps:

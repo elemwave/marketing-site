@@ -51,6 +51,15 @@ describe("make help", () => {
     expect(listedTargets(stdout)).toContain("e2e");
   });
 
+  it("lists the editor conventions check with its one-line description", () => {
+    const { stdout, status } = sh("sh scripts/make-help.sh Makefile");
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(
+      /^lint-editorconfig\s+Check every tracked file against \.editorconfig with editorconfig-checker\b/m,
+    );
+  });
+
   it("is what the help target runs", () => {
     expect(readRepoFile("Makefile")).toMatch(
       /^help: ## .*\n\t@sh scripts\/make-help\.sh \$\(MAKEFILE_LIST\)$/m,
