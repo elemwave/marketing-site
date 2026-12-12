@@ -191,6 +191,12 @@ and a scratch spec left behind joins every later run as a test nobody specified.
 The recipe runs ESLint in the app container at `/app`, which is that folder, so a repository-rooted path, the form `git diff --name-only` prints, fails on a file pattern instead of linting the file.
 It catches anyone narrowing the lint to the files a card changed; the `lint:tools` half takes no file argument and always lints `tools/` whole.
 
+## `next dev` writes an `AGENTS.md` into the app
+
+**After running `next dev` (a served dev stack, a screen capture), delete `projects/marketing/AGENTS.md` before committing or handing over, and stage files by path, never `git add -A`.**
+Next.js writes it, with a `<!-- BEGIN:nextjs-agent-rules -->` block, whenever it detects an AI coding agent, so every stage that serves the dev stack meets it; `git status` shows it untracked.
+Committed, it adds a second, unreviewed agent-instructions file that no card asked for.
+
 ## A lockfile change needs both installs refreshed
 
 **After changing a `package-lock.json`, run `make deps` and then
